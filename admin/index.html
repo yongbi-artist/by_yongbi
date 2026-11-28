@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">  <!-- 검색엔진에 노출하지 않기 -->
+    <title>by_yongbi 관리자 페이지</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
+  </head>
+  <body>
+    <!-- ① 로그인 / 처음 비밀번호 정하기 화면 -->
+    <section id="auth" class="auth" hidden>
+      <form id="auth-form" class="auth-box">
+        <p class="logo">by_yongbi <small>관리자 페이지</small></p>
+        <h1 id="auth-title">관리자 로그인</h1>
+        <p id="auth-desc" class="muted">비밀번호를 입력해 주세요.</p>
+        <label>비밀번호
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <label id="confirm-field" hidden>비밀번호 확인
+          <input name="confirm" type="password" autocomplete="new-password">
+        </label>
+        <p id="auth-error" class="error" role="alert"></p>
+        <button class="btn primary wide" type="submit" id="auth-button">로그인</button>
+      </form>
+    </section>
+
+    <!-- ② 서버가 꺼져 있을 때 -->
+    <section id="offline" class="auth" hidden>
+      <div class="auth-box">
+        <p class="logo">by_yongbi <small>관리자 페이지</small></p>
+        <h1>관리자 서버가 꺼져 있어요</h1>
+        <p class="muted">블로그 폴더의 <b>start-admin.cmd</b>를 더블클릭해서 서버를 켠 뒤 다시 열어 주세요.</p>
+      </div>
+    </section>
+
+    <!-- ③ CMS 본 화면: 왼쪽 메뉴 + 오른쪽 내용 -->
+    <div id="app" class="shell" hidden>
+      <aside class="sidebar">
+        <a class="logo" href="#/posts">by_yongbi <small>관리자 페이지</small></a>
+        <nav class="side-nav">
+          <p class="side-label">콘텐츠</p>
+          <a href="#/posts" data-nav="posts"><span aria-hidden="true">▤</span> 글 목록</a>
+          <a href="#/posts/new" data-nav="new"><span aria-hidden="true">＋</span> 새 글 쓰기</a>
+          <a href="#/profile" data-nav="profile"><span aria-hidden="true">☺</span> 프로필 (yongbi)</a>
+          <p class="side-label">관리</p>
+          <a href="#/media" data-nav="media"><span aria-hidden="true">▣</span> 미디어 라이브러리</a>
+          <a href="#/settings" data-nav="settings"><span aria-hidden="true">⚙</span> 설정</a>
+        </nav>
+        <div class="side-bottom">
+          <a href="../" target="_blank">블로그 보기 ↗</a>
+          <button type="button" id="logout">로그아웃</button>
+        </div>
+      </aside>
+      <main id="page" class="page"></main>
+    </div>
+
+    <!-- 알림 메시지가 잠깐 떴다 사라지는 곳 -->
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <script src="../md.js"></script>
+    <script src="admin.js"></script>
+  </body>
+</html>
