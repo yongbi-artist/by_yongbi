@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>by_yongbi</title>
+
+    <!-- 웹폰트: 로고용 이탤릭(Playfair Display) + 제목용 명조 + 본문용 고딕 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+  </head>
+
+  <body>
+    <!-- ① 헤더: 왼쪽 로고 + 오른쪽 메뉴 6개 (5개 링크 + 검색창) -->
+    <header class="site-header">
+      <a class="logo" href="#">by_yongbi</a>
+
+      <nav class="nav">
+        <a href="#yongbi">yongbi</a>
+        <a href="#music">music</a>
+        <a href="#blog">blog</a>
+        <a href="#review">review</a>
+        <a href="#video">video</a>
+
+        <!-- 검색 영역: label로 감싸면 돋보기를 눌러도 입력칸이 선택됨 -->
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="search" type="search" placeholder="Search" aria-label="글 검색">
+        </label>
+      </nav>
+    </header>
+
+    <!-- ② 본문: 비워두면 app.js가 글 데이터를 읽어서 여기에 채워 넣어요 -->
+    <main id="view"></main>
+
+    <!-- [3단계] 사진 크게 보기 창. <dialog>는 화면 위에 뜨는 창을 만드는 태그예요 -->
+    <dialog id="lightbox" class="lightbox" aria-label="사진 크게 보기">
+      <figure>
+        <img alt="">
+        <figcaption></figcaption>
+      </figure>
+      <button type="button" class="lightbox-close" aria-label="닫기">✕</button>
+    </dialog>
+
+    <footer class="site-footer">
+      <span class="logo">by_yongbi</span>
+      <p>&copy; 2026 by_yongbi. All rights reserved.</p>
+    </footer>
+
+    <!-- ③ 스크립트: 데이터(posts.js) 먼저, 그다음 화면 그리기(app.js) — 순서 중요! -->
+    <script src="posts.js"></script>
+    <script src="profile.js"></script>   <!-- yongbi 소개 페이지 내용 -->
+    <script src="md.js"></script>        <!-- 소개글의 **굵게** 같은 문법을 HTML로 -->
+    <script src="app.js"></script>
+  </body>
+</html>

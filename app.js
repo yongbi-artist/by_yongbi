@@ -1,0 +1,241 @@
+/* =========================================================
+   app.js — 화면을 그리는 JavaScript
+   흐름: 주소(#music 등) 확인 → 맞는 글 고르기 → HTML 만들어 화면에 넣기
+   ========================================================= */
+
+// ① 글을 최신 날짜순으로 정렬 (b와 a를 비교 → 큰 날짜가 앞으로)
+const sorted = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
+
+// 화면에서 자주 쓸 요소를 미리 찾아두기
+const view = document.querySelector("#view");
+const searchInput = document.querySelector("#search");
+
+// 카테고리 영어 이름 → 화면에 보일 이름
+const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video" };
+
+// "2026-11-27" → "2026. 11. 27"
+const fmt = (d) => d.replaceAll("-", ". ");
+
+// [3단계] 대표 영상·음악의 종류: "youtube" | "video" | "audio" | ""
+function mediaKind(src) {
+  if (!src) return "";
+  if (MD.youtubeId(src)) return "youtube";
+  const ext = src.split(".").pop().toLowerCase();
+  return ["mp4", "webm"].includes(ext) ? "video" : ["mp3", "wav", "ogg"].includes(ext) ? "audio" : "";
+}
+
+// ② 글 하나를 카드 HTML로 만드는 함수
+//    size: "feature"(대표), "wide"(중간), 기본(작은 카드)
+//    [3단계] 제목이 링크가 돼서 누르면 글 상세 페이지(#post/글번호)로 가요
+function card(post, size = "") {
+  const kind = mediaKind(post.media);
+  const badge = kind === "audio" ? "♪" : kind ? "▶" : "";   // 영상·음악 글이면 사진 위에 표시
+  return `
+    <article class="card ${size}" data-id="${esc(post.id)}">
+      <div class="card-img">
+        <img src="${esc(post.image)}" alt="${esc(post.title)}">
+        ${badge ? `<span class="play-badge" aria-label="${kind === "audio" ? "음악" : "영상"} 있음">${badge}</span>` : ""}
+      </div>
+      <div class="card-body">
+        <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
+           <time datetime="${post.date}">${fmt(post.date)}</time></p>
+        <h3><a href="#post/${esc(post.id)}">${esc(post.title)}</a></h3>
+        <p class="excerpt">${esc(post.excerpt)}</p>
+        ${size === "feature" ? `<a class="more" href="#post/${esc(post.id)}">Read more →</a>` : ""}
+      </div>
+    </article>`;
+}
+
+// ③ 메인(홈): 최신 1개 = 대표, 다음 2개 = 중간, 나머지 = 작은 카드
+function renderHome() {
+  const [first, ...rest] = sorted;
+  const picks = rest.slice(0, 2);
+  const others = rest.slice(2);
+  view.innerHTML = `
+    <section class="curation">
+      <p class="eyebrow">CURATED · LATEST</p>
+      ${card(first, "feature")}
+      <div class="grid-2">${picks.map((p) => card(p, "wide")).join("")}</div>
+    </section>
+    <section class="more-stories">
+      <div class="section-head"><h2>More Stories</h2><p>지난 기록</p></div>
+      <div class="grid-3">${others.map((p) => card(p)).join("")}</div>
+    </section>`;
+}
+
+// ④ 카테고리 페이지 (music / blog / review / video)
+function renderCategory(cat) {
+  const list = sorted.filter((p) => p.category === cat);
+  view.innerHTML = `
+    <section class="page">
+      <div class="section-head"><h2>${LABELS[cat]}</h2><p>${list.length}개의 글</p></div>
+      <div class="grid-3">${list.map((p) => card(p)).join("") || "<p>아직 글이 없어요.</p>"}</div>
+    </section>`;
+}
+
+// ⑤ 소개 페이지 (yongbi)
+//    내용은 profile.js (관리자 페이지 > 프로필 에서 수정)
+function renderAbout() {
+  const p = PROFILE;
+  // 왼쪽: 사진 전체(자르지 않음) + 이름 캡션 / 오른쪽: 소개 글
+  view.innerHTML = `
+    <section class="page about ${p.avatar ? "" : "no-photo"}">
+      ${p.avatar ? `
+      <figure class="portrait">
+        <div class="portrait-frame"><img src="${esc(p.avatar)}" alt="${esc(p.name)} 프로필 사진"></div>
+        <figcaption>${esc(p.name)}</figcaption>
+      </figure>` : ""}
+      <div class="about-text">
+        <p class="eyebrow">${esc(p.eyebrow)}</p>
+        <h2>${esc(p.headline)}</h2>
+        <span class="about-rule" aria-hidden="true"></span>
+        <div class="bio md">${MD.render(p.bio)}</div>
+        ${p.interests.length ? `
+        <p class="about-label">Interests</p>
+        <ul class="interests">${p.interests.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+        ${p.links.length ? `
+        <p class="about-label">Links</p>
+        <div class="profile-links">${p.links.map((l) =>
+          `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>` : ""}
+      </div>
+    </section>`;
+}
+
+// 글자 안의 < > 같은 기호를 안전하게 바꿈
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+// ⑥ 검색 결과 (제목 + 요약에서 찾기, 대소문자 무시)
+function renderSearch(q) {
+  const k = q.toLowerCase();
+  const list = sorted.filter((p) => (p.title + p.excerpt).toLowerCase().includes(k));
+  view.innerHTML = `
+    <section class="page">
+      <div class="section-head"><h2>“${esc(q)}”</h2><p>검색 결과 ${list.length}개</p></div>
+      <div class="grid-3">${list.map((p) => card(p)).join("") || "<p>찾는 글이 없어요.</p>"}</div>
+    </section>`;
+}
+
+// ⑥-2 [3단계] 글 상세 페이지 (#post/글번호)
+//      맨 위: 대표 영상·음악 (없으면 대표 사진) → 제목 → 본문 → 이전/다음 글
+function renderPost(id) {
+  const i = sorted.findIndex((p) => p.id === id);
+  if (i < 0) {
+    view.innerHTML = `<section class="page"><h2>글을 찾을 수 없어요</h2><p><a class="more" href="#">← 메인으로</a></p></section>`;
+    return;
+  }
+  const post = sorted[i];
+  const newer = sorted[i - 1];   // 더 최근 글
+  const older = sorted[i + 1];   // 더 예전 글
+  document.title = `${post.title} · by_yongbi`;
+
+  view.innerHTML = `
+    <article class="post">
+      <header class="post-head">
+        <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
+           <time datetime="${post.date}">${fmt(post.date)}</time></p>
+        <h1>${esc(post.title)}</h1>
+        ${post.excerpt ? `<p class="post-lead">${esc(post.excerpt)}</p>` : ""}
+      </header>
+
+      ${heroMedia(post)}
+
+      <div class="post-content md">
+        ${post.content ? MD.render(post.content) : `<p class="muted">${esc(post.excerpt)}</p>`}
+      </div>
+
+      <nav class="post-nav" aria-label="다른 글">
+        ${older ? navCard(older, "← 이전 글") : "<span></span>"}
+        ${newer ? navCard(newer, "다음 글 →", "next") : "<span></span>"}
+      </nav>
+    </article>`;
+}
+
+// 상세 페이지 맨 위 미디어
+function heroMedia(post) {
+  const kind = mediaKind(post.media);
+  const src = esc(post.media);
+  if (kind === "youtube")
+    return `<div class="post-hero">${MD.youtubeEmbed(MD.youtubeId(post.media))}</div>`;
+  if (kind === "video")
+    // poster: 재생 전에 보여줄 그림 / playsinline: 아이폰에서 전체화면으로 튀지 않게
+    return `<figure class="post-hero"><video controls playsinline preload="metadata" poster="${esc(post.image)}" src="${src}"></video></figure>`;
+  if (kind === "audio")
+    return `
+      <figure class="post-hero audio-hero">
+        <img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom>
+        <figcaption>
+          <span class="now-playing">♪ Now playing</span>
+          <strong>${esc(post.title)}</strong>
+          <audio controls preload="metadata" src="${src}"></audio>
+        </figcaption>
+      </figure>`;
+  return `<figure class="post-hero"><img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom></figure>`;
+}
+
+function navCard(p, label, cls = "") {
+  return `
+    <a class="nav-card ${cls}" href="#post/${esc(p.id)}">
+      <img src="${esc(p.image)}" alt="">
+      <span><small>${label}</small>${esc(p.title)}</span>
+    </a>`;
+}
+
+// ⑦ 주소의 # 부분을 보고 어떤 화면을 그릴지 결정 (= 간단한 "라우터")
+function route() {
+  const page = decodeURIComponent(location.hash.slice(1));   // "#music" → "music"
+  searchInput.value = "";
+  document.title = "by_yongbi";
+  let active = page;
+  if (page.startsWith("post/")) {
+    const id = page.slice(5);
+    renderPost(id);
+    active = sorted.find((p) => p.id === id)?.category;   // 글의 카테고리 메뉴에 밑줄
+  }
+  else if (LABELS[page]) renderCategory(page);
+  else if (page === "yongbi") renderAbout();
+  else renderHome();
+
+  // 현재 메뉴에 밑줄 표시
+  document.querySelectorAll(".nav a").forEach((a) => {
+    a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+  });
+  window.scrollTo(0, 0);
+}
+
+// [3단계] 카드 아무 곳이나 눌러도 그 글로 이동 (카테고리 링크는 원래대로)
+view.addEventListener("click", (e) => {
+  const c = e.target.closest(".card[data-id]");
+  if (c && !e.target.closest("a")) location.hash = "post/" + c.dataset.id;
+});
+
+// [3단계] 사진 크게 보기 (라이트박스): 본문·대표 사진을 누르면 <dialog> 창에 크게
+const lightbox = document.querySelector("#lightbox");
+view.addEventListener("click", (e) => {
+  const img = e.target.closest(".post-content img, .post-hero img[data-zoom]");
+  if (!img) return;
+  lightbox.querySelector("img").src = img.src;
+  lightbox.querySelector("img").alt = img.alt;
+  lightbox.querySelector("figcaption").textContent = img.alt;
+  lightbox.showModal();
+});
+lightbox.addEventListener("click", () => lightbox.close());   // 아무 데나 누르면 닫기 (Esc 키도 돼요)
+
+// ⑧ 이벤트 연결: "이런 일이 생기면 → 이 함수 실행"
+window.addEventListener("hashchange", route);     // 메뉴 클릭으로 주소가 바뀔 때
+searchInput.addEventListener("input", () => {     // 검색창에 글자를 입력할 때
+  const q = searchInput.value.trim();
+  q ? renderSearch(q) : route();
+});
+
+// ⑨ 관리자 글쓰기 아이콘: 관리자 서버(내 컴퓨터, localhost)로 열었을 때만 보여요.
+//    다른 사람이 보는 블로그에는 아이콘이 없고, 글을 저장하는 서버도 없어서 글을 쓸 수 없어요.
+if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+  document.querySelector(".nav").insertAdjacentHTML("beforeend", `
+    <a class="write" href="/admin/" title="새 글 쓰기 (관리자)" aria-label="새 글 쓰기">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>
+    </a>`);
+}
+
+route();  // 처음 페이지가 열릴 때 한 번 실행
