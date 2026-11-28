@@ -10,6 +10,12 @@
 const $ = (sel, el = document) => el.querySelector(sel);
 const page = $("#page");
 const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video" };
+
+// "블로그 보기" 링크가 갈 곳
+//   인터넷(admin.yongbi.cloud)에서 열었으면 → 인터넷 블로그 https://yongbi.cloud/ (배포된 내용)
+//   내 컴퓨터(localhost)에서 열었으면      → 내 컴퓨터 블로그 ../ (발행만 해도 바로 보임)
+const BLOG = location.hostname === "admin.yongbi.cloud" ? "https://yongbi.cloud/" : "../";
+document.querySelectorAll("[data-blog-link]").forEach((a) => (a.href = BLOG));
 const KIND_LABEL = { image: "이미지", video: "영상", audio: "음악" };
 
 // 글자 안의 < > 같은 기호를 안전하게 바꿈 (화면이 깨지거나 코드가 실행되지 않게)
@@ -700,7 +706,7 @@ async function pageProfile() {
           <h1>프로필</h1>
         </div>
         <div class="edit-actions">
-          <a class="btn" href="../#yongbi" target="_blank">블로그에서 보기 ↗</a>
+          <a class="btn" href="${BLOG}#yongbi" target="_blank">블로그에서 보기 ↗</a>
           <button type="submit" class="btn primary">저장하기</button>
         </div>
       </header>
