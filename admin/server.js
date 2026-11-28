@@ -24,7 +24,13 @@ const PROFILE_FILE = path.join(ROOT, "profile.js");         // 블로그 yongbi(
 const UPLOAD_DIR = path.join(ROOT, "assets", "uploads");
 const HOST = "127.0.0.1";                                   // ★ 내 컴퓨터에서만 접속 허용
 const PORT = Number(process.env.PORT) || 3000;                   // 보통 3000번 (테스트할 때만 바꿈)
-const ALLOWED = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+// [인터넷 관리자] Cloudflare 터널을 통해 https://admin.yongbi.cloud 로 들어오는 접속도 받아요.
+//   서버는 여전히 127.0.0.1 에서만 듣고, 바깥 접속은 오직 터널(cloudflared)을 거쳐서만 들어와요.
+const ADMIN_HOST = "admin.yongbi.cloud";
+const ALLOWED = [`localhost:${PORT}`, `127.0.0.1:${PORT}`, ADMIN_HOST];
+const isRemote = (req) => req.headers.host === ADMIN_HOST;          // 인터넷(터널)으로 들어온 접속인지
+// 요청을 보낸 페이지 주소(Origin)가 "지금 이 주소"와 같은지 → 다른 사이트가 몰래 보내는 요청 차단
+const originOk = (req) => req.headers.origin === (isRemote(req) ? `https://${ADMIN_HOST}` : `http://${req.headers.host}`);
 const CATEGORIES = ["music", "blog", "review", "video"];
 const SESSION_HOURS = 8;                                    // 로그인 유지 시간
 
@@ -207,13 +213,19 @@ function checkPassword(pw) {
 }
 
 const sessions = new Map();                                // 로그인표(토큰) → 만료 시각
-let failCount = 0, lockedUntil = 0;                        // 비밀번호 여러 번 틀리면 잠깐 잠금
+// 비밀번호를 여러 번 틀리면 잠깐 잠금 — "접속한 사람(IP)별로" 따로 셈
+//   인터넷에서 누가 틀려도 그 사람만 잠기고, 내 컴퓨터(local)는 영향 없음
+const failures = new Map();                                // 사람 → { count, until }
+const clientKey = (req) => (isRemote(req) ? "web:" + (req.headers["cf-connecting-ip"] || "?") : "local");
+const LOCK = { local: { tries: 5, ms: 60_000 }, web: { tries: 5, ms: 15 * 60_000 } };   // 인터넷은 15분 잠금
 
-function startSession(res) {
+function startSession(req, res) {
   const token = crypto.randomBytes(32).toString("hex");
   sessions.set(token, Date.now() + SESSION_HOURS * 3600 * 1000);
   // HttpOnly: 자바스크립트로 못 훔쳐감 / SameSite=Strict: 다른 사이트에서 보낸 요청엔 안 붙음
-  res.setHeader("Set-Cookie", `sid=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_HOURS * 3600}`);
+  // Secure: https 로만 보냄 (인터넷 접속일 때)
+  const secure = isRemote(req) ? "; Secure" : "";
+  res.setHeader("Set-Cookie", `sid=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_HOURS * 3600}${secure}`);
 }
 
 function sessionToken(req) {
@@ -259,7 +271,7 @@ async function api(req, res, url) {
 
   // 보안: 주소창 이름 확인 + 다른 웹사이트가 몰래 보내는 요청 차단
   if (!ALLOWED.includes(req.headers.host)) return send(res, 403, { error: "허용되지 않은 접속" });
-  if (method !== "GET" && !ALLOWED.some((h) => req.headers.origin === `http://${h}`))
+  if (method !== "GET" && !originOk(req))
     return send(res, 403, { error: "허용되지 않은 출처" });
 
   // --- 로그인 없이 쓸 수 있는 것 ---
@@ -271,20 +283,30 @@ async function api(req, res, url) {
     const { password } = await readJson(req);
     if (String(password || "").length < 8) return send(res, 400, { error: "비밀번호는 8자 이상으로 정해 주세요" });
     setPassword(String(password));
-    startSession(res);
+    startSession(req, res);
     return send(res, 200, { ok: true });
   }
 
   if (method === "POST" && pathname === "/api/login") {
-    if (Date.now() < lockedUntil)
-      return send(res, 429, { error: `너무 많이 틀렸어요. ${Math.ceil((lockedUntil - Date.now()) / 1000)}초 뒤에 다시 해 주세요` });
+    const key = clientKey(req);
+    const rule = isRemote(req) ? LOCK.web : LOCK.local;
+    const f = failures.get(key) || { count: 0, until: 0 };
+    if (Date.now() < f.until)
+      return send(res, 429, { error: `너무 많이 틀렸어요. ${Math.ceil((f.until - Date.now()) / 60000)}분 뒤에 다시 해 주세요` });
     const { password } = await readJson(req);
     if (!checkPassword(String(password || ""))) {
-      if (++failCount >= 5) { lockedUntil = Date.now() + 60_000; failCount = 0; }
+      f.count++;
+      if (f.count >= rule.tries) { f.until = Date.now() + rule.ms; f.count = 0; }
+      failures.set(key, f);
+      if (isRemote(req)) {
+        console.log(`  ⚠ 인터넷 로그인 실패 (${key})`);
+        await new Promise((r) => setTimeout(r, 1000));      // 마구 찍어 보기(무차별 대입)를 느리게
+      }
       return send(res, 400, { error: "비밀번호가 맞지 않아요" });
     }
-    failCount = 0;
-    startSession(res);
+    failures.delete(key);
+    if (isRemote(req)) console.log(`  🌐 인터넷에서 로그인 (${key})`);
+    startSession(req, res);
     return send(res, 200, { ok: true });
   }
 
@@ -372,7 +394,7 @@ async function api(req, res, url) {
 
   // [7단계] 배포: 마지막 기록 보기 / 지금 배포하기
   if (method === "GET" && pathname === "/api/deploy")
-    return send(res, 200, { last: deployer.lastDeploy(), url: deployer.SITE_URL });
+    return send(res, 200, { last: deployer.lastDeploy(), url: deployer.SITE_URL, pending: deployer.pending() });
   if (method === "POST" && pathname === "/api/deploy") {
     const lines = [];
     try {
@@ -423,13 +445,46 @@ function serveFile(res, pathname) {
 }
 
 // =========================================================
+// 6-1. [인터넷 관리자] Cloudflare 터널 같이 켜기
+//      admin/data/tunnel.yml 이 있으면 cloudflared 를 실행해서
+//      https://admin.yongbi.cloud → 이 서버(127.0.0.1:3000) 로 연결해요
+// =========================================================
+const TUNNEL_CONFIG = path.join(DATA_DIR, "tunnel.yml");
+let tunnel = null;
+
+function startTunnel() {
+  if (!fs.existsSync(TUNNEL_CONFIG)) return;
+  const exe = ["C:\\Program Files (x86)\\cloudflared\\cloudflared.exe", "C:\\Program Files\\cloudflared\\cloudflared.exe"]
+    .find((p) => fs.existsSync(p)) || "cloudflared";
+  const { spawn } = require("child_process");
+  tunnel = spawn(exe, ["tunnel", "--no-autoupdate", "--config", TUNNEL_CONFIG, "run"], { stdio: "ignore", windowsHide: true });
+  tunnel.on("error", () => console.log("  ⚠ 터널을 켜지 못했어요 (cloudflared 가 설치돼 있는지 확인)"));
+  tunnel.on("exit", (code) => { if (code) console.log(`  ⚠ 터널이 꺼졌어요 (코드 ${code}) — 인터넷 관리자 주소가 잠시 안 열릴 수 있어요`); });
+  console.log(`  인터넷 관리자: https://${ADMIN_HOST}  (이 창이 켜져 있는 동안만)`);
+}
+
+// 서버가 꺼질 때 터널도 같이 끄기 (Ctrl+C, 창 닫기)
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) {
+  process.on(sig, () => { if (tunnel) tunnel.kill(); process.exit(0); });
+}
+process.on("exit", () => { if (tunnel) tunnel.kill(); });
+
+// =========================================================
 // 7. 서버 켜기
 // =========================================================
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${HOST}`);
+  // 인터넷에서 http:// (자물쇠 없이) 로 들어오면 https:// 로 보내기
+  const proto = req.headers["x-forwarded-proto"] || (/"scheme":"(\w+)"/.exec(req.headers["cf-visitor"] || "") || [])[1];
+  if (isRemote(req) && proto === "http") {
+    res.writeHead(301, { Location: `https://${ADMIN_HOST}${req.url}` });
+    return res.end();
+  }
   try {
     if (url.pathname.startsWith("/api/")) return await api(req, res, url);
     if (url.pathname === "/admin") { res.writeHead(301, { Location: "/admin/" }); return res.end(); }
+    // admin.yongbi.cloud 로 들어오면 바로 관리자 페이지로
+    if (isRemote(req) && url.pathname === "/") { res.writeHead(302, { Location: "/admin/" }); return res.end(); }
     serveFile(res, url.pathname);
   } catch (e) {
     if (!res.headersSent) send(res, 400, { error: e.message });
@@ -440,6 +495,7 @@ http.createServer(async (req, res) => {
   console.log("\n  by_yongbi 관리자 서버가 켜졌어요");
   console.log(`  블로그:        ${site}`);
   console.log(`  관리자 페이지: ${site}admin/`);
+  startTunnel();
   console.log("  끄려면 이 창에서 Ctrl + C\n");
   if (process.argv.includes("--open")) exec(`start "" "${site}admin/"`);
 }).on("error", (e) => {

@@ -117,7 +117,16 @@ function lastDeploy() {
   return fs.existsSync(LOG_FILE) ? JSON.parse(fs.readFileSync(LOG_FILE, "utf8")) : null;
 }
 
-module.exports = { deploy, lastDeploy, SITE_URL };
+// 마지막 배포 뒤에 블로그 파일(글·프로필·화면·올린 파일)이 바뀌었는지 → "배포 안 된 변경 있음" 표시용
+function pending() {
+  const last = lastDeploy();
+  if (!last) return true;
+  const since = new Date(last.at).getTime();
+  const files = [...PAGE_FILES.map((f) => path.join(ROOT, f)), path.join(ROOT, "assets", "uploads")];
+  return files.some((f) => fs.existsSync(f) && fs.statSync(f).mtimeMs > since);
+}
+
+module.exports = { deploy, lastDeploy, pending, SITE_URL };
 
 // deploy.cmd 로 직접 실행했을 때
 if (require.main === module) {

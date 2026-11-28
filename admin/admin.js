@@ -112,6 +112,27 @@ function showApp() {
   $("#auth").hidden = true;
   $("#app").hidden = false;
   route();
+  refreshDeployBadge();
+}
+
+// [배포 알림] "발행"은 내 컴퓨터 블로그에만 반영돼요. 인터넷(yongbi.cloud)에는 "배포"해야 올라가요.
+//   → 아직 배포 안 된 변경이 있으면 왼쪽 🚀 배포하기 메뉴에 빨간 점 표시
+async function refreshDeployBadge() {
+  try {
+    const { pending } = await call("/api/deploy");
+    $('[data-nav="deploy"]').classList.toggle("pending", pending);
+  } catch { /* 표시만 못 할 뿐 괜찮아요 */ }
+}
+
+// 발행·프로필 저장 뒤에 "인터넷에도 올릴까요?" 알림 (버튼을 누르면 배포하기 화면으로)
+function toastDeploy(message) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<span></span><a class="toast-action" href="#/deploy">🚀 지금 배포하기</a>`;
+  el.querySelector("span").textContent = message;
+  $("#toasts").append(el);
+  setTimeout(() => el.remove(), 8000);
+  refreshDeployBadge();
 }
 
 // ---------------------------------------------------------
@@ -221,6 +242,7 @@ async function pagePosts() {
       try {
         await call("/api/posts/" + post.id, { method: "DELETE" });
         toast("삭제했어요");
+        refreshDeployBadge();
         pagePosts();
       } catch (err) { toast(err.message, "error"); }
     } else if (!e.target.closest("a")) {
@@ -463,7 +485,8 @@ async function pageEdit(id) {
         ? await call("/api/posts", { method: "POST", body: JSON.stringify(data) })
         : await call("/api/posts/" + post.id, { method: "PUT", body: JSON.stringify(data) });
       dirty = false;
-      toast(status === "published" ? "발행했어요! 블로그에 바로 보여요" : "임시저장했어요 (블로그엔 안 보여요)");
+      if (status === "published") toastDeploy("발행했어요! 내 컴퓨터 블로그에 반영됐어요. 인터넷(yongbi.cloud)에도 올리려면 배포하기를 눌러 주세요");
+      else { toast("임시저장했어요 (블로그엔 안 보여요)"); refreshDeployBadge(); }
       if (isNew) { location.hash = "#/posts/" + saved.id; return; }   // 새 글 → 수정 화면으로
       post = saved;
       const badge = $("#status-badge");
@@ -837,7 +860,7 @@ async function pageProfile() {
       links = saved.links.map((l) => ({ ...l }));
       dirty = false;
       drawLinks(); drawPreview();
-      toast("프로필을 저장했어요! 블로그 yongbi 페이지에 바로 보여요");
+      toastDeploy("프로필을 저장했어요! 인터넷(yongbi.cloud)에도 올리려면 배포하기를 눌러 주세요");
     } catch (err) { toast(err.message, "error"); }
   };
   form.addEventListener("submit", (e) => { e.preventDefault(); save(); });
@@ -895,6 +918,7 @@ async function pageDeploy() {
       log.textContent = r.log.join("\n");
       $("#last-deploy").textContent = `마지막 배포: ${fmtTime(r.at)}${r.commit ? ` · ${r.commit}` : ""}`;
       toast(r.changed ? "배포했어요! 1~2분 뒤 인터넷 블로그에 반영돼요 🎉" : "바뀐 내용이 없어서 그대로예요");
+      refreshDeployBadge();
     } catch (err) {
       log.textContent = err.message;
       toast("배포하지 못했어요", "error");
