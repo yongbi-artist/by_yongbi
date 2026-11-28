@@ -412,8 +412,9 @@ async function api(req, res, url) {
 function serveFile(res, pathname) {
   if (pathname.endsWith("/")) pathname += "index.html";
   const file = path.resolve(ROOT, "." + decodeURIComponent(pathname));
-  // 블로그 폴더 밖, 그리고 CMS 데이터 폴더(비밀번호·임시저장 글)는 보여주지 않음
-  if (!file.startsWith(ROOT + path.sep) || file.startsWith(DATA_DIR)) { res.writeHead(404); return res.end("Not found"); }
+  // 블로그 폴더 밖, CMS 데이터 폴더(비밀번호·임시저장 글), 점(.)으로 시작하는 숨김 파일(.env 등)은 보여주지 않음
+  const hidden = path.relative(ROOT, file).split(path.sep).some((part) => part.startsWith("."));
+  if (!file.startsWith(ROOT + path.sep) || file.startsWith(DATA_DIR) || hidden) { res.writeHead(404); return res.end("Not found"); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end("Not found"); }
     res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-store" });

@@ -209,7 +209,7 @@
 
 ## 7단계: 인터넷에 올리기 (배포) 🌍
 
-**내 블로그 주소: https://yongbi-artist.github.io**
+**내 블로그 주소: https://yongbi.cloud** 🎉 (예전 주소 yongbi-artist.github.io 와 www.yongbi.cloud 도 자동으로 이리로 와요)
 
 ### 글을 쓰고 인터넷에 반영하는 순서
 1. `start-admin.cmd` → 관리자 페이지에서 글 쓰기 → **발행**
@@ -229,3 +229,12 @@
 
 ### 공개되지 않는 것
 관리자 페이지 · 비밀번호 · 임시저장 글 · 어디에도 안 쓰는 올린 파일
+
+### 내 도메인 연결 (yongbi.cloud)
+| 어디서 | 설정 |
+| --- | --- |
+| Cloudflare DNS | `A` `@` → 185.199.108~111.153 (4개), `CNAME` `www` → yongbi-artist.github.io — 모두 ☁️ DNS 전용(회색) |
+| GitHub Pages | 사용자 지정 도메인 `yongbi.cloud`, HTTPS 강제 켬 (인증서는 GitHub 가 자동 발급·갱신) |
+| 배포 코드 | `admin/deploy.js` 가 배포할 때마다 `CNAME` 파일을 같이 올려서 도메인이 유지돼요 |
+
+- 비밀 열쇠(API 토큰)는 채팅에 쓰지 않고 `.env` 파일에 넣어서 썼어요. `.env` 는 GitHub·인터넷 블로그·관리자 서버 어디에도 나가지 않아요.

@@ -2,7 +2,7 @@
    deploy.js — 블로그를 인터넷(GitHub Pages)에 올리기
    - 블로그 "화면"에 필요한 파일만 골라서 공개 저장소에 올려요
    - 관리자 페이지, 비밀번호, 임시저장 글은 절대 올라가지 않아요
-   주소: https://yongbi-artist.github.io
+   주소: https://yongbi.cloud  (예전 주소 https://yongbi-artist.github.io 도 자동으로 이리로 와요)
 
    쓰는 곳 2군데
    ① 관리자 페이지 > 🚀 배포하기 버튼 (server.js 가 이 파일을 불러서 씀)
@@ -17,7 +17,8 @@ const DATA_DIR = path.join(__dirname, "data");
 const OUT = path.join(DATA_DIR, "site");                           // 배포용 복사본 (따로 Git 저장소)
 const LOG_FILE = path.join(DATA_DIR, "deploy.json");               // 마지막 배포 기록
 const REPO = "https://github.com/yongbi-artist/yongbi-artist.github.io.git";
-const SITE_URL = "https://yongbi-artist.github.io/";
+const DOMAIN = "yongbi.cloud";                                    // Cloudflare 에서 산 내 도메인
+const SITE_URL = `https://${DOMAIN}/`;
 
 // 블로그 화면에 필요한 파일 (이것만 공개돼요)
 const PAGE_FILES = ["index.html", "styles.css", "app.js", "md.js", "posts.js", "profile.js"];
@@ -71,9 +72,18 @@ function deploy(log = () => {}) {
 
   // .nojekyll: GitHub 가 파일을 멋대로 가공하지 않고 그대로 보여 주게 하는 표시
   fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
+  // CNAME: "이 블로그는 yongbi.cloud 주소로 보여 줘" 라는 표시. 배포할 때마다 꼭 같이 올려야 도메인이 유지돼요
+  fs.writeFileSync(path.join(OUT, "CNAME"), DOMAIN + "\n");
   fs.writeFileSync(path.join(OUT, "README.md"),
     "# by_yongbi\n\n☕ 다크 초콜릿 블로그 — " + SITE_URL + "\n\n이 저장소는 관리자 페이지의 **배포하기** 버튼이 자동으로 만들어요. 직접 고치지 마세요.\n");
   log(`파일 ${count}개 준비 (올린 파일 중 사용 중인 것 ${uploads.length}개)`);
+
+  // GitHub 쪽에 우리가 모르는 변경(예: GitHub 가 자동으로 만든 CNAME)이 있어도 충돌하지 않게,
+  // 먼저 GitHub 의 최신 기록을 받아서 그 위에 "지금 파일들"을 새 기록으로 얹어요
+  try {
+    git(["fetch", "-q", "origin", "main"], { timeout: 60000 });
+    git(["reset", "-q", "--soft", "origin/main"]);
+  } catch { /* 아직 GitHub 에 아무것도 없는 첫 배포면 그냥 넘어가요 */ }
 
   git(["add", "-A"]);
   const changed = git(["status", "--porcelain"]);
