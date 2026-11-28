@@ -36,6 +36,15 @@
     <!-- ② 본문: 비워두면 app.js가 글 데이터를 읽어서 여기에 채워 넣어요 -->
     <main id="view"></main>
 
+    <!-- [3단계] 사진 크게 보기 창. <dialog>는 화면 위에 뜨는 창을 만드는 태그예요 -->
+    <dialog id="lightbox" class="lightbox" aria-label="사진 크게 보기">
+      <figure>
+        <img alt="">
+        <figcaption></figcaption>
+      </figure>
+      <button type="button" class="lightbox-close" aria-label="닫기">✕</button>
+    </dialog>
+
     <footer class="site-footer">
       <span class="logo">by_yongbi</span>
       <p>&copy; 2026 by_yongbi. All rights reserved.</p>

@@ -87,6 +87,10 @@ function exportPublic(posts) {
   fs.writeFileSync(PUBLIC_FILE, header + "const POSTS = " + JSON.stringify(published, null, 2) + ";\n", "utf8");
 }
 
+// 유튜브 영상 주소인지 확인 (md.js 의 youtubeId 와 같은 규칙)
+const isYouTube = (u) =>
+  /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:\S*?&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)[\w-]{11}(?:[?&#]\S*)?$/i.test(u);
+
 // 글 입력값 검사 → 문제가 있으면 오류 문장을 돌려줌
 function cleanPost(b) {
   const post = {
@@ -94,6 +98,7 @@ function cleanPost(b) {
     category: String(b.category || ""),
     date: String(b.date || ""),
     image: String(b.image || ""),
+    media: String(b.media || "").trim().slice(0, 300),     // [3단계] 대표 영상·음악 (파일 또는 유튜브 주소)
     excerpt: String(b.excerpt || "").trim().slice(0, 300),
     content: String(b.content || ""),
     status: b.status === "published" ? "published" : "draft",
@@ -103,6 +108,9 @@ function cleanPost(b) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(post.date)) return { error: "날짜 형식이 달라요" };
   if (post.image && !listMedia().some((m) => m.path === post.image && m.kind === "image"))
     return { error: "대표 이미지를 찾을 수 없어요" };
+  if (post.media && !isYouTube(post.media) &&
+      !listMedia().some((m) => m.path === post.media && (m.kind === "video" || m.kind === "audio")))
+    return { error: "대표 영상·음악은 미디어 라이브러리의 영상·음악 파일이나 유튜브 주소만 넣을 수 있어요" };
   if (post.status === "published" && !post.image) return { error: "발행하려면 대표 이미지를 골라 주세요" };
   return { post };
 }
@@ -127,7 +135,9 @@ function listMedia() {
 
 // 이 파일을 쓰고 있는 글 제목들 (+ 프로필 사진이면 "프로필")
 function usedBy(mediaPath) {
-  const users = loadPosts().filter((p) => p.image === mediaPath || p.content.includes(mediaPath)).map((p) => p.title);
+  const users = loadPosts()
+    .filter((p) => p.image === mediaPath || p.media === mediaPath || p.content.includes(mediaPath))
+    .map((p) => p.title);
   if (loadProfile().avatar === mediaPath) users.push("프로필 사진");
   return users;
 }

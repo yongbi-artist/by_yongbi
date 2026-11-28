@@ -276,6 +276,7 @@ async function pageEdit(id) {
                 <span class="sep"></span>
                 <button type="button" data-tool="link" title="링크">🔗</button>
                 <button type="button" data-tool="media" title="사진·영상·음악 넣기">🖼 미디어</button>
+                <button type="button" data-tool="youtube" title="유튜브 영상 넣기">▶ 유튜브</button>
               </div>
               <div class="tabs small">
                 <button type="button" class="tab active" data-view="write">작성</button>
@@ -309,6 +310,17 @@ async function pageEdit(id) {
             </div>
           </section>
 
+          <!-- [3단계] 글 상세 페이지 맨 위에 나오는 영상·음악 (없으면 대표 이미지가 나와요) -->
+          <section class="panel">
+            <h2>대표 영상·음악 <span class="hint">선택</span></h2>
+            <div class="media-slot" id="media-slot"></div>
+            <input name="media" placeholder="유튜브 주소 붙여넣기" aria-label="대표 영상·음악 주소">
+            <div class="row-buttons">
+              <button type="button" class="btn small" id="pick-media">내 영상·음악 고르기</button>
+              <button type="button" class="btn small ghost" id="clear-media">빼기</button>
+            </div>
+          </section>
+
           ${isNew ? "" : `
           <section class="panel">
             <h2>기록</h2>
@@ -324,7 +336,7 @@ async function pageEdit(id) {
   const preview = $(".editor-preview");
 
   // 폼에 값 채우기 (HTML에 직접 넣지 않고 .value 로 넣어야 특수문자도 안전)
-  for (const key of ["title", "excerpt", "content", "category", "date", "image"]) form[key].value = post[key] || "";
+  for (const key of ["title", "excerpt", "content", "category", "date", "image", "media"]) form[key].value = post[key] || "";
   const drawCover = () => {
     $("#cover").innerHTML = form.image.value
       ? `<img src="../${esc(form.image.value)}" alt="">`
@@ -343,6 +355,26 @@ async function pageEdit(id) {
   $("#cover").addEventListener("click", pickCover);
   $("#pick-cover").addEventListener("click", pickCover);
   $("#clear-cover").addEventListener("click", () => { form.image.value = ""; drawCover(); dirty = true; });
+
+  // [3단계] 대표 영상·음악: 유튜브면 썸네일, 영상 파일이면 영상, 음악이면 플레이어로 미리보기
+  const drawMedia = () => {
+    const v = form.media.value.trim();
+    const yt = MD.youtubeId(v);
+    const ext = v.split(".").pop().toLowerCase();
+    let html = '<span class="muted small">없음 — 상세 페이지에 대표 이미지가 나와요</span>';
+    if (yt) html = `<img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt=""><span class="kind-icon">▶</span>`;
+    else if (["mp4", "webm"].includes(ext)) html = `<video src="../${esc(v)}#t=0.5" muted preload="metadata"></video><span class="kind-icon">▶</span>`;
+    else if (["mp3", "wav", "ogg"].includes(ext)) html = `<audio controls preload="none" src="../${esc(v)}"></audio>`;
+    else if (v) html = '<span class="error small">유튜브 주소나 내 영상·음악 파일이 아니에요</span>';
+    $("#media-slot").innerHTML = html;
+  };
+  drawMedia();
+  form.media.addEventListener("input", drawMedia);
+  $("#pick-media").addEventListener("click", async () => {
+    const m = await openPicker("av");
+    if (m) { form.media.value = m.path; drawMedia(); dirty = true; }
+  });
+  $("#clear-media").addEventListener("click", () => { form.media.value = ""; drawMedia(); dirty = true; });
 
   // --- 본문 도구 버튼 ---
   // 선택한 글자 앞뒤에 기호 감싸기 (예: **선택한 글자**)
@@ -383,7 +415,16 @@ async function pageEdit(id) {
       const m = await openPicker("all");
       if (!m) return;
       content.setSelectionRange(...pos);
-      insert(`\n![${m.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "")}](${m.path})\n`);
+      // [ ] 안의 글자가 사진 아래 캡션이 돼요 → 파일 이름으로 채워 두니 원하는 설명으로 바꾸세요
+      insert(`\n\n![${m.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "")}](${m.path})\n\n`);
+    },
+    // [3단계] 유튜브: 주소를 받아서 한 줄로 넣으면 블로그에서 영상 화면이 돼요
+    youtube: async () => {
+      const pos = [content.selectionStart, content.selectionEnd];
+      const link = await askYouTube();
+      if (!link) return;
+      content.setSelectionRange(...pos);
+      insert(`\n\n${link}\n\n`);
     },
   };
   $(".tools").addEventListener("click", (e) => {
@@ -532,15 +573,22 @@ async function pageMedia() {
 }
 
 // 미디어 고르기 창 (편집기에서 사용). 고른 파일 정보를 돌려줌, 닫으면 null
+//   onlyKind: "all" 전부 / "image" 사진만 / "av" 영상·음악만
+const PICKER = {
+  all: { title: "넣을 미디어 고르기", accept: ACCEPT, ok: () => true },
+  image: { title: "이미지 고르기", accept: "image/jpeg,image/png,image/webp,image/gif", ok: (m) => m.kind === "image" },
+  av: { title: "영상·음악 고르기", accept: "video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg", ok: (m) => m.kind !== "image" },
+};
+
 function openPicker(onlyKind = "all") {
+  const opt = PICKER[onlyKind];
   return new Promise(async (resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "picker";
     dialog.innerHTML = `
       <header class="picker-head">
-        <h2>${onlyKind === "image" ? "대표 이미지 고르기" : "넣을 미디어 고르기"}</h2>
-        <label class="btn small">＋ 새로 올리기<input type="file" multiple hidden
-          accept="${onlyKind === "image" ? "image/jpeg,image/png,image/webp,image/gif" : ACCEPT}"></label>
+        <h2>${opt.title}</h2>
+        <label class="btn small">＋ 새로 올리기<input type="file" multiple hidden accept="${opt.accept}"></label>
         <button type="button" class="close" aria-label="닫기">✕</button>
       </header>
       <div class="media-grid picker-grid"></div>`;
@@ -548,12 +596,12 @@ function openPicker(onlyKind = "all") {
 
     let items = [];
     const draw = async () => {
-      items = (await call("/api/media")).filter((m) => onlyKind === "all" || m.kind === onlyKind);
+      items = (await call("/api/media")).filter(opt.ok);
       $(".picker-grid", dialog).innerHTML = items.map((m) => `
         <button type="button" class="media-card pick" data-path="${esc(m.path)}">
           <div class="media-thumb">${thumb(m)}</div>
           <span class="small">${esc(m.name)}</span>
-        </button>`).join("");
+        </button>`).join("") || '<p class="muted">파일이 없어요. 오른쪽 위 "새로 올리기"로 올려 주세요.</p>';
     };
 
     dialog.addEventListener("click", (e) => {
@@ -569,6 +617,45 @@ function openPicker(onlyKind = "all") {
 
     dialog.showModal();
     await draw();
+  });
+}
+
+// [3단계] 유튜브 주소 입력 창. 올바른 주소면 그 주소를, 취소하면 null 을 돌려줌
+function askYouTube() {
+  return new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "picker ask";
+    dialog.innerHTML = `
+      <form method="dialog" class="ask-body">
+        <h2>유튜브 영상 넣기</h2>
+        <p class="muted small">유튜브에서 <b>공유 → 복사</b>한 주소를 붙여넣으세요. (쇼츠도 돼요)</p>
+        <input name="url" placeholder="https://youtu.be/..." autocomplete="off" aria-label="유튜브 주소">
+        <div class="yt-preview"></div>
+        <div class="row-buttons end">
+          <button type="button" class="btn" value="cancel" data-cancel>취소</button>
+          <button class="btn primary" value="ok" disabled>넣기</button>
+        </div>
+      </form>`;
+    document.body.append(dialog);
+    const input = $("input", dialog);
+    const ok = $("button[value=ok]", dialog);
+
+    // 주소를 붙여넣는 즉시 썸네일로 확인
+    input.addEventListener("input", () => {
+      const id = MD.youtubeId(input.value);
+      ok.disabled = !id;
+      $(".yt-preview", dialog).innerHTML = id
+        ? `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="영상 썸네일">`
+        : input.value.trim() ? '<p class="error small">유튜브 영상 주소가 아니에요</p>' : "";
+    });
+    $("[data-cancel]", dialog).addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => {
+      const link = dialog.returnValue === "ok" && MD.youtubeId(input.value) ? input.value.trim() : null;
+      dialog.remove();
+      resolve(link);
+    });
+    dialog.showModal();
+    input.focus();
   });
 }
 

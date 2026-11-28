@@ -368,3 +368,29 @@ textarea { resize: vertical; line-height: 1.7; }
 @media (max-width: 600px) {
   .row-2, .link-row { grid-template-columns: 1fr; }
 }
+
+/* ---------- [3단계] 대표 영상·음악 / 유튜브 ---------- */
+.media-slot {
+  position: relative;
+  display: grid; place-items: center;
+  min-height: 70px; margin-bottom: 10px; padding: 8px;
+  background: var(--bg); border: 1px dashed var(--line); border-radius: 8px;
+  text-align: center; overflow: hidden;
+}
+.media-slot img, .media-slot video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; }
+.media-slot audio { width: 100%; }
+.media-slot + input { margin-bottom: 4px; }
+
+.picker.ask { width: min(520px, 92vw); }
+.ask-body { display: grid; gap: 14px; padding: 26px; }
+.ask-body h2 { font-family: var(--serif); font-weight: 400; font-size: 1.25rem; }
+.yt-preview img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.row-buttons.end { justify-content: flex-end; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* 미리보기 안의 유튜브·사진·영상 */
+.md .embed { aspect-ratio: 16 / 9; }
+.md .embed iframe { width: 100%; height: 100%; border: 0; border-radius: 6px; }
+.md figure { margin: 0; }
+.md figure figcaption { margin-top: 8px; font-size: 0.82rem; color: var(--text-dim); text-align: center; }
+.md video { width: 100%; }

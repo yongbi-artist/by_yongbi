@@ -16,18 +16,32 @@ const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video" 
 // "2026-11-27" → "2026. 11. 27"
 const fmt = (d) => d.replaceAll("-", ". ");
 
+// [3단계] 대표 영상·음악의 종류: "youtube" | "video" | "audio" | ""
+function mediaKind(src) {
+  if (!src) return "";
+  if (MD.youtubeId(src)) return "youtube";
+  const ext = src.split(".").pop().toLowerCase();
+  return ["mp4", "webm"].includes(ext) ? "video" : ["mp3", "wav", "ogg"].includes(ext) ? "audio" : "";
+}
+
 // ② 글 하나를 카드 HTML로 만드는 함수
 //    size: "feature"(대표), "wide"(중간), 기본(작은 카드)
+//    [3단계] 제목이 링크가 돼서 누르면 글 상세 페이지(#post/글번호)로 가요
 function card(post, size = "") {
+  const kind = mediaKind(post.media);
+  const badge = kind === "audio" ? "♪" : kind ? "▶" : "";   // 영상·음악 글이면 사진 위에 표시
   return `
-    <article class="card ${size}">
-      <div class="card-img"><img src="${post.image}" alt="${post.title}"></div>
+    <article class="card ${size}" data-id="${esc(post.id)}">
+      <div class="card-img">
+        <img src="${esc(post.image)}" alt="${esc(post.title)}">
+        ${badge ? `<span class="play-badge" aria-label="${kind === "audio" ? "음악" : "영상"} 있음">${badge}</span>` : ""}
+      </div>
       <div class="card-body">
         <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
            <time datetime="${post.date}">${fmt(post.date)}</time></p>
-        <h3>${post.title}</h3>
-        <p class="excerpt">${post.excerpt}</p>
-        ${size === "feature" ? '<span class="more">Read more →</span>' : ""}
+        <h3><a href="#post/${esc(post.id)}">${esc(post.title)}</a></h3>
+        <p class="excerpt">${esc(post.excerpt)}</p>
+        ${size === "feature" ? `<a class="more" href="#post/${esc(post.id)}">Read more →</a>` : ""}
       </div>
     </article>`;
 }
@@ -98,25 +112,115 @@ function renderSearch(q) {
   const list = sorted.filter((p) => (p.title + p.excerpt).toLowerCase().includes(k));
   view.innerHTML = `
     <section class="page">
-      <div class="section-head"><h2>“${q}”</h2><p>검색 결과 ${list.length}개</p></div>
+      <div class="section-head"><h2>“${esc(q)}”</h2><p>검색 결과 ${list.length}개</p></div>
       <div class="grid-3">${list.map((p) => card(p)).join("") || "<p>찾는 글이 없어요.</p>"}</div>
     </section>`;
 }
 
+// ⑥-2 [3단계] 글 상세 페이지 (#post/글번호)
+//      맨 위: 대표 영상·음악 (없으면 대표 사진) → 제목 → 본문 → 이전/다음 글
+function renderPost(id) {
+  const i = sorted.findIndex((p) => p.id === id);
+  if (i < 0) {
+    view.innerHTML = `<section class="page"><h2>글을 찾을 수 없어요</h2><p><a class="more" href="#">← 메인으로</a></p></section>`;
+    return;
+  }
+  const post = sorted[i];
+  const newer = sorted[i - 1];   // 더 최근 글
+  const older = sorted[i + 1];   // 더 예전 글
+  document.title = `${post.title} · by_yongbi`;
+
+  view.innerHTML = `
+    <article class="post">
+      <header class="post-head">
+        <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
+           <time datetime="${post.date}">${fmt(post.date)}</time></p>
+        <h1>${esc(post.title)}</h1>
+        ${post.excerpt ? `<p class="post-lead">${esc(post.excerpt)}</p>` : ""}
+      </header>
+
+      ${heroMedia(post)}
+
+      <div class="post-content md">
+        ${post.content ? MD.render(post.content) : `<p class="muted">${esc(post.excerpt)}</p>`}
+      </div>
+
+      <nav class="post-nav" aria-label="다른 글">
+        ${older ? navCard(older, "← 이전 글") : "<span></span>"}
+        ${newer ? navCard(newer, "다음 글 →", "next") : "<span></span>"}
+      </nav>
+    </article>`;
+}
+
+// 상세 페이지 맨 위 미디어
+function heroMedia(post) {
+  const kind = mediaKind(post.media);
+  const src = esc(post.media);
+  if (kind === "youtube")
+    return `<div class="post-hero">${MD.youtubeEmbed(MD.youtubeId(post.media))}</div>`;
+  if (kind === "video")
+    // poster: 재생 전에 보여줄 그림 / playsinline: 아이폰에서 전체화면으로 튀지 않게
+    return `<figure class="post-hero"><video controls playsinline preload="metadata" poster="${esc(post.image)}" src="${src}"></video></figure>`;
+  if (kind === "audio")
+    return `
+      <figure class="post-hero audio-hero">
+        <img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom>
+        <figcaption>
+          <span class="now-playing">♪ Now playing</span>
+          <strong>${esc(post.title)}</strong>
+          <audio controls preload="metadata" src="${src}"></audio>
+        </figcaption>
+      </figure>`;
+  return `<figure class="post-hero"><img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom></figure>`;
+}
+
+function navCard(p, label, cls = "") {
+  return `
+    <a class="nav-card ${cls}" href="#post/${esc(p.id)}">
+      <img src="${esc(p.image)}" alt="">
+      <span><small>${label}</small>${esc(p.title)}</span>
+    </a>`;
+}
+
 // ⑦ 주소의 # 부분을 보고 어떤 화면을 그릴지 결정 (= 간단한 "라우터")
 function route() {
-  const page = location.hash.slice(1);   // "#music" → "music"
+  const page = decodeURIComponent(location.hash.slice(1));   // "#music" → "music"
   searchInput.value = "";
-  if (LABELS[page]) renderCategory(page);
+  document.title = "by_yongbi";
+  let active = page;
+  if (page.startsWith("post/")) {
+    const id = page.slice(5);
+    renderPost(id);
+    active = sorted.find((p) => p.id === id)?.category;   // 글의 카테고리 메뉴에 밑줄
+  }
+  else if (LABELS[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
   else renderHome();
 
   // 현재 메뉴에 밑줄 표시
   document.querySelectorAll(".nav a").forEach((a) => {
-    a.classList.toggle("active", a.getAttribute("href") === "#" + page);
+    a.classList.toggle("active", a.getAttribute("href") === "#" + active);
   });
   window.scrollTo(0, 0);
 }
+
+// [3단계] 카드 아무 곳이나 눌러도 그 글로 이동 (카테고리 링크는 원래대로)
+view.addEventListener("click", (e) => {
+  const c = e.target.closest(".card[data-id]");
+  if (c && !e.target.closest("a")) location.hash = "post/" + c.dataset.id;
+});
+
+// [3단계] 사진 크게 보기 (라이트박스): 본문·대표 사진을 누르면 <dialog> 창에 크게
+const lightbox = document.querySelector("#lightbox");
+view.addEventListener("click", (e) => {
+  const img = e.target.closest(".post-content img, .post-hero img[data-zoom]");
+  if (!img) return;
+  lightbox.querySelector("img").src = img.src;
+  lightbox.querySelector("img").alt = img.alt;
+  lightbox.querySelector("figcaption").textContent = img.alt;
+  lightbox.showModal();
+});
+lightbox.addEventListener("click", () => lightbox.close());   // 아무 데나 누르면 닫기 (Esc 키도 돼요)
 
 // ⑧ 이벤트 연결: "이런 일이 생기면 → 이 함수 실행"
 window.addEventListener("hashchange", route);     // 메뉴 클릭으로 주소가 바뀔 때

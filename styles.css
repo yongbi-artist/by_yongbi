@@ -287,3 +287,130 @@ main { min-height: 70vh; }
   .nav { gap: 18px; }
   .site-footer { flex-direction: column; gap: 10px; text-align: center; }
 }
+
+/* =========================================================
+   [3단계] 미디어 — 글 상세 페이지 / 영상 / 음악 / 유튜브 / 사진 크게 보기
+   ========================================================= */
+
+/* 카드: 영상·음악 글 표시 */
+.card-img { position: relative; }
+.play-badge {
+  position: absolute; right: 14px; bottom: 14px;
+  display: grid; place-items: center;
+  width: 40px; height: 40px;
+  background: rgba(36, 22, 15, 0.75);
+  border: 1px solid rgba(243, 233, 220, 0.4);
+  border-radius: 50%;
+  color: var(--text); font-size: 0.85rem;
+  backdrop-filter: blur(4px);
+}
+.card h3 a { color: inherit; }
+
+/* 상세 페이지: 글은 읽기 편한 좁은 폭(720px), 맨 위 미디어는 넓게(960px) */
+.post { max-width: 960px; margin: 0 auto; padding: 72px 5vw 40px; }
+.post-head { max-width: 720px; margin: 0 auto 44px; text-align: center; }
+.post-head .meta { justify-content: center; }
+.post-head h1 {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1.3;
+  margin: 14px 0 18px;
+}
+.post-lead { color: var(--text-dim); font-size: 1.05rem; }
+
+.post-hero { margin: 0 0 56px; }
+.post-hero img, .post-hero video {
+  display: block; width: 100%;
+  max-height: 600px; object-fit: cover;
+  border-radius: 4px;
+  background: #000;
+}
+.post-hero img[data-zoom] { cursor: zoom-in; }
+
+/* 음악 글: 사진 위에 "Now playing" 플레이어 카드 */
+.audio-hero { position: relative; }
+.audio-hero img { aspect-ratio: 16 / 9; }
+.audio-hero figcaption {
+  position: absolute; left: 24px; right: 24px; bottom: 24px;
+  display: grid; gap: 6px;
+  padding: 18px 22px;
+  background: rgba(36, 22, 15, 0.82);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+}
+.now-playing { font-size: 0.7rem; letter-spacing: 0.25em; color: var(--accent); text-transform: uppercase; }
+.audio-hero strong { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; }
+.audio-hero audio { width: 100%; margin-top: 6px; }
+
+/* 본문 */
+.post-content { max-width: 720px; margin: 0 auto; font-size: 1.05rem; line-height: 1.95; color: #e6d9c8; }
+.post-content h1, .post-content h2, .post-content h3 {
+  font-family: var(--serif); font-weight: 600; line-height: 1.4; color: var(--text);
+  margin-top: 2em;
+}
+.post-content h2 { font-size: 1.5rem; }
+.post-content h3 { font-size: 1.2rem; }
+.post-content hr { border: none; border-top: 1px solid var(--line); margin: 2.5em 0; }
+.post-content code { padding: 1px 6px; background: var(--bg-soft); border-radius: 4px; font-size: 0.9em; }
+.post-content img { cursor: zoom-in; }
+
+/* 본문 속 사진·영상·음악 (<figure> + <figcaption>) */
+.md figure { margin: 2em 0; }
+.md figure img, .md figure video { display: block; width: 100%; border-radius: 4px; }
+.md figure figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--text-dim); text-align: center; }
+.md .md-audio {
+  padding: 16px 20px;
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px;
+}
+.md .md-audio figcaption { margin: 0 0 8px; text-align: left; color: var(--accent); }
+.md audio { width: 100%; }
+
+/* 유튜브: 16:9 비율 상자에 꽉 차게 */
+.embed { position: relative; aspect-ratio: 16 / 9; margin: 2em 0; }
+.post-hero .embed { margin: 0; }
+.embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 4px; }
+
+/* 이전 글 / 다음 글 */
+.post-nav {
+  max-width: 720px; margin: 80px auto 0; padding-top: 32px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  border-top: 1px solid var(--line);
+}
+.nav-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px;
+  background: var(--bg-soft); border: 1px solid transparent; border-radius: 6px;
+  transition: border-color 0.2s;
+}
+.nav-card:hover { border-color: var(--accent); }
+.nav-card.next { flex-direction: row-reverse; text-align: right; }
+.nav-card img { width: 72px; height: 54px; object-fit: cover; border-radius: 3px; flex-shrink: 0; }
+.nav-card span { font-family: var(--serif); font-size: 0.95rem; line-height: 1.4; }
+.nav-card small { display: block; font-family: var(--sans); font-size: 0.72rem; color: var(--accent); margin-bottom: 2px; }
+
+/* 사진 크게 보기 (라이트박스) */
+.lightbox {
+  max-width: 100vw; max-height: 100vh; width: 100%; height: 100%;
+  margin: 0; padding: 4vh 4vw;
+  background: transparent; border: none;
+  display: none; place-items: center;
+  cursor: zoom-out;
+}
+.lightbox[open] { display: grid; }
+.lightbox::backdrop { background: rgba(15, 8, 5, 0.92); backdrop-filter: blur(4px); }
+.lightbox figure { margin: 0; text-align: center; }
+.lightbox img { max-width: 92vw; max-height: 84vh; border-radius: 3px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.lightbox figcaption { margin-top: 14px; color: var(--text-dim); font-size: 0.9rem; }
+.lightbox-close {
+  position: fixed; top: 20px; right: 24px;
+  width: 44px; height: 44px;
+  background: none; border: 1px solid var(--line); border-radius: 50%;
+  color: var(--text); font-size: 1rem; cursor: pointer;
+}
+
+@media (max-width: 800px) {
+  .post { padding-top: 40px; }
+  .post-nav { grid-template-columns: 1fr; }
+  .audio-hero figcaption { position: static; margin-top: 12px; }
+}
