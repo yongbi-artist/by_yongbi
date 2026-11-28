@@ -12,6 +12,7 @@ const path = require("path");
 const vm = require("vm");
 const crypto = require("crypto");
 const { exec } = require("child_process");
+const deployer = require("./deploy");                       // [7단계] 인터넷에 올리기
 
 // ---------- 설정 ----------
 const ROOT = path.resolve(__dirname, "..");                 // 블로그 폴더
@@ -367,6 +368,20 @@ async function api(req, res, url) {
     if (users.length) return send(res, 409, { error: `이 파일을 쓰는 글이 있어요: ${users.join(", ")}` });
     fs.unlinkSync(path.join(ROOT, target));
     return send(res, 200, { ok: true });
+  }
+
+  // [7단계] 배포: 마지막 기록 보기 / 지금 배포하기
+  if (method === "GET" && pathname === "/api/deploy")
+    return send(res, 200, { last: deployer.lastDeploy(), url: deployer.SITE_URL });
+  if (method === "POST" && pathname === "/api/deploy") {
+    const lines = [];
+    try {
+      const result = deployer.deploy((m) => { lines.push(m); console.log("  🚀 " + m); });
+      return send(res, 200, { ...result, log: lines });
+    } catch (e) {
+      console.log("  ⚠ 배포 실패: " + e.message);
+      return send(res, 500, { error: e.message, log: lines });
+    }
   }
 
   // 프로필 보기 / 저장

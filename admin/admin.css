@@ -394,3 +394,15 @@ textarea { resize: vertical; line-height: 1.7; }
 .md figure { margin: 0; }
 .md figure figcaption { margin-top: 8px; font-size: 0.82rem; color: var(--text-dim); text-align: center; }
 .md video { width: 100%; }
+
+/* ---------- [7단계] 배포하기 ---------- */
+.deploy-url { font-family: var(--logo); font-style: italic; font-size: 1.3rem; margin-bottom: 4px; }
+.deploy-url a { color: var(--accent); }
+.deploy-panel .muted { margin-bottom: 20px; }
+.btn.big { padding: 14px 20px; font-size: 1rem; }
+.deploy-log {
+  margin-top: 16px; padding: 14px 16px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  font-family: Consolas, monospace; font-size: 0.8rem; line-height: 1.7;
+  color: var(--text-dim); white-space: pre-wrap;
+}

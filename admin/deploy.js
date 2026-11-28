@@ -1,0 +1,120 @@
+/* =========================================================
+   deploy.js — 블로그를 인터넷(GitHub Pages)에 올리기
+   - 블로그 "화면"에 필요한 파일만 골라서 공개 저장소에 올려요
+   - 관리자 페이지, 비밀번호, 임시저장 글은 절대 올라가지 않아요
+   주소: https://yongbi-artist.github.io
+
+   쓰는 곳 2군데
+   ① 관리자 페이지 > 🚀 배포하기 버튼 (server.js 가 이 파일을 불러서 씀)
+   ② deploy.cmd 더블클릭 (= node admin/deploy.js)
+   ========================================================= */
+const fs = require("fs");
+const path = require("path");
+const { execFileSync } = require("child_process");
+
+const ROOT = path.resolve(__dirname, "..");                        // 블로그 폴더
+const DATA_DIR = path.join(__dirname, "data");
+const OUT = path.join(DATA_DIR, "site");                           // 배포용 복사본 (따로 Git 저장소)
+const LOG_FILE = path.join(DATA_DIR, "deploy.json");               // 마지막 배포 기록
+const REPO = "https://github.com/yongbi-artist/yongbi-artist.github.io.git";
+const SITE_URL = "https://yongbi-artist.github.io/";
+
+// 블로그 화면에 필요한 파일 (이것만 공개돼요)
+const PAGE_FILES = ["index.html", "styles.css", "app.js", "md.js", "posts.js", "profile.js"];
+// 샘플 미디어 폴더는 통째로
+const SAMPLE_DIRS = ["assets/images", "assets/video", "assets/audio"];
+// assets/uploads 는 "발행된 글·프로필에서 실제로 쓰는 파일"만 → 임시저장 글의 사진은 안 올라가요
+
+function git(args, opts = {}) {
+  return execFileSync("git", args, { cwd: OUT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts }).trim();
+}
+
+// 배포 폴더 준비: 처음이면 Git 저장소로 만들기
+function prepare() {
+  fs.mkdirSync(OUT, { recursive: true });
+  if (!fs.existsSync(path.join(OUT, ".git"))) {
+    git(["init", "-q", "-b", "main"]);
+    git(["config", "user.name", "yongbi"]);
+    git(["config", "user.email", "yongbi@localhost"]);
+    git(["remote", "add", "origin", REPO]);
+  }
+  // .git 을 뺀 나머지는 지우고 새로 채움 (지운 글의 파일이 남지 않게)
+  for (const name of fs.readdirSync(OUT)) {
+    if (name !== ".git") fs.rmSync(path.join(OUT, name), { recursive: true, force: true });
+  }
+}
+
+function copy(rel) {
+  const from = path.join(ROOT, rel);
+  if (!fs.existsSync(from)) return 0;
+  fs.cpSync(from, path.join(OUT, rel), { recursive: true });
+  return fs.statSync(from).isDirectory() ? fs.readdirSync(from).length : 1;
+}
+
+// posts.js · profile.js 안에 적힌 assets/uploads/파일 들을 찾기
+function usedUploads() {
+  const text = ["posts.js", "profile.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
+  const found = new Set();
+  for (const m of text.matchAll(/assets\/uploads\/[^"'\s)\]]+/g)) found.add(m[0]);
+  return [...found].filter((p) => fs.existsSync(path.join(ROOT, p)));
+}
+
+function deploy(log = () => {}) {
+  log("배포 준비 중…");
+  prepare();
+
+  let count = 0;
+  for (const f of PAGE_FILES) count += copy(f);
+  for (const d of SAMPLE_DIRS) count += copy(d);
+  const uploads = usedUploads();
+  for (const u of uploads) count += copy(u);
+
+  // .nojekyll: GitHub 가 파일을 멋대로 가공하지 않고 그대로 보여 주게 하는 표시
+  fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
+  fs.writeFileSync(path.join(OUT, "README.md"),
+    "# by_yongbi\n\n☕ 다크 초콜릿 블로그 — " + SITE_URL + "\n\n이 저장소는 관리자 페이지의 **배포하기** 버튼이 자동으로 만들어요. 직접 고치지 마세요.\n");
+  log(`파일 ${count}개 준비 (올린 파일 중 사용 중인 것 ${uploads.length}개)`);
+
+  git(["add", "-A"]);
+  const changed = git(["status", "--porcelain"]);
+  if (!changed) {
+    log("바뀐 내용이 없어서 올릴 게 없어요");
+    return save({ ok: true, changed: false, url: SITE_URL });
+  }
+
+  const stamp = new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+  git(["commit", "-q", "-m", `🚀 배포: ${stamp}`]);
+  log("GitHub 에 올리는 중…");
+  try {
+    git(["push", "-u", "origin", "main"], { timeout: 120000 });
+  } catch (e) {
+    const msg = String(e.stderr || e.message);
+    throw new Error("GitHub 에 올리지 못했어요. 인터넷 연결과 GitHub 로그인을 확인해 주세요.\n" + msg.slice(0, 300));
+  }
+  const commit = git(["rev-parse", "--short", "HEAD"]);
+  log(`완료! (${commit}) 1~2분 뒤 ${SITE_URL} 에 반영돼요`);
+  return save({ ok: true, changed: true, commit, url: SITE_URL, files: count });
+}
+
+function save(result) {
+  const record = { ...result, at: new Date().toISOString() };
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(LOG_FILE, JSON.stringify(record, null, 2));
+  return record;
+}
+
+function lastDeploy() {
+  return fs.existsSync(LOG_FILE) ? JSON.parse(fs.readFileSync(LOG_FILE, "utf8")) : null;
+}
+
+module.exports = { deploy, lastDeploy, SITE_URL };
+
+// deploy.cmd 로 직접 실행했을 때
+if (require.main === module) {
+  try {
+    deploy((m) => console.log("  " + m));
+  } catch (e) {
+    console.error("\n  ⚠ " + e.message);
+    process.exitCode = 1;
+  }
+}

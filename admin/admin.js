@@ -142,6 +142,7 @@ function route() {
   if (section === "posts" && id) return pageEdit(id);
   if (section === "media") return pageMedia();
   if (section === "profile") return pageProfile();
+  if (section === "deploy") return pageDeploy();
   if (section === "settings") return pageSettings();
   return pagePosts();
 }
@@ -845,6 +846,62 @@ async function pageProfile() {
   });
 
   drawAvatar(); drawChips(); drawLinks(); drawPreview();
+}
+
+// ---------------------------------------------------------
+// ⑥-3 [7단계] 배포하기 — 버튼 하나로 인터넷 블로그(GitHub Pages)에 반영
+// ---------------------------------------------------------
+async function pageDeploy() {
+  const { last, url } = await call("/api/deploy");
+  page.innerHTML = `
+    <header class="page-head">
+      <div>
+        <h1>배포하기</h1>
+        <p class="muted">내 컴퓨터에서 발행한 글을 인터넷 블로그에 반영해요.</p>
+      </div>
+      <a class="btn" href="${esc(url)}" target="_blank">🌍 인터넷 블로그 보기 ↗</a>
+    </header>
+
+    <div class="settings-grid">
+      <section class="panel deploy-panel">
+        <h2>지금 배포하기</h2>
+        <p class="deploy-url"><a href="${esc(url)}" target="_blank">${esc(url)}</a></p>
+        <p class="muted small" id="last-deploy">${last
+          ? `마지막 배포: ${fmtTime(last.at)}${last.commit ? ` · ${esc(last.commit)}` : ""}`
+          : "아직 배포한 적이 없어요"}</p>
+        <button type="button" class="btn primary wide big" id="deploy-btn">🚀 블로그 배포하기</button>
+        <pre class="deploy-log" id="deploy-log" hidden></pre>
+      </section>
+
+      <section class="panel">
+        <h2>무엇이 공개되나요?</h2>
+        <ul class="info-list">
+          <li>✅ <b>공개돼요</b><br>발행한 글 · 프로필(yongbi 페이지) · 블로그 화면 · 샘플 미디어 · 글과 프로필에서 쓰는 사진·영상·음악</li>
+          <li>🔒 <b>공개 안 돼요</b><br>관리자 페이지 · 비밀번호 · 임시저장 글 · 어디에도 안 쓰는 올린 파일</li>
+        </ul>
+        <p class="muted small">배포 후 인터넷 블로그에 반영되기까지 보통 1~2분 걸려요. 안 바뀌었으면 잠시 뒤 새로고침(F5) 해 보세요.</p>
+      </section>
+    </div>`;
+
+  $("#deploy-btn").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const log = $("#deploy-log");
+    btn.disabled = true;
+    btn.textContent = "배포하는 중… (10초쯤 걸려요)";
+    log.hidden = false;
+    log.textContent = "배포 준비 중…";
+    try {
+      const r = await call("/api/deploy", { method: "POST" });
+      log.textContent = r.log.join("\n");
+      $("#last-deploy").textContent = `마지막 배포: ${fmtTime(r.at)}${r.commit ? ` · ${r.commit}` : ""}`;
+      toast(r.changed ? "배포했어요! 1~2분 뒤 인터넷 블로그에 반영돼요 🎉" : "바뀐 내용이 없어서 그대로예요");
+    } catch (err) {
+      log.textContent = err.message;
+      toast("배포하지 못했어요", "error");
+    }
+    btn.disabled = false;
+    btn.textContent = "🚀 블로그 배포하기";
+  });
 }
 
 // ---------------------------------------------------------
