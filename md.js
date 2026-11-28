@@ -49,7 +49,7 @@
       if (["mp4", "webm"].includes(ext))
         return `<figure class="md-video"><video controls playsinline preload="metadata" src="${url(src)}"></video>${cap}</figure>`;
       if (["mp3", "wav", "ogg"].includes(ext))
-        return `<figure class="md-audio"><figcaption>♪ ${alt || "음악"}</figcaption><audio controls preload="metadata" src="${url(src)}"></audio></figure>`;
+        return `<figure class="md-audio"><figcaption>${alt || "음악"}</figcaption><audio controls preload="metadata" src="${url(src)}"></audio></figure>`;
       const img = `<img src="${url(src)}" alt="${alt}" loading="lazy">`;
       return block ? `<figure class="md-image">${img}${cap}</figure>` : img;
     };

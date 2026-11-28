@@ -1,35 +1,61 @@
+/* Hallmark · checked: 2026-11-28 · genre: editorial (inferred: a personal journal of posts, photographs and a profile)
+ * floor: fixed 7a, 10a, 26a, 27, 34, 40, 48, 50, 54, 63, 67, 76 · finish-review: subagent · 4 findings · 4 resolved · reflex: fixed 11, 26b, 29, 38ii · structural: 4 printed (24b, 44c, 77, 78)
+ * built: the project · redesign: polish · brand kept: dark chocolate paper, caramel accent, Playfair italic wordmark · v2.0.0 */
+/* Hallmark · answered F15 · the profile page's photo and text split is its own composition, set apart from the post grids on purpose */
+
 /* =========================================================
    by_yongbi — 다크 초콜릿 테마
    CSS 기본 문법:  선택자 { 속성: 값; }
+   [다듬기] 표시 = "AI가 만든 티"를 없애려고 고친 곳
    ========================================================= */
 
-/* ① 색상·글꼴 변수: 여기만 바꾸면 사이트 전체가 바뀝니다 */
+/* ① 색상·글꼴 변수: 여기만 바꾸면 사이트 전체가 바뀝니다
+      [다듬기] 코드 곳곳에 흩어져 있던 색도 전부 여기로 모았어요 */
 :root {
-  --bg:        #24160f;   /* 다크 초콜릿 (메인 배경) */
-  --bg-soft:   #321f15;   /* 카드 배경 */
-  --line:      #4a3226;   /* 구분선 */
-  --text:      #f3e9dc;   /* 크림색 글씨 */
-  --text-dim:  #bfa896;   /* 흐린 보조 글씨 */
-  --accent:    #d9a066;   /* 카라멜 포인트 */
+  --bg:         #24160f;   /* 다크 초콜릿 (메인 배경) */
+  --bg-soft:    #321f15;   /* 카드 배경 */
+  --bg-deep:    #1a0f0a;   /* 푸터·영상 바탕 — 배경보다 한 단계 진하게 */
+  --line:       #4a3226;   /* 구분선 */
+  --field-edge: #8a6e5c;   /* 입력칸 테두리 (배경과 3:1 이상 대비) */
+  --text:       #f3e9dc;   /* 크림색 글씨 */
+  --text-body:  #e6d9c8;   /* 긴 본문 글씨 (크림보다 살짝 부드럽게) */
+  --text-dim:   #bfa896;   /* 흐린 보조 글씨 */
+  --accent:     #d9a066;   /* 카라멜 포인트 */
+  --focus:      #d9a066;   /* 키보드로 이동할 때 보이는 테두리 */
+  --scrim:      #0f0805;   /* 사진 크게 보기 뒤 어두운 막 */
+  --shadow-photo: 0 24px 60px #0f080573;   /* 사진 그림자 (색은 초콜릿 쪽으로) */
+  --shadow-lift:  0 30px 80px #0f080599;
 
-  --logo:  "Playfair Display", serif;   /* 고급스러운 이탤릭 로고 */
+  --logo:  "Playfair Display", serif;   /* 고급스러운 이탤릭 로고 (브랜드) */
   --serif: "Noto Serif KR", serif;
   --sans:  "Noto Sans KR", sans-serif;
   --width: 1180px;                       /* 콘텐츠 최대 너비 */
+  --gap-col: 40px;                       /* [다듬기] 글 목록 칸 사이 간격 하나로 통일 */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 /* ② 기본 초기화 */
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* [다듬기] 가로 스크롤이 절대 생기지 않게 (hidden 대신 clip) */
+html, body { overflow-x: clip; }
 body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-weight: 300;
+  font-weight: 400;            /* [다듬기] 300(가는 글씨) → 400: 어두운 바탕에서 더 잘 읽혀요 */
   line-height: 1.7;
   word-break: keep-all;        /* 한글이 단어 중간에서 줄바꿈되지 않게 */
+  /* [다듬기] 글이 짧은 페이지에서도 푸터가 화면 맨 아래에 붙게: 세로로 쌓고 본문(main)이 남는 공간을 채워요 */
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 img { display: block; max-width: 100%; }
 a   { color: inherit; text-decoration: none; }
+::selection { background: var(--accent); color: var(--bg); }
+
+/* [다듬기] 키보드(Tab)로 이동할 때 지금 어디 있는지 또렷하게 — 바로 나타나게 */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 
 /* ③ 헤더 */
 .site-header {
@@ -40,116 +66,119 @@ a   { color: inherit; text-decoration: none; }
   flex-wrap: wrap;             /* 화면이 좁으면 메뉴가 다음 줄로 */
   gap: 16px;
   padding: 20px 5vw;
-  background: rgba(36, 22, 15, 0.88);
-  backdrop-filter: blur(10px);
+  background: var(--bg);       /* [다듬기] 반투명 유리 효과 → 단단한 초콜릿 바탕 */
   border-bottom: 1px solid var(--line);
 }
 
 .logo {
   font-family: var(--logo);
-  font-style: italic;          /* 이탤릭체 */
+  font-style: italic;          /* 이탤릭체 — by_yongbi 의 얼굴이라 그대로 */
   font-weight: 500;
   font-size: 1.9rem;
   letter-spacing: 0.01em;
   color: var(--text);
 }
 
-.nav { display: flex; align-items: center; gap: 30px; flex-wrap: wrap; }
+.nav { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
 .nav > a {
   position: relative;
-  font-size: 0.85rem;
-  letter-spacing: 0.14em;
-  text-transform: lowercase;
+  font-size: 0.95rem;          /* [다듬기] 글자 사이 벌림(자간) 없애고 본문 글씨 그대로 */
   color: var(--text-dim);
-  transition: color 0.2s;
+  white-space: nowrap;
+  transition: color 0.2s var(--ease);
 }
 .nav > a:hover, .nav > a.active { color: var(--text); }
+.nav > a:active { opacity: 0.7; }
 
-/* 메뉴 밑줄: ::after = 요소 뒤에 가짜 요소를 하나 만들어 꾸미기 */
+/* 메뉴 밑줄: ::after = 요소 뒤에 가짜 요소를 하나 만들어 꾸미기
+   [다듬기] 너비(width)를 움직이던 것 → 크기 배율(transform)로: 더 부드럽고 가벼워요 */
 .nav > a::after {
   content: "";
-  position: absolute; left: 0; bottom: -6px;
-  width: 0; height: 1px;
+  position: absolute; left: 0; right: 0; bottom: -6px;
+  height: 1px;
   background: var(--accent);
-  transition: width 0.25s;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease);
 }
-.nav > a:hover::after, .nav > a.active::after { width: 100%; }
+.nav > a:hover::after, .nav > a.active::after { transform: scaleX(1); }
 
 /* 검색창 */
 .search {
   display: flex; align-items: center; gap: 8px;
   padding: 7px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-edge);   /* [다듬기] 잘 안 보이던 테두리를 또렷하게 */
   border-radius: 999px;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s var(--ease);
 }
-.search:focus-within { border-color: var(--accent); }   /* 안의 input이 선택됐을 때 */
+.search:focus-within { border-color: var(--accent); outline: 2px solid var(--focus); outline-offset: 2px; }
 .search svg { width: 15px; height: 15px; fill: none; stroke: var(--text-dim); stroke-width: 2; }
 .search input {
   width: 120px;
-  background: none; border: none; outline: none;
+  background: none; border: none; outline: none;   /* 테두리는 바깥 .search 가 대신 보여 줘요 */
   color: var(--text);
-  font: inherit; font-size: 0.85rem;
+  caret-color: var(--accent);
+  font: inherit; font-size: 0.9rem;
 }
 .search input::placeholder { color: var(--text-dim); }
 
 /* 관리자 글쓰기 아이콘 (관리자 서버로 열었을 때만 나타남) */
 .write {
   display: grid; place-items: center;
-  width: 38px; height: 38px;
+  width: 40px; height: 40px;
   background: var(--accent);
   border-radius: 50%;
-  transition: transform 0.2s;
+  transition: transform 0.2s var(--ease);
 }
-.write:hover { transform: rotate(-12deg) scale(1.08); }
+.write:hover { transform: rotate(-12deg); }
+.write:active { transform: scale(0.94); }
 .write svg { width: 18px; height: 18px; fill: none; stroke: var(--bg); stroke-width: 2; stroke-linejoin: round; }
 
 /* ④ 공통 영역 */
-main { min-height: 70vh; }
+main { flex: 1; }
 .curation, .more-stories, .page {
   max-width: var(--width);
   margin: 0 auto;
   padding: 64px 5vw 40px;
 }
 
-.eyebrow {
-  font-size: 0.72rem;
-  letter-spacing: 0.32em;
-  color: var(--accent);
-  margin-bottom: 22px;
-}
+/* [다듬기] 메인 맨 위 "CURATED · LATEST" 장식 줄은 없앴어요 — 대표 글 날짜가 바로 아래 이미 있어서 */
 
 .section-head {
   display: flex; align-items: baseline; gap: 16px;
   padding-bottom: 18px; margin-bottom: 36px;
   border-bottom: 1px solid var(--line);
 }
-.section-head h2 { font-family: var(--logo); font-style: italic; font-weight: 500; font-size: 2.2rem; }
-.section-head p  { color: var(--text-dim); font-size: 0.88rem; }
+/* [다듬기] 영어 제목은 로고와 같은 Playfair 글꼴로 (기울이지 않고 똑바로 — 로고만 이탤릭) */
+.section-head h2 {
+  font-family: var(--logo); font-weight: 500; font-size: 2.2rem;
+  text-wrap: balance; overflow-wrap: break-word; min-width: 0;
+}
+.section-head p  { color: var(--text-dim); font-size: 0.9rem; }
 
 /* ⑤ 카드 (기본 = 작은 카드) */
 .card { cursor: pointer; }
 .card-img { overflow: hidden; border-radius: 3px; }
+/* [다듬기] 사진은 가만히 — 마우스를 올려도 커지거나 색이 바뀌지 않아요 (반응은 제목이 해요) */
 .card-img img {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  filter: sepia(0.2) saturate(0.9);
-  transition: transform 0.6s, filter 0.6s;
 }
-.card:hover .card-img img { transform: scale(1.05); filter: none; }   /* 사진 살짝 확대 */
 
 .card-body { padding: 18px 2px 8px; }
 .card h3 {
   font-family: var(--serif); font-weight: 600;
   font-size: 1.15rem; line-height: 1.45;
   margin: 6px 0 8px;
-  transition: color 0.2s;
+  text-wrap: balance; overflow-wrap: break-word; min-width: 0;
+  transition: color 0.2s var(--ease);
 }
 .card:hover h3 { color: var(--accent); }
-.excerpt { color: var(--text-dim); font-size: 0.92rem; }
+.card:active h3 { opacity: 0.75; }
+.excerpt { color: var(--text-dim); font-size: 0.95rem; }
 
-.meta { display: flex; gap: 12px; align-items: center; font-size: 0.78rem; color: var(--text-dim); }
+.meta { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; color: var(--text-dim); }
 .cat {
   font-family: var(--logo); font-style: italic;
   font-size: 0.95rem;
@@ -159,8 +188,8 @@ main { min-height: 70vh; }
 /* 대표 글(feature): 사진 왼쪽 크게 + 글 오른쪽 */
 .card.feature {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;   /* 6 : 4 비율 */
-  gap: 56px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);   /* 6 : 4 비율 (minmax: 사진이 칸을 밀어내지 않게) */
+  gap: var(--gap-col);
   align-items: center;
   padding-bottom: 56px;
   margin-bottom: 56px;
@@ -169,73 +198,68 @@ main { min-height: 70vh; }
 .card.feature .card-img img { aspect-ratio: 16 / 10; }
 .card.feature h3 { font-weight: 400; font-size: clamp(1.8rem, 3.2vw, 2.7rem); line-height: 1.3; margin: 14px 0 18px; }
 .card.feature .excerpt { font-size: 1rem; }
+/* [다듬기] "Read more →" (화살표 붙은 영어) → "글 읽기" */
 .more {
   display: inline-block; margin-top: 28px;
-  font-family: var(--logo); font-style: italic; font-size: 1.05rem;
+  font-size: 1rem; font-weight: 500;
   color: var(--accent);
   border-bottom: 1px solid var(--accent);
 }
+.more:active { opacity: 0.7; }
 
 /* 중간 카드(wide) 2개 */
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-col); }
 .card.wide .card-img img { aspect-ratio: 16 / 9; }
 .card.wide h3 { font-size: 1.45rem; font-weight: 400; }
 
 /* 작은 카드 3열 */
-.grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 44px 32px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 48px var(--gap-col); }
 
 /* ⑥ 소개 페이지 */
 /*   사진(5) : 글(7) 비율의 잡지형 배치. 사진은 자르지 않고 원래 비율 그대로 보여요. */
 .about {
   display: grid;
-  grid-template-columns: minmax(240px, 5fr) 7fr;
+  grid-template-columns: minmax(240px, 5fr) minmax(0, 7fr);
   gap: clamp(48px, 7vw, 96px);
   align-items: center;
   max-width: 1080px;
   padding-top: 110px;
   padding-bottom: 60px;
 }
-.about.no-photo { grid-template-columns: 1fr; max-width: 720px; }
+.about.no-photo { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
 
-/* 사진: 뒤에 살짝 어긋난 카라멜 액자선 → 갤러리에 걸린 사진 느낌 */
+/* 사진: [다듬기] 뒤에 어긋나 있던 장식 액자선은 없애고, 사진 자체를 깔끔하게 보여 줘요 */
 .portrait { justify-self: end; width: 100%; max-width: 340px; }
 .portrait-frame { position: relative; }
-.portrait-frame::before {
-  content: "";
-  position: absolute;
-  inset: 18px -18px -18px 18px;           /* 오른쪽 아래로 18px 어긋나게 */
-  border: 1px solid var(--accent);
-  border-radius: 2px;
-  opacity: 0.7;
-}
 .portrait img {
-  position: relative;                      /* 액자선보다 위에 */
   width: 100%;
   height: auto;                            /* 높이 자동 = 사진 전체가 원래 비율로 */
   border-radius: 2px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-photo);
 }
+/* [다듬기] 사진 설명(캡션): 이름 + 그 아래 한 줄 소개 (예전엔 제목 위 작은 장식 줄이었어요) */
 .portrait figcaption {
   margin-top: 34px;
-  font-family: var(--logo); font-style: italic;
-  font-size: 1.3rem;
   color: var(--text-dim);
 }
-.portrait figcaption::before { content: "— "; color: var(--accent); }
+.portrait figcaption .who { display: block; font-family: var(--logo); font-style: italic; font-size: 1.3rem; color: var(--text); }
+.portrait figcaption .role { display: block; margin-top: 4px; font-size: 0.95rem; }
 
 /* 글 */
-.about-text { max-width: 560px; }
+.about-text { max-width: 560px; min-width: 0; }
 .about h2 {
   font-family: var(--serif); font-weight: 400;
   font-size: clamp(1.9rem, 3.2vw, 2.7rem);
   line-height: 1.35;
+  text-wrap: balance; overflow-wrap: break-word; min-width: 0;
 }
 .about-rule { display: block; width: 44px; height: 1px; margin: 28px 0; background: var(--accent); }
 .about .bio { color: var(--text-dim); font-size: 1.02rem; line-height: 1.95; }
-.about-label {
+/* [다듬기] "Interests"/"Links" 기울어진 영어 라벨 → 한글 소제목 */
+.about h3 {
   margin: 40px 0 12px;
-  font-family: var(--logo); font-style: italic;
-  font-size: 0.95rem;
+  font-family: var(--sans); font-weight: 500;
+  font-size: 1rem;
   color: var(--text);
 }
 
@@ -252,7 +276,7 @@ main { min-height: 70vh; }
 .interests li {
   padding: 3px 14px;
   border: 1px solid var(--accent); border-radius: 999px;
-  color: var(--accent); font-size: 0.8rem;
+  color: var(--accent); font-size: 0.85rem;
 }
 
 /* 링크 버튼 (SNS 등) */
@@ -260,25 +284,26 @@ main { min-height: 70vh; }
 .profile-links a {
   padding: 8px 18px;
   background: var(--bg-soft); border: 1px solid var(--line); border-radius: 999px;
-  font-size: 0.85rem;
-  transition: border-color 0.2s, color 0.2s;
+  font-size: 0.9rem;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 .profile-links a:hover { border-color: var(--accent); color: var(--accent); }
+.profile-links a:active { opacity: 0.75; }
 
 /* ⑦ 푸터 */
 .site-footer {
   display: flex; justify-content: space-between; align-items: center;
   margin-top: 80px;
   padding: 44px 5vw;
-  background: #1a0f0a;
+  background: var(--bg-deep);
   color: var(--text-dim);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
 }
 .site-footer .logo { font-size: 1.4rem; }
 
 /* ⑧ 작은 화면 (4단계에서 자세히 배울 부분 — 맛보기) */
 @media (max-width: 800px) {
-  .card.feature, .grid-2 { grid-template-columns: 1fr; gap: 28px; }
+  .card.feature, .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .about { grid-template-columns: minmax(0, 1fr); gap: 56px; padding-top: 64px; text-align: center; }   /* minmax(0,1fr): 내용이 길어도 화면 밖으로 안 넘치게 */
   .portrait { justify-self: center; max-width: 260px; }
   .about-text { margin: 0 auto; }
@@ -292,17 +317,16 @@ main { min-height: 70vh; }
    [3단계] 미디어 — 글 상세 페이지 / 영상 / 음악 / 유튜브 / 사진 크게 보기
    ========================================================= */
 
-/* 카드: 영상·음악 글 표시 */
+/* 카드: 영상·음악 글 표시 — [다듬기] 반투명 유리 → 단단한 초콜릿 원 */
 .card-img { position: relative; }
 .play-badge {
   position: absolute; right: 14px; bottom: 14px;
   display: grid; place-items: center;
   width: 40px; height: 40px;
-  background: rgba(36, 22, 15, 0.75);
-  border: 1px solid rgba(243, 233, 220, 0.4);
+  background: var(--bg);
+  border: 1px solid var(--field-edge);
   border-radius: 50%;
   color: var(--text); font-size: 0.85rem;
-  backdrop-filter: blur(4px);
 }
 .card h3 a { color: inherit; }
 
@@ -315,6 +339,7 @@ main { min-height: 70vh; }
   font-size: clamp(1.9rem, 4vw, 3rem);
   line-height: 1.3;
   margin: 14px 0 18px;
+  text-wrap: balance; overflow-wrap: break-word; min-width: 0;
 }
 .post-lead { color: var(--text-dim); font-size: 1.05rem; }
 
@@ -323,31 +348,34 @@ main { min-height: 70vh; }
   display: block; width: 100%;
   max-height: 600px; object-fit: cover;
   border-radius: 4px;
-  background: #000;
+  background: var(--bg-deep);
+  color: var(--text);
 }
 .post-hero img[data-zoom] { cursor: zoom-in; }
 
-/* 음악 글: 사진 위에 "Now playing" 플레이어 카드 */
+/* 음악 글: 사진 위에 "지금 듣는 곡" 플레이어 카드 — [다듬기] 유리 효과 → 단단한 카드 */
 .audio-hero { position: relative; }
 .audio-hero img { aspect-ratio: 16 / 9; }
 .audio-hero figcaption {
   position: absolute; left: 24px; right: 24px; bottom: 24px;
   display: grid; gap: 6px;
   padding: 18px 22px;
-  background: rgba(36, 22, 15, 0.82);
+  background: var(--bg);
+  color: var(--text);
   border: 1px solid var(--line);
   border-radius: 10px;
-  backdrop-filter: blur(8px);
 }
-.now-playing { font-size: 0.7rem; letter-spacing: 0.25em; color: var(--accent); text-transform: uppercase; }
+/* [다듬기] "NOW PLAYING" 띄엄띄엄 대문자 → "지금 듣는 곡" */
+.now-playing { font-size: 0.85rem; color: var(--accent); }
 .audio-hero strong { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; }
 .audio-hero audio { width: 100%; margin-top: 6px; }
 
 /* 본문 */
-.post-content { max-width: 720px; margin: 0 auto; font-size: 1.05rem; line-height: 1.95; color: #e6d9c8; }
+.post-content { max-width: 720px; margin: 0 auto; font-size: 1.05rem; line-height: 1.95; color: var(--text-body); }
 .post-content h1, .post-content h2, .post-content h3 {
   font-family: var(--serif); font-weight: 600; line-height: 1.4; color: var(--text);
   margin-top: 2em;
+  text-wrap: balance; overflow-wrap: break-word; min-width: 0;
 }
 .post-content h2 { font-size: 1.5rem; }
 .post-content h3 { font-size: 1.2rem; }
@@ -374,43 +402,55 @@ main { min-height: 70vh; }
 /* 이전 글 / 다음 글 */
 .post-nav {
   max-width: 720px; margin: 80px auto 0; padding-top: 32px;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
   border-top: 1px solid var(--line);
 }
 .nav-card {
   display: flex; align-items: center; gap: 14px;
   padding: 12px;
-  background: var(--bg-soft); border: 1px solid transparent; border-radius: 6px;
-  transition: border-color 0.2s;
+  background: var(--bg-soft); color: var(--text);
+  border: 1px solid transparent; border-radius: 6px;
+  transition: border-color 0.2s var(--ease);
 }
 .nav-card:hover { border-color: var(--accent); }
+.nav-card:active { opacity: 0.8; }
 .nav-card.next { flex-direction: row-reverse; text-align: right; }
 .nav-card img { width: 72px; height: 54px; object-fit: cover; border-radius: 3px; flex-shrink: 0; }
-.nav-card span { font-family: var(--serif); font-size: 0.95rem; line-height: 1.4; }
-.nav-card small { display: block; font-family: var(--sans); font-size: 0.72rem; color: var(--accent); margin-bottom: 2px; }
+.nav-card span { font-family: var(--serif); font-size: 0.95rem; line-height: 1.4; min-width: 0; }
+.nav-card small { display: block; font-family: var(--sans); font-size: 0.8rem; color: var(--accent); margin-bottom: 2px; }
 
 /* 사진 크게 보기 (라이트박스) */
 .lightbox {
-  max-width: 100vw; max-height: 100vh; width: 100%; height: 100%;
+  max-width: 100%; max-height: 100%; width: 100%; height: 100%;
   margin: 0; padding: 4vh 4vw;
   background: transparent; border: none;
   display: none; place-items: center;
   cursor: zoom-out;
 }
 .lightbox[open] { display: grid; }
-.lightbox::backdrop { background: rgba(15, 8, 5, 0.92); backdrop-filter: blur(4px); }
+.lightbox::backdrop { background: var(--scrim); opacity: 0.94; }   /* [다듬기] 흐림 효과 없이 단단한 어두운 막 */
 .lightbox figure { margin: 0; text-align: center; }
-.lightbox img { max-width: 92vw; max-height: 84vh; border-radius: 3px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.lightbox img { max-width: 92vw; max-height: 84vh; border-radius: 3px; box-shadow: var(--shadow-lift); }
 .lightbox figcaption { margin-top: 14px; color: var(--text-dim); font-size: 0.9rem; }
 .lightbox-close {
   position: fixed; top: 20px; right: 24px;
   width: 44px; height: 44px;
-  background: none; border: 1px solid var(--line); border-radius: 50%;
+  background: var(--bg); border: 1px solid var(--field-edge); border-radius: 50%;
   color: var(--text); font-size: 1rem; cursor: pointer;
 }
+.lightbox-close:hover { border-color: var(--accent); }
+.lightbox-close:active { opacity: 0.75; }
+.lightbox-close:disabled { opacity: 0.4; cursor: not-allowed; }
 
 @media (max-width: 800px) {
   .post { padding-top: 40px; }
-  .post-nav { grid-template-columns: 1fr; }
+  .post-nav { grid-template-columns: minmax(0, 1fr); }
   .audio-hero figcaption { position: static; margin-top: 12px; }
+}
+
+/* [다듬기] "움직임 줄이기"를 켜 둔 사람에게는 움직이는 효과를 모두 멈춰요
+   (윈도우 설정 > 접근성 > 시각 효과 > 애니메이션 효과 끄기) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .write:hover { transform: none; }
 }
