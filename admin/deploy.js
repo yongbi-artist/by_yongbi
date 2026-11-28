@@ -1,6 +1,6 @@
 /* =========================================================
    deploy.js — 블로그를 인터넷(GitHub Pages)에 올리기
-   - 블로그 "화면"에 필요한 파일만 골라서 공개 저장소에 올려요
+   - 블로그 "화면"에 필요한 파일만 골라서 by_yongbi 저장소의 site 브랜치에 올려요
    - 관리자 페이지, 비밀번호, 임시저장 글은 절대 올라가지 않아요
    주소: https://yongbi.cloud  (예전 주소 https://yongbi-artist.github.io 도 자동으로 이리로 와요)
 
@@ -16,7 +16,9 @@ const ROOT = path.resolve(__dirname, "..");                        // 블로그 
 const DATA_DIR = path.join(__dirname, "data");
 const OUT = path.join(DATA_DIR, "site");                           // 배포용 복사본 (따로 Git 저장소)
 const LOG_FILE = path.join(DATA_DIR, "deploy.json");               // 마지막 배포 기록
-const REPO = "https://github.com/yongbi-artist/yongbi-artist.github.io.git";
+// 저장소 하나로 운영: 코드는 by_yongbi 의 main 브랜치, 인터넷 블로그는 같은 저장소의 site 브랜치
+const REPO = "https://github.com/yongbi-artist/by_yongbi.git";
+const BRANCH = "site";
 const DOMAIN = "yongbi.cloud";                                    // Cloudflare 에서 산 내 도메인
 const SITE_URL = `https://${DOMAIN}/`;
 
@@ -39,6 +41,7 @@ function prepare() {
     git(["config", "user.email", "yongbi@localhost"]);
     git(["remote", "add", "origin", REPO]);
   }
+  git(["remote", "set-url", "origin", REPO]);   // 예전 주소로 연결돼 있었어도 by_yongbi 로 맞춰 둬요
   // .git 을 뺀 나머지는 지우고 새로 채움 (지운 글의 파일이 남지 않게)
   for (const name of fs.readdirSync(OUT)) {
     if (name !== ".git") fs.rmSync(path.join(OUT, name), { recursive: true, force: true });
@@ -81,8 +84,8 @@ function deploy(log = () => {}) {
   // GitHub 쪽에 우리가 모르는 변경(예: GitHub 가 자동으로 만든 CNAME)이 있어도 충돌하지 않게,
   // 먼저 GitHub 의 최신 기록을 받아서 그 위에 "지금 파일들"을 새 기록으로 얹어요
   try {
-    git(["fetch", "-q", "origin", "main"], { timeout: 60000 });
-    git(["reset", "-q", "--soft", "origin/main"]);
+    git(["fetch", "-q", "origin", BRANCH], { timeout: 60000 });
+    git(["reset", "-q", "--soft", "origin/" + BRANCH]);
   } catch { /* 아직 GitHub 에 아무것도 없는 첫 배포면 그냥 넘어가요 */ }
 
   git(["add", "-A"]);
@@ -96,7 +99,7 @@ function deploy(log = () => {}) {
   git(["commit", "-q", "-m", `🚀 배포: ${stamp}`]);
   log("GitHub 에 올리는 중…");
   try {
-    git(["push", "-u", "origin", "main"], { timeout: 120000 });
+    git(["push", "-u", "origin", "HEAD:" + BRANCH], { timeout: 120000 });
   } catch (e) {
     const msg = String(e.stderr || e.message);
     throw new Error("GitHub 에 올리지 못했어요. 인터넷 연결과 GitHub 로그인을 확인해 주세요.\n" + msg.slice(0, 300));
