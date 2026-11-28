@@ -29,7 +29,12 @@ function mediaKind(src) {
 //    [3단계] 제목이 링크가 돼서 누르면 글 상세 페이지(#post/글번호)로 가요
 function card(post, size = "") {
   const kind = mediaKind(post.media);
-  const badge = kind === "audio" ? "♪" : kind ? "▶" : "";   // 영상·음악 글이면 사진 위에 표시
+  // 영상·음악 글이면 사진 위에 작은 아이콘 (글자 기호 대신 SVG: 기기마다 이모지로 바뀌지 않게)
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
+    note: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg>',
+  };
+  const badge = kind === "audio" ? ICON.note : kind ? ICON.play : "";
   return `
     <article class="card ${size}" data-id="${esc(post.id)}">
       <div class="card-img">
@@ -41,7 +46,7 @@ function card(post, size = "") {
            <time datetime="${post.date}">${fmt(post.date)}</time></p>
         <h3><a href="#post/${esc(post.id)}">${esc(post.title)}</a></h3>
         <p class="excerpt">${esc(post.excerpt)}</p>
-        ${size === "feature" ? `<a class="more" href="#post/${esc(post.id)}">Read more →</a>` : ""}
+        ${size === "feature" ? `<a class="more" href="#post/${esc(post.id)}">글 읽기</a>` : ""}
       </div>
     </article>`;
 }
@@ -53,7 +58,6 @@ function renderHome() {
   const others = rest.slice(2);
   view.innerHTML = `
     <section class="curation">
-      <p class="eyebrow">CURATED · LATEST</p>
       ${card(first, "feature")}
       <div class="grid-2">${picks.map((p) => card(p, "wide")).join("")}</div>
     </section>
@@ -83,20 +87,19 @@ function renderAbout() {
       ${p.avatar ? `
       <figure class="portrait">
         <div class="portrait-frame"><img src="${esc(p.avatar)}" alt="${esc(p.name)} 프로필 사진"></div>
-        <figcaption>${esc(p.name)}</figcaption>
+        <figcaption><span class="who">${esc(p.name)}</span>${p.eyebrow ? `<span class="role">${esc(p.eyebrow)}</span>` : ""}</figcaption>
       </figure>` : ""}
       <div class="about-text">
-        <p class="eyebrow">${esc(p.eyebrow)}</p>
         <h2>${esc(p.headline)}</h2>
         <span class="about-rule" aria-hidden="true"></span>
         <div class="bio md">${MD.render(p.bio)}</div>
         ${p.interests.length ? `
-        <p class="about-label">Interests</p>
+        <h3>관심사</h3>
         <ul class="interests">${p.interests.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
         ${p.links.length ? `
-        <p class="about-label">Links</p>
+        <h3>링크</h3>
         <div class="profile-links">${p.links.map((l) =>
-          `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>` : ""}
+          `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</div>` : ""}
       </div>
     </section>`;
 }
@@ -122,7 +125,7 @@ function renderSearch(q) {
 function renderPost(id) {
   const i = sorted.findIndex((p) => p.id === id);
   if (i < 0) {
-    view.innerHTML = `<section class="page"><h2>글을 찾을 수 없어요</h2><p><a class="more" href="#">← 메인으로</a></p></section>`;
+    view.innerHTML = `<section class="page"><h2>글을 찾을 수 없어요</h2><p><a class="more" href="#">메인으로 돌아가기</a></p></section>`;
     return;
   }
   const post = sorted[i];
@@ -146,8 +149,8 @@ function renderPost(id) {
       </div>
 
       <nav class="post-nav" aria-label="다른 글">
-        ${older ? navCard(older, "← 이전 글") : "<span></span>"}
-        ${newer ? navCard(newer, "다음 글 →", "next") : "<span></span>"}
+        ${older ? navCard(older, "이전 글") : "<span></span>"}
+        ${newer ? navCard(newer, "다음 글", "next") : "<span></span>"}
       </nav>
     </article>`;
 }
@@ -166,7 +169,7 @@ function heroMedia(post) {
       <figure class="post-hero audio-hero">
         <img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom>
         <figcaption>
-          <span class="now-playing">♪ Now playing</span>
+          <span class="now-playing">지금 듣는 곡</span>
           <strong>${esc(post.title)}</strong>
           <audio controls preload="metadata" src="${src}"></audio>
         </figcaption>
@@ -215,8 +218,11 @@ const lightbox = document.querySelector("#lightbox");
 view.addEventListener("click", (e) => {
   const img = e.target.closest(".post-content img, .post-hero img[data-zoom]");
   if (!img) return;
-  lightbox.querySelector("img").src = img.src;
-  lightbox.querySelector("img").alt = img.alt;
+  const fig = lightbox.querySelector("figure");
+  let big = fig.querySelector("img");
+  if (!big) { big = document.createElement("img"); fig.prepend(big); }
+  big.src = img.src;
+  big.alt = img.alt;
   lightbox.querySelector("figcaption").textContent = img.alt;
   lightbox.showModal();
 });
