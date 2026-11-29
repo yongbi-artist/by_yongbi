@@ -61,6 +61,11 @@ body {
   flex-direction: column;
 }
 img { display: block; max-width: 100%; }
+/* [복사 막기] 글자 드래그 선택 막기 + 사진 끌어 가기 막기 + 아이폰에서 사진 꾹 눌러 저장하기 막기
+   (검색창 같은 입력칸은 그대로 선택·입력돼요) */
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+img { -webkit-user-drag: none; }
+input, textarea { user-select: text; -webkit-user-select: text; }
 a   { color: inherit; text-decoration: none; }
 ::selection { background: var(--accent); color: var(--bg); }
 

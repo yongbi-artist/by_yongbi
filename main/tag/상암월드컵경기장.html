@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- base: 주소가 /main/music 처럼 깊어져도 styles.css, 사진 같은 파일은 늘 사이트 맨 위(/)에서 찾게 해요 -->
+    <base href="/">
+    <title>#상암월드컵경기장 · by_yongbi</title>
+    <meta name="description" content="용비가 쓰는 글, 곡, 리뷰, 영상의 기록.">
+
+    <!-- 웹폰트: 로고용 이탤릭(Playfair Display) + 영어 제목용 Space Grotesk + 한글 Pretendard -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="content.css">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+  </head>
+
+  <body>
+    <!-- ① 헤더: 왼쪽 로고 + 오른쪽 메뉴 6개 (5개 링크 + 검색창) -->
+    <header class="site-header">
+      <a class="logo" href="main">by_yongbi</a>   <!-- 메인 주소: yongbi.cloud/main -->
+
+      <nav class="nav">
+        <a href="main/yongbi">yongbi</a>
+        <a href="main/music">music</a>
+        <a href="main/blog">blog</a>
+        <a href="main/review">review</a>
+        <a href="main/video">video</a>
+
+        <!-- 검색 영역: label로 감싸면 돋보기를 눌러도 입력칸이 선택됨 -->
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="search" type="search" placeholder="Search" aria-label="글 검색">
+        </label>
+      </nav>
+    </header>
+
+    <!-- ② 본문: 비워두면 app.js가 글 데이터를 읽어서 여기에 채워 넣어요 -->
+    <main id="view"></main>
+
+    <!-- [3단계] 사진 크게 보기 창. <dialog>는 화면 위에 뜨는 창을 만드는 태그예요 -->
+    <dialog id="lightbox" class="lightbox" aria-label="사진 크게 보기">
+      <figure>
+        <figcaption></figcaption>
+      </figure>
+      <button type="button" class="lightbox-close" aria-label="닫기">✕</button>
+    </dialog>
+
+    <footer class="site-footer">
+      <span class="logo">by_yongbi</span>
+      <p>&copy; 2026 by_yongbi</p>
+    </footer>
+
+    <!-- ③ 스크립트: 데이터(posts.js) 먼저, 그다음 화면 그리기(app.js) — 순서 중요! -->
+    <!-- 스크립트 불러오기
+         posts.js    글 데이터
+         profile.js  yongbi 소개 페이지 내용
+         slug.js     글 제목으로 주소 만들기
+         md.js       예전 방식(마크다운) 본문을 HTML로
+         sanitize.js 글 내용 안전 검사
+         app.js      화면 그리기
+         ?v=지금시각 을 붙이는 이유: 브라우저(그리고 GitHub Pages)가 예전 파일을 10분 동안
+         기억해 두는 "캐시" 때문에 새 글이 바로 안 보일 수 있어서, 매번 새 파일로 받아오게 해요.
+         async = false → 적어 둔 순서대로 실행돼요 (글 데이터 → … → 화면 그리기) -->
+    <script>
+      const v = Date.now();
+      for (const file of ["posts.js", "profile.js", "slug.js", "md.js", "sanitize.js", "app.js"]) {
+        const s = document.createElement("script");
+        s.src = file + "?v=" + v;
+        s.async = false;
+        document.body.append(s);
+      }
+    </script>
+  </body>
+</html>
