@@ -17,6 +17,7 @@
 - 관리자 페이지는 https://admin.yongbi.cloud 예요. Cloudflare 터널 `by-yongbi-admin`을 거쳐요.
   - 이 PC에서 관리자 서버가 켜져 있을 때만 접속돼요.
   - `admin/start-hidden.vbs`: 창 없이 서버를 켜요. Windows 시작프로그램 폴더(`shell:startup`)에 바로가기 "by_yongbi admin server"가 있어서 로그인할 때마다 자동으로 켜져요(2026-11-29 등록). 서버 기록은 `admin/data/server.log`에 쌓여요.
+  - **바탕화면 "관리자 서버 켜기·끄기"** → `admin-switch.cmd`: 켜져 있으면 끄고, 꺼져 있으면 켜는 스위치예요.
   - `stop-admin.cmd`: 보이지 않게 켜진 서버와 터널까지 꺼요. `start-admin.cmd`는 창이 보이게 켜는 예전 방법이에요.
   - 자동 실행을 그만두려면 시작프로그램 폴더의 그 바로가기를 지우면 돼요(지우기 전에 사용자 승인).
   - 컴퓨터 안에서는 http://localhost:3000/admin/ 으로 열 수 있어요.
