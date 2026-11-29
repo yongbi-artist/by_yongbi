@@ -1,6 +1,7 @@
-/* Hallmark · checked: 2026-11-28 · genre: editorial (inferred: a personal journal of posts, photographs and a profile)
+/* Hallmark · checked: 2026-11-29 · genre: editorial (inferred: a personal journal of posts, photographs and a profile)
  * floor: fixed 7a, 10a, 26a, 27, 34, 40, 48, 50, 54, 63, 67, 76 · finish-review: subagent · 4 findings · 4 resolved · reflex: fixed 11, 26b, 29, 38ii · structural: 4 printed (24b, 44c, 77, 78)
  * built: the project · redesign: polish · brand kept: dark chocolate paper, caramel accent, Playfair italic wordmark · v2.0.0 */
+/* Hallmark · polish 2026-11-29: magazine home (ticker strip, feature, four section columns) · the feature is left out of the strip and columns so no picture repeats */
 /* Hallmark · answered F15 · the profile page's photo and text split is its own composition, set apart from the post grids on purpose */
 
 /* =========================================================
@@ -32,6 +33,7 @@
   --width: 1180px;                       /* 콘텐츠 최대 너비 */
   --gap-col: 40px;                       /* [다듬기] 글 목록 칸 사이 간격 하나로 통일 */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --mask: #000;                          /* 가리개(mask) 전용: 검정 = 보임, 투명 = 안 보임 */
 }
 
 /* ② 기본 초기화 */
@@ -223,9 +225,9 @@ main { flex: 1; }
 .ticker {
   overflow: hidden;
   border-bottom: 1px solid var(--line);   /* 위쪽 선은 헤더 아래 선이 대신해요 */
-  padding: 22px 0;
+  padding: 20px 0;
   /* 양쪽 끝이 배경색으로 스르르 사라지게 */
-  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, var(--mask) 6%, var(--mask) 94%, transparent);
 }
 .ticker-track {
   display: flex; gap: 40px;
@@ -245,7 +247,7 @@ main { flex: 1; }
   width: 96px; height: 72px; flex-shrink: 0;
   object-fit: cover; border-radius: 2px;
 }
-.tick-text { display: grid; gap: 2px; min-width: 0; }
+.tick-text { display: grid; gap: 4px; min-width: 0; }
 .tick-cat { font-family: var(--logo); font-style: italic; font-size: 0.85rem; color: var(--accent); }
 .tick-title {
   font-family: var(--serif); font-size: 0.98rem; line-height: 1.45;
@@ -255,8 +257,12 @@ main { flex: 1; }
 .tick:hover .tick-title { color: var(--accent); }
 
 /* 카테고리별 칼럼 — 신문처럼 칸 사이에 세로줄 */
-.columns-wrap { max-width: var(--width); margin: 0 auto; padding: 64px 5vw 40px; }
-.columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px; }   /* 칸 너비는 모두 똑같이 */
+.columns-wrap { max-width: var(--width); margin: 0 auto; padding: 0 5vw 40px; }
+/* [다듬기] 큰 "Sections" 제목 대신 대표 글과 칼럼 사이에 가는 선 하나 */
+.columns {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px;
+  padding-top: 48px; border-top: 1px solid var(--line);
+}   /* 칸 너비는 모두 똑같이 */
 .column { position: relative; display: flex; flex-direction: column; }
 /* 칸 사이 세로줄: 간격(48px)의 한가운데에 그려요 */
 .column + .column::before {
@@ -264,13 +270,13 @@ main { flex: 1; }
   border-left: 1px solid var(--line);
 }
 .column-head {
-  font-family: var(--logo); font-weight: 500; font-size: 1.5rem;
-  padding-bottom: 10px; margin-bottom: 18px;
-  border-bottom: 2px solid var(--accent);
+  font-family: var(--logo); font-weight: 500; font-size: 1.5rem; line-height: 1.2;
+  padding-bottom: 12px; margin-bottom: 20px;
+  border-bottom: 1px solid var(--text);   /* [다듬기] 주황 두꺼운 줄 4개 → 크림색 가는 줄: 주황은 마우스 반응에만 */
 }
 .column-head a:hover { color: var(--accent); }
-.column-lead { display: grid; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-.column-lead img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; margin-bottom: 6px; }
+.column-lead { display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.column-lead img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; margin-bottom: 8px; }
 .column-lead strong {
   font-family: var(--serif); font-weight: 600; font-size: 1.1rem; line-height: 1.45;
   text-wrap: balance; transition: color 0.2s var(--ease);
@@ -278,10 +284,10 @@ main { flex: 1; }
 .column-lead:hover strong { color: var(--accent); }
 .column time { font-size: 0.8rem; color: var(--text-dim); }
 .column-list { list-style: none; }
-.column-list li { display: grid; gap: 2px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.column-list li { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .column-list a { font-family: var(--serif); font-size: 0.98rem; line-height: 1.5; transition: color 0.2s var(--ease); }
 .column-list a:hover { color: var(--accent); }
-.column-more { margin-top: 16px; font-size: 0.85rem; color: var(--accent); }
+.column-more { margin-top: auto; padding-top: 16px; font-size: 0.85rem; color: var(--accent); }   /* [다듬기] 칸마다 글 수가 달라도 "전체 보기"는 같은 높이(맨 아래)에 */
 .column-more:hover { text-decoration: underline; }
 .column-empty { color: var(--text-dim); font-size: 0.9rem; }
 

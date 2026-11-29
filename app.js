@@ -56,14 +56,15 @@ function card(post, size = "") {
 function renderHome() {
   // [편집기 업그레이드] "메인 대표 글로 고정" 한 글이 있으면 그 글이 대표, 없으면 최신 글
   const first = sorted.find((p) => p.pinned) || sorted[0];
+  // [다듬기] 대표 글은 띠와 칼럼에서 빼요 → 같은 사진이 한 화면에 여러 번 나오지 않게
+  const others = sorted.filter((p) => p !== first);
   view.innerHTML = `
-    ${ticker(sorted.slice(0, 10))}
+    ${ticker(others.slice(0, 10))}
     <section class="curation">
       ${card(first, "feature")}
     </section>
-    <section class="columns-wrap">
-      <div class="section-head"><h2>Sections</h2><p>카테고리별 최신 글</p></div>
-      <div class="columns">${Object.keys(LABELS).map(column).join("")}</div>
+    <section class="columns-wrap" aria-label="카테고리별 최신 글">
+      <div class="columns">${Object.keys(LABELS).map((cat) => column(cat, others)).join("")}</div>
     </section>`;
 }
 
@@ -95,8 +96,8 @@ function ticker(list) {
 }
 
 // ③-2 카테고리 칼럼 하나: 칼럼 이름 → 맨 위 글(사진 + 제목) → 그다음 글 제목 목록
-function column(cat) {
-  const list = sorted.filter((p) => p.category === cat);
+function column(cat, pool) {
+  const list = pool.filter((p) => p.category === cat);
   const [lead, ...rest] = list;
   return `
     <section class="column">

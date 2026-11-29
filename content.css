@@ -1,10 +1,12 @@
+/* Hallmark · waive 37 · .rich code, .rich pre only · a monospace face for code samples inside post bodies; the page chrome keeps three families */
 /* =========================================================
    content.css — 글 본문 모양 (블로그 상세 페이지 + 관리자 편집기가 같이 써요)
    그래서 "쓰는 화면" 과 "블로그에 보이는 모양" 이 똑같아요.
    색은 각 페이지의 색 변수(--accent 등)를 그대로 써요.
    ========================================================= */
 
-.rich {
+/* 본문용 색·글꼴 변수: 블로그(styles.css)와 편집기(admin.css)의 변수를 빌려 쓰고, 없으면 괄호 안 기본값 */
+:root {
   --c-line: var(--line, #4a3226);
   --c-soft: var(--bg-soft, var(--panel, #321f15));
   --c-deep: var(--bg-deep, var(--bg, #1a0f0a));
@@ -13,6 +15,9 @@
   --c-acc:  var(--accent, #d9a066);
   --c-tip:  var(--green, #9cc48a);
   --c-warn: var(--red, #e98a74);
+  --c-mono: Consolas, "D2Coding", monospace;   /* 코드 글꼴 */
+}
+.rich {
   overflow-wrap: break-word;
 }
 .rich > * + * { margin-top: 1em; }
@@ -29,7 +34,7 @@
 .rich a { color: var(--c-acc); text-decoration: underline; text-underline-offset: 3px; }
 .rich u { text-underline-offset: 3px; }
 .rich mark { background: var(--c-acc); color: var(--c-deep); padding: 0 2px; border-radius: 2px; }
-.rich code { padding: 1px 6px; background: var(--c-soft); border: 1px solid var(--c-line); border-radius: 4px; font-family: Consolas, "D2Coding", monospace; font-size: 0.9em; }
+.rich code { padding: 1px 6px; background: var(--c-soft); border: 1px solid var(--c-line); border-radius: 4px; font-family: var(--c-mono); font-size: 0.9em; }
 
 /* 목록 · 구분선 */
 .rich ul, .rich ol { padding-left: 1.4em; }
@@ -44,7 +49,7 @@
 .rich pre {
   padding: 18px 20px; overflow-x: auto;
   background: var(--c-deep); border: 1px solid var(--c-line); border-radius: 8px;
-  font-family: Consolas, "D2Coding", monospace; font-size: 0.88em; line-height: 1.65; color: var(--c-ink);
+  font-family: var(--c-mono); font-size: 0.88em; line-height: 1.65; color: var(--c-ink);
   white-space: pre;
 }
 .rich pre code { padding: 0; background: none; border: 0; font-size: 1em; }
