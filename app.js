@@ -3,6 +3,9 @@
    흐름: 주소(#music 등) 확인 → 맞는 글 고르기 → HTML 만들어 화면에 넣기
    ========================================================= */
 
+// 스크립트가 돌고 있다는 표시 (CSS 에서 .js 로 써요: 흐르는 띠의 제목 숨기기 등)
+document.documentElement.classList.add("js");
+
 // ① 글을 최신 날짜순으로 정렬 (b와 a를 비교 → 큰 날짜가 앞으로)
 const sorted = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -68,7 +71,7 @@ function renderHome() {
     </section>`;
 }
 
-// ③-1 흘러가는 띠(티커): 최신 글 사진 + 카테고리 + 제목
+// ③-1 흘러가는 띠(티커): 최신 글 사진(3:4). 제목은 마우스를 올리면 사진 위에 떠올라요
 //    끊김 없이 돌게 하는 방법: 같은 줄을 두 번 이어 붙이고, 띠를 딱 절반만큼 왼쪽으로 옮긴 뒤 처음으로 되돌려요
 //    → 두 번째 줄이 첫 번째 줄 자리에 정확히 와 있어서, 되돌아가는 순간이 눈에 보이지 않아요
 function ticker(list) {
@@ -79,10 +82,7 @@ function ticker(list) {
     <li${copy ? ' aria-hidden="true"' : ""}>
       <a class="tick" href="#post/${esc(p.id)}"${copy ? ' tabindex="-1"' : ""}>
         <img src="${esc(p.image)}" alt="" loading="lazy">
-        <span class="tick-text">
-          <span class="tick-cat">${LABELS[p.category]}</span>
-          <span class="tick-title">${esc(p.title)}</span>
-        </span>
+        <span class="tick-title">${esc(p.title)}</span>
       </a>
     </li>`;
   // 한 바퀴 시간: 글 하나당 5초 → 글이 많아져도 흐르는 빠르기는 같아요
