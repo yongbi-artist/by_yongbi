@@ -286,28 +286,23 @@ function heroMedia(post) {
   return "";
 }
 
-// [더 읽을거리] 이전/다음 글 아래: 왼쪽 "추천하는 글" | 오른쪽 "최신 글"
-//   추천: 지금 글과 겹치는 태그(하나당 2점) + 같은 카테고리(1점) 점수가 높은 순, 같으면 최근 글 먼저
-//   최신: 날짜가 가장 최근인 글 4개 (먼저 정해요). 추천은 최신 글에 이미 나온 글은 빼고 골라서 같은 글이 두 번 안 나오게
-function moreLists(post, shown = []) {   // shown = 바로 위 이전/다음 글 (중복이라 빼요)
+// [더 읽을거리] 이전/다음 글 아래에 박스 2개를 한 줄씩 (이전/다음 글과 같은 모양, 폭은 두 칸을 합친 만큼)
+//   최신 글: 지금 글·이전/다음 글을 뺀 것 중 가장 최근 글 1개
+//   추천하는 글: 겹치는 태그(하나당 2점) + 같은 카테고리(1점) 점수가 가장 높은 글 1개 (같으면 최근 글)
+//   → 한 화면에 같은 글이 두 번 안 나와요
+function moreLists(post, shown = []) {   // shown = 바로 위 이전/다음 글
   const tags = post.tags || [];
   const score = (p) => (p.tags || []).filter((t) => tags.includes(t)).length * 2 + (p.category === post.category ? 1 : 0);
   const others = sorted.filter((p) => p !== post && !shown.includes(p));
-  const latest = others.slice(0, 4);   // sorted 는 이미 최신순
-  const picks = others.filter((p) => !latest.includes(p))
-    .sort((a, b) => score(b) - score(a) || b.date.localeCompare(a.date)).slice(0, 4);
-  if (!latest.length) return "";
-  const item = (p) => `
-    <li><a href="#post/${esc(p.id)}">
-      <img src="${esc(p.image)}" alt="" loading="lazy">
-      <span><small>${LABELS[p.category]}</small>${esc(p.title)}<time datetime="${p.date}">${fmt(p.date)}</time></span>
-    </a></li>`;
-  const col = (title, list) => list.length ? `
-    <section class="more-col">
-      <h2>${title}</h2>
-      <ul>${list.map(item).join("")}</ul>
-    </section>` : "";
-  return `<div class="post-more">${col("추천하는 글", picks)}${col("최신 글", latest)}</div>`;
+  const latest = others[0];   // sorted 는 이미 최신순
+  const pick = others.filter((p) => p !== latest)
+    .sort((a, b) => score(b) - score(a) || b.date.localeCompare(a.date))[0];
+  if (!latest) return "";
+  return `
+    <nav class="post-more" aria-label="더 읽을거리">
+      ${pick ? navCard(pick, "추천하는 글") : ""}
+      ${navCard(latest, "최신 글")}
+    </nav>`;
 }
 
 function navCard(p, label, cls = "") {
