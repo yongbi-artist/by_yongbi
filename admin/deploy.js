@@ -23,7 +23,7 @@ const DOMAIN = "yongbi.cloud";                                    // Cloudflare 
 const SITE_URL = `https://${DOMAIN}/`;
 
 // 블로그 화면에 필요한 파일 (이것만 공개돼요)
-const PAGE_FILES = ["index.html", "styles.css", "app.js", "md.js", "posts.js", "profile.js"];
+const PAGE_FILES = ["index.html", "styles.css", "content.css", "app.js", "md.js", "sanitize.js", "posts.js", "profile.js"];
 // 샘플 미디어 폴더는 통째로
 const SAMPLE_DIRS = ["assets/images", "assets/video", "assets/audio"];
 // assets/uploads 는 "발행된 글·프로필에서 실제로 쓰는 파일"만 → 임시저장 글의 사진은 안 올라가요
@@ -59,7 +59,8 @@ function copy(rel) {
 function usedUploads() {
   const text = ["posts.js", "profile.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
   const found = new Set();
-  for (const m of text.matchAll(/assets\/uploads\/[^"'\s)\]]+/g)) found.add(m[0]);
+  // 글 HTML 안에서는 따옴표가 \" 로 적혀 있어서, 역슬래시(\) 앞에서도 멈춰요
+  for (const m of text.matchAll(/assets\/uploads\/[^"'\\\s)\]<>]+/g)) found.add(m[0]);
   return [...found].filter((p) => fs.existsSync(path.join(ROOT, p)));
 }
 

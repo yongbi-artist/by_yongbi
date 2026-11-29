@@ -1,0 +1,568 @@
+/* =========================================================
+   editor.js — 보이는 그대로 편집하는 글쓰기 편집기 (네이버 블로그·노션 같은 방식)
+
+   원리: <div contenteditable="true"> 안에서 브라우저가 글자 편집을 해 주고,
+         버튼을 누르면 document.execCommand(...) 로 굵게·색·정렬 등을 적용해요.
+         사진·표·유튜브 같은 "덩어리(블록)" 는 HTML 을 직접 끼워 넣어요.
+
+   쓰는 법 (admin.js):
+     const ed = RichEditor.create(상자, { html, onChange, pick, upload, linkPreview });
+     ed.getHTML()  → 저장할 HTML (안전 검사 후)
+     ed.stats()    → { chars, minutes }
+   ========================================================= */
+(function () {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  // ---------- 팔레트 ----------
+  const COLORS = [
+    ["기본색", ""], ["크림", "#f3e9dc"], ["카라멜", "#d9a066"], ["장미", "#e98a74"],
+    ["세이지", "#9cc48a"], ["하늘", "#8ec5e8"], ["라벤더", "#b9a3e3"], ["모래", "#bfa896"],
+  ];
+  const HIGHLIGHTS = [
+    ["형광펜 없음", ""], ["카라멜", "rgba(217, 160, 102, 0.35)"], ["장미", "rgba(233, 138, 116, 0.35)"],
+    ["세이지", "rgba(156, 196, 138, 0.35)"], ["하늘", "rgba(142, 197, 232, 0.35)"], ["라벤더", "rgba(185, 163, 227, 0.35)"],
+  ];
+  // execCommand("fontSize") 는 1~7 숫자를 받아요 → 2 작게, 3 보통, 4 크게, 5 아주 크게
+  const SIZES = [["작게", "2"], ["보통", "3"], ["크게", "4"], ["아주 크게", "5"]];
+
+  // ---------- 아이콘 (SVG, 선 굵기 통일) ----------
+  const I = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICON = {
+    undo: I('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>'),
+    redo: I('<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/>'),
+    left: I('<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'),
+    center: I('<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'),
+    right: I('<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'),
+    ul: I('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
+    ol: I('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5h1v4M4 9h2M4 14.5a1 1 0 0 1 2 0c0 1-2 1.5-2 3h2"/>'),
+    link: I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+    hr: I('<path d="M3 12h18"/><path d="M8 7h8M8 17h8" opacity=".4"/>'),
+    color: I('<path d="m6 17 5-13h2l5 13"/><path d="M8 12h8"/>'),
+    marker: I('<path d="m15 5 4 4-9 9H6v-4z"/><path d="M4 21h16" stroke-width="3"/>'),
+    clear: I('<path d="M6 6l12 12M4 20h8"/><path d="m14 4 6 6-7 7-6-6z"/>'),
+    image: I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'),
+    gallery: I('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>'),
+    media: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>'),
+    embed: I('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/>'),
+    card: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h4"/><rect x="15" y="9" width="3" height="6"/>'),
+    table: I('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>'),
+    callout: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14" stroke-width="3"/>'),
+    toggle: I('<path d="m8 9 4 4 4-4"/><path d="M4 19h16" opacity=".4"/>'),
+    quote: I('<path d="M5 17h4V11H6a3 3 0 0 1 3-3M14 17h4V11h-3a3 3 0 0 1 3-3"/>'),
+  };
+
+  // ---------- 다른 사이트 화면(임베드) 주소 읽기 ----------
+  function parseEmbed(url) {
+    url = String(url || "").trim();
+    const yt = window.MD && MD.youtubeId(url);
+    if (yt) return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${yt}`, title: "YouTube 영상" };
+    let m = url.match(/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/);
+    if (m) return { kind: "spotify", tall: !["track", "episode"].includes(m[1]), src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, title: "Spotify" };
+    m = url.match(/^https?:\/\/(?:www\.)?instagram\.com\/(p|reel)\/([\w-]+)/);
+    if (m) return { kind: "instagram", src: `https://www.instagram.com/${m[1]}/${m[2]}/embed/`, title: "Instagram 게시물" };
+    return null;
+  }
+
+  function embedHTML(e) {
+    const allow = e.kind === "youtube"
+      ? "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      : "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+    return `<figure class="embed ${e.kind}${e.tall ? " tall" : ""}"><iframe src="${esc(e.src)}" title="${esc(e.title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="${allow}"></iframe><figcaption></figcaption></figure>`;
+  }
+
+  // 사진·영상·음악 경로: 관리자 페이지(/admin/)에서도 블로그에서도 똑같이 보이게 "/" 로 시작
+  const rootPath = (p) => (/^(https?:)?\//.test(p) ? p : "/" + p);
+
+  function mediaHTML(m) {
+    const src = esc(rootPath(m.path));
+    if (m.kind === "image") return `<figure class="img size-l align-center"><img src="${src}" alt="" loading="lazy"><figcaption></figcaption></figure>`;
+    if (m.kind === "video") return `<figure class="media video"><video src="${src}" controls playsinline preload="metadata"></video><figcaption></figcaption></figure>`;
+    return `<figure class="media audio"><audio src="${src}" controls preload="metadata"></audio><figcaption></figcaption></figure>`;
+  }
+
+  function galleryHTML(images) {
+    const cols = images.length >= 4 && images.length % 4 === 0 ? 4 : images.length === 2 || images.length === 4 ? 2 : 3;
+    return `<figure class="gallery cols-${cols}"><div class="gallery-grid">${images
+      .map((m) => `<img src="${esc(rootPath(m.path))}" alt="" loading="lazy">`).join("")}</div><figcaption></figcaption></figure>`;
+  }
+
+  function linkCardHTML(c) {
+    const host = (() => { try { return new URL(c.url).hostname.replace(/^www\./, ""); } catch { return ""; } })();
+    return `<a class="link-card${c.image ? "" : " no-image"}" href="${esc(c.url)}"><span class="lc-text"><span class="lc-title">${esc(c.title || host)}</span>${
+      c.description ? `<span class="lc-desc">${esc(c.description)}</span>` : ""}<span class="lc-site">${esc(c.site || host)}</span></span>${
+      c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : ""}</a>`;
+  }
+
+  // ---------- 작은 입력 창 ----------
+  function ask({ title, hint = "", placeholder = "", value = "", check }) {
+    return new Promise((resolve) => {
+      const d = document.createElement("dialog");
+      d.className = "picker ask";
+      d.innerHTML = `
+        <form method="dialog" class="ask-body">
+          <h2>${esc(title)}</h2>
+          ${hint ? `<p class="muted small">${hint}</p>` : ""}
+          <input name="v" autocomplete="off" placeholder="${esc(placeholder)}" aria-label="${esc(title)}">
+          <p class="error small" data-err></p>
+          <div class="row-buttons end">
+            <button type="button" class="btn" data-cancel>취소</button>
+            <button class="btn primary" value="ok">넣기</button>
+          </div>
+        </form>`;
+      document.body.append(d);
+      const input = d.querySelector("input");
+      input.value = value;
+      d.querySelector("form").addEventListener("submit", (e) => {
+        const err = check ? check(input.value.trim()) : "";
+        if (err) { e.preventDefault(); d.querySelector("[data-err]").textContent = err; }
+      });
+      d.querySelector("[data-cancel]").addEventListener("click", () => d.close());
+      d.addEventListener("close", () => {
+        const v = d.returnValue === "ok" ? input.value.trim() : null;
+        d.remove();
+        resolve(v || null);
+      });
+      d.showModal();
+      input.focus();
+      input.select();
+    });
+  }
+
+  // =========================================================
+  function create(root, opts = {}) {
+    root.classList.add("re");
+    const btn = (cmd, label, inner, extra = "") => `<button type="button" class="re-btn" data-cmd="${cmd}" title="${label}" aria-label="${label}" ${extra}>${inner}</button>`;
+    root.innerHTML = `
+      <div class="re-toolbar" role="toolbar" aria-label="글 꾸미기">
+        <div class="re-group">
+          ${btn("undo", "되돌리기 (Ctrl+Z)", ICON.undo)}${btn("redo", "다시 하기 (Ctrl+Y)", ICON.redo)}
+        </div>
+        <div class="re-group">
+          <select data-block aria-label="문단 모양" title="문단 모양">
+            <option value="p">본문</option><option value="h2">큰 제목</option><option value="h3">중간 제목</option>
+            <option value="h4">작은 제목</option><option value="blockquote">인용</option><option value="pre">코드 블록</option>
+          </select>
+          <select data-size aria-label="글자 크기" title="글자 크기">
+            ${SIZES.map(([l, v]) => `<option value="${v}"${v === "3" ? " selected" : ""}>${l}</option>`).join("")}
+          </select>
+        </div>
+        <div class="re-group">
+          ${btn("bold", "굵게 (Ctrl+B)", "<b>B</b>")}${btn("italic", "기울임 (Ctrl+I)", "<i>I</i>")}
+          ${btn("underline", "밑줄 (Ctrl+U)", "<u>U</u>")}${btn("strikeThrough", "취소선", "<s>S</s>")}
+          ${btn("code", "글 속 코드", "<code>&lt;/&gt;</code>")}
+          ${btn("color", "글자색", ICON.color, 'aria-haspopup="true"')}${btn("highlight", "형광펜", ICON.marker, 'aria-haspopup="true"')}
+        </div>
+        <div class="re-group">
+          ${btn("justifyLeft", "왼쪽 정렬", ICON.left)}${btn("justifyCenter", "가운데 정렬", ICON.center)}${btn("justifyRight", "오른쪽 정렬", ICON.right)}
+        </div>
+        <div class="re-group">
+          ${btn("insertUnorderedList", "목록", ICON.ul)}${btn("insertOrderedList", "번호 목록", ICON.ol)}
+          ${btn("link", "링크 (Ctrl+K)", ICON.link)}${btn("insertHorizontalRule", "구분선", ICON.hr)}
+          ${btn("removeFormat", "꾸미기 지우기", ICON.clear)}
+        </div>
+        <div class="re-group re-insert">
+          ${btn("image", "사진", ICON.image + "<span>사진</span>")}
+          ${btn("gallery", "사진 여러 장", ICON.gallery + "<span>갤러리</span>")}
+          ${btn("media", "영상·음악 파일", ICON.media + "<span>영상·음악</span>")}
+          ${btn("embed", "유튜브·스포티파이·인스타그램", ICON.embed + "<span>임베드</span>")}
+          ${btn("card", "링크 미리보기 카드", ICON.card + "<span>링크 카드</span>")}
+          ${btn("table", "표", ICON.table + "<span>표</span>")}
+          ${btn("callout", "강조 상자", ICON.callout + "<span>강조 상자</span>")}
+          ${btn("toggle", "접는 글", ICON.toggle + "<span>접는 글</span>")}
+          ${btn("quote", "인용 + 출처", ICON.quote + "<span>인용·출처</span>")}
+        </div>
+      </div>
+      <div class="re-context" role="toolbar" aria-label="선택한 블록 꾸미기" hidden></div>
+      <div class="re-body rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="본문"></div>
+      <div class="re-status"><span data-count></span><span data-note></span></div>`;
+
+    const body = root.querySelector(".re-body");
+    const ctx = root.querySelector(".re-context");
+    const blockSel = root.querySelector("[data-block]");
+    const sizeSel = root.querySelector("[data-size]");
+    // 도구줄 높이를 재서, 블록 전용 도구줄이 그 바로 아래에 붙게 (화면 너비에 따라 줄 수가 바뀌니까 계속 재요)
+    const toolbar = root.querySelector(".re-toolbar");
+    new ResizeObserver(() => root.style.setProperty("--re-tools-h", toolbar.offsetHeight + "px")).observe(toolbar);
+    let saved = null;          // 마지막 커서 위치 (버튼을 누르면 커서가 사라져서 기억해 둬요)
+    let selectedBlock = null;  // 클릭해서 고른 사진·표 같은 블록
+
+    // ---------- 커서 기억 / 되돌리기 ----------
+    const inBody = (n) => n && body.contains(n.nodeType === 1 ? n : n.parentNode);
+    function saveRange() {
+      const s = getSelection();
+      if (s.rangeCount && inBody(s.anchorNode)) saved = s.getRangeAt(0).cloneRange();
+    }
+    function restoreRange() {
+      body.focus({ preventScroll: true });
+      const s = getSelection();
+      if (saved && body.contains(saved.startContainer)) { s.removeAllRanges(); s.addRange(saved); return; }
+      const r = document.createRange();
+      r.selectNodeContents(body);
+      r.collapse(false);
+      s.removeAllRanges();
+      s.addRange(r);
+    }
+
+    function exec(cmd, value = null) {
+      restoreRange();
+      // 색·형광펜·크기만 style 로 (옛날식 <font> 대신), 굵게·기울임 등은 <b> <i> 같은 제대로 된 태그로
+      document.execCommand("styleWithCSS", false, ["foreColor", "hiliteColor", "fontSize"].includes(cmd));
+      document.execCommand(cmd, false, value);
+      changed();
+    }
+
+    // ---------- 블록 끼워 넣기 ----------
+    function insertBlock(html) {
+      restoreRange();
+      // 커서가 사진·카드 같은 블록 안이면 그 블록 뒤로
+      const s = getSelection();
+      const holder = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode).closest?.("figure, a.link-card");
+      if (holder && body.contains(holder)) {
+        const r = document.createRange();
+        r.setStartAfter(holder);
+        r.collapse(true);
+        s.removeAllRanges();
+        s.addRange(r);
+      }
+      document.execCommand("insertHTML", false, html + "<p><br></p>");
+      prepare();
+      changed();
+    }
+
+    // 저장된 HTML 을 편집기에 넣을 때: 블록은 통째로 다루고, 설명(캡션)칸만 글쓰기 가능하게
+    function prepare() {
+      body.querySelectorAll("figure, a.link-card").forEach((f) => f.setAttribute("contenteditable", "false"));
+      body.querySelectorAll("figure.img, figure.gallery, figure.media, figure.embed").forEach((f) => {
+        if (!f.querySelector(":scope > figcaption")) f.append(document.createElement("figcaption"));
+      });
+      body.querySelectorAll("figure > figcaption").forEach((c) => {
+        c.setAttribute("contenteditable", "true");
+        c.dataset.placeholder = "설명 쓰기 (선택)";
+      });
+      body.querySelectorAll("details.toggle").forEach((d) => (d.open = true));
+    }
+
+    // ---------- 바뀔 때마다 ----------
+    let changeTimer = null;
+    function changed() {
+      updateCount();
+      clearTimeout(changeTimer);
+      changeTimer = setTimeout(() => opts.onChange && opts.onChange(), 400);
+    }
+    function stats() {
+      const chars = (body.textContent || "").replace(/\s/g, "").length;
+      return { chars, minutes: Math.max(1, Math.round(chars / 500)) };   // 한국어는 1분에 약 500자
+    }
+    function updateCount() {
+      const { chars, minutes } = stats();
+      root.querySelector("[data-count]").textContent = `글자 ${chars.toLocaleString()}자 / 읽는 시간 약 ${minutes}분`;
+    }
+    function note(text) { root.querySelector("[data-note]").textContent = text; }
+
+    // ---------- 버튼 상태 (굵게 중이면 굵게 버튼에 불 켜기) ----------
+    function updateState() {
+      for (const c of ["bold", "italic", "underline", "strikeThrough", "justifyLeft", "justifyCenter", "justifyRight", "insertUnorderedList", "insertOrderedList"]) {
+        const b = root.querySelector(`[data-cmd="${c}"]`);
+        let on = false;
+        try { on = document.queryCommandState(c); } catch {}
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on);
+      }
+      const v = (document.queryCommandValue("formatBlock") || "p").toLowerCase().replace(/[<>]/g, "");
+      blockSel.value = ["h2", "h3", "h4", "blockquote", "pre"].includes(v) ? v : "p";
+      showContext();
+    }
+
+    // ---------- 색 고르기 작은 창 ----------
+    function palette(button, list, onPick) {
+      root.querySelector(".re-pop")?.remove();
+      const pop = document.createElement("div");
+      pop.className = "re-pop";
+      pop.setAttribute("role", "dialog");
+      pop.innerHTML = list.map(([name, v]) =>
+        `<button type="button" class="swatch${v ? "" : " none"}" data-v="${esc(v)}" title="${esc(name)}" aria-label="${esc(name)}" style="${v ? `--sw: ${esc(v)}` : ""}"></button>`).join("");
+      root.querySelector(".re-toolbar").append(pop);
+      pop.style.left = button.offsetLeft + "px";
+      pop.style.top = button.offsetTop + button.offsetHeight + 6 + "px";
+      pop.addEventListener("mousedown", (e) => e.preventDefault());
+      pop.addEventListener("click", (e) => {
+        const s = e.target.closest("[data-v]");
+        if (!s) return;
+        onPick(s.dataset.v);
+        pop.remove();
+      });
+      setTimeout(() => document.addEventListener("mousedown", function off(e) {
+        if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener("mousedown", off); }
+      }), 0);
+      pop.querySelector("button").focus();
+    }
+
+    // ---------- 도구 버튼 동작 ----------
+    const actions = {
+      undo: () => exec("undo"),
+      redo: () => exec("redo"),
+      bold: () => exec("bold"), italic: () => exec("italic"), underline: () => exec("underline"),
+      strikeThrough: () => exec("strikeThrough"),
+      justifyLeft: () => exec("justifyLeft"), justifyCenter: () => exec("justifyCenter"), justifyRight: () => exec("justifyRight"),
+      insertUnorderedList: () => exec("insertUnorderedList"), insertOrderedList: () => exec("insertOrderedList"),
+      insertHorizontalRule: () => { exec("insertHorizontalRule"); },
+      removeFormat: () => { exec("removeFormat"); exec("unlink"); },
+      code: () => {
+        restoreRange();
+        const t = getSelection().toString() || "코드";
+        exec("insertHTML", `<code>${esc(t)}</code>&#8203;`);
+      },
+      color: (b) => palette(b, COLORS, (v) => exec("foreColor", v || "#f3e9dc")),
+      highlight: (b) => palette(b, HIGHLIGHTS, (v) => exec("hiliteColor", v || "transparent")),
+      link: async () => {
+        saveRange();
+        const text = saved ? saved.toString() : "";
+        const url = await ask({ title: "링크 걸기", hint: "주소를 붙여넣으세요. 글자를 먼저 고르고 누르면 그 글자에 링크가 걸려요.", placeholder: "https://",
+          check: (v) => (/^(https?:\/\/|mailto:|#|\/)/i.test(v) ? "" : "https:// 로 시작하는 주소를 넣어 주세요") });
+        if (!url) return restoreRange();
+        if (text) exec("createLink", url);
+        else exec("insertHTML", `<a href="${esc(url)}">${esc(url)}</a>&nbsp;`);
+      },
+      image: async () => {
+        saveRange();
+        const m = await opts.pick("image");
+        if (m) insertBlock(mediaHTML(m));
+      },
+      gallery: async () => {
+        saveRange();
+        const list = await opts.pick("image", true);
+        if (list && list.length) insertBlock(list.length === 1 ? mediaHTML(list[0]) : galleryHTML(list));
+      },
+      media: async () => {
+        saveRange();
+        const m = await opts.pick("av");
+        if (m) insertBlock(mediaHTML(m));
+      },
+      embed: async () => {
+        saveRange();
+        const url = await ask({ title: "다른 사이트 화면 넣기", hint: "유튜브, 스포티파이(곡·앨범·플레이리스트), 인스타그램 게시물 주소를 붙여넣으세요.",
+          placeholder: "https://", check: (v) => (parseEmbed(v) ? "" : "유튜브·스포티파이·인스타그램 주소가 아니에요") });
+        if (url) insertBlock(embedHTML(parseEmbed(url)));
+        else restoreRange();
+      },
+      card: async () => {
+        saveRange();
+        const url = await ask({ title: "링크 미리보기 카드", hint: "주소를 넣으면 그 페이지의 제목·설명·대표 사진을 가져와 카드로 만들어요.",
+          placeholder: "https://", check: (v) => (/^https?:\/\/\S+$/i.test(v) ? "" : "https:// 로 시작하는 주소를 넣어 주세요") });
+        if (!url) return restoreRange();
+        note("링크 정보를 가져오는 중…");
+        try {
+          const info = await opts.linkPreview(url);
+          insertBlock(linkCardHTML(info));
+          note("");
+        } catch (err) {
+          insertBlock(linkCardHTML({ url }));
+          note("페이지 정보를 못 가져와서 주소만 넣었어요");
+        }
+      },
+      table: () => {
+        const cells = (tag, n) => Array.from({ length: n }, () => `<${tag}><br></${tag}>`).join("");
+        insertBlock(`<table><thead><tr>${cells("th", 3)}</tr></thead><tbody><tr>${cells("td", 3)}</tr><tr>${cells("td", 3)}</tr></tbody></table>`);
+      },
+      callout: () => insertBlock(`<div class="callout"><p>강조하고 싶은 내용을 쓰세요</p></div>`),
+      toggle: () => insertBlock(`<details class="toggle"><summary>제목 (누르면 펼쳐져요)</summary><p>펼치면 보이는 내용</p></details>`),
+      quote: () => insertBlock(`<blockquote><p>인용할 문장</p><cite>출처</cite></blockquote>`),
+    };
+
+    // 버튼을 눌러도 커서(글자 선택)가 사라지지 않게
+    root.querySelector(".re-toolbar").addEventListener("mousedown", (e) => {
+      if (e.target.closest("button")) e.preventDefault();
+    });
+    root.querySelector(".re-toolbar").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cmd]");
+      if (b) actions[b.dataset.cmd](b);
+    });
+    blockSel.addEventListener("change", () => exec("formatBlock", blockSel.value));
+    sizeSel.addEventListener("change", () => exec("fontSize", sizeSel.value));
+
+    // ---------- 고른 블록 전용 도구 (사진 크기, 표 줄 추가 등) ----------
+    const topBlock = (el) => { while (el && el.parentNode !== body) el = el.parentNode; return el; };
+    const cbtn = (act, label, on = false) => `<button type="button" class="re-btn text${on ? " on" : ""}" data-act="${act}">${label}</button>`;
+
+    function selectBlock(el) {
+      body.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
+      selectedBlock = el;
+      if (el) el.classList.add("is-selected");
+      showContext();
+    }
+
+    function showContext() {
+      const s = getSelection();
+      const at = s.anchorNode && inBody(s.anchorNode) ? (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode) : null;
+      const b = selectedBlock && body.contains(selectedBlock) ? selectedBlock : null;
+      const cell = at && at.closest("td, th");
+      const callout = at && at.closest(".callout");
+      const toggle = at && at.closest("details.toggle");
+      let html = "";
+      const move = cbtn("up", "위로") + cbtn("down", "아래로") + `<span class="sep"></span>` + cbtn("remove", "블록 빼기");
+      if (b && b.matches("figure.img")) {
+        const size = ["s", "m", "l", "full"].find((x) => b.classList.contains("size-" + x)) || "l";
+        const align = ["left", "center", "right"].find((x) => b.classList.contains("align-" + x)) || "center";
+        html = `<span class="label">사진</span>` +
+          [["s", "작게"], ["m", "보통"], ["l", "크게"], ["full", "꽉 차게"]].map(([k, l]) => cbtn("size-" + k, l, size === k)).join("") +
+          `<span class="sep"></span>` +
+          [["left", "왼쪽"], ["center", "가운데"], ["right", "오른쪽"]].map(([k, l]) => cbtn("align-" + k, l, align === k)).join("") +
+          `<span class="sep"></span>` + move;
+      } else if (b && b.matches("figure.gallery")) {
+        const cols = [2, 3, 4].find((n) => b.classList.contains("cols-" + n)) || 3;
+        html = `<span class="label">갤러리</span>` + [2, 3, 4].map((n) => cbtn("cols-" + n, n + "열", cols === n)).join("") +
+          cbtn("add-images", "사진 더하기") + `<span class="sep"></span>` + move;
+      } else if (b) {
+        const name = b.matches("a.link-card") ? "링크 카드" : b.matches("figure.embed") ? "임베드" : "영상·음악";
+        html = `<span class="label">${name}</span>` + move;
+      } else if (cell) {
+        html = `<span class="label">표</span>` + cbtn("row-add", "줄 추가") + cbtn("col-add", "칸 추가") +
+          cbtn("row-del", "줄 빼기") + cbtn("col-del", "칸 빼기") + `<span class="sep"></span>` + cbtn("table-del", "표 빼기");
+      } else if (callout) {
+        const kind = callout.classList.contains("tip") ? "tip" : callout.classList.contains("warn") ? "warn" : "info";
+        html = `<span class="label">강조 상자</span>` + cbtn("callout-info", "정보", kind === "info") + cbtn("callout-tip", "팁", kind === "tip") +
+          cbtn("callout-warn", "주의", kind === "warn") + `<span class="sep"></span>` + cbtn("unwrap", "상자 풀기");
+      } else if (toggle) {
+        html = `<span class="label">접는 글</span>` + cbtn("unwrap", "접는 글 풀기");
+      }
+      ctx.innerHTML = html;
+      ctx.hidden = !html;
+      ctx._target = b || cell || callout || toggle;
+    }
+
+    ctx.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+    ctx.addEventListener("click", async (e) => {
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      const t = ctx._target;
+      if (!act || !t) return;
+      const block = t.matches?.("figure, a.link-card") ? t : null;
+      if (act.startsWith("size-")) { block.classList.remove("size-s", "size-m", "size-l", "size-full"); block.classList.add(act); }
+      else if (act.startsWith("align-")) { block.classList.remove("align-left", "align-center", "align-right"); block.classList.add(act); }
+      else if (act.startsWith("cols-")) { block.classList.remove("cols-2", "cols-3", "cols-4"); block.classList.add(act); }
+      else if (act === "add-images") {
+        const list = await opts.pick("image", true);
+        (list || []).forEach((m) => block.querySelector(".gallery-grid").insertAdjacentHTML("beforeend", `<img src="${esc(rootPath(m.path))}" alt="" loading="lazy">`));
+      }
+      else if (act === "up") { const tb = topBlock(t); tb.previousElementSibling && tb.previousElementSibling.before(tb); }
+      else if (act === "down") { const tb = topBlock(t); tb.nextElementSibling && tb.nextElementSibling.after(tb); }
+      else if (act === "remove") { topBlock(t).remove(); selectedBlock = null; }
+      else if (act.startsWith("callout-")) { t.classList.remove("tip", "warn"); if (act !== "callout-info") t.classList.add(act.slice(8)); }
+      else if (act === "unwrap") {
+        if (t.matches("details")) t.querySelector("summary")?.replaceWith(Object.assign(document.createElement("p"), { innerHTML: t.querySelector("summary").innerHTML }));
+        t.replaceWith(...t.childNodes);
+      }
+      else tableAction(act, t);
+      changed();
+      showContext();
+    });
+
+    function tableAction(act, cell) {
+      const table = cell.closest("table");
+      const row = cell.parentElement;
+      const idx = cell.cellIndex;
+      const rows = [...table.rows];
+      const empty = (tag) => Object.assign(document.createElement(tag), { innerHTML: "<br>" });
+      if (act === "row-add") {
+        const tr = document.createElement("tr");
+        for (let i = 0; i < rows[0].cells.length; i++) tr.append(empty("td"));
+        if (row.parentElement.tagName === "THEAD") table.tBodies[0].prepend(tr); else row.after(tr);
+      } else if (act === "col-add") {
+        rows.forEach((r) => r.cells[idx].after(empty(r.parentElement.tagName === "THEAD" ? "th" : "td")));
+      } else if (act === "row-del") {
+        if (row.parentElement.tagName !== "THEAD" && table.tBodies[0].rows.length > 1) row.remove();
+      } else if (act === "col-del") {
+        if (rows[0].cells.length > 1) rows.forEach((r) => r.cells[idx].remove());
+      } else if (act === "table-del") {
+        table.remove();
+      }
+    }
+
+    // ---------- 클릭·키보드 ----------
+    body.addEventListener("click", (e) => {
+      const b = e.target.closest("figure, a.link-card");
+      if (b && !e.target.closest("figcaption")) { e.preventDefault(); selectBlock(b); }
+      else selectBlock(null);
+      if (e.target.closest("summary")) e.preventDefault();   // 편집 중엔 접는 글이 접히지 않게
+    });
+    body.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); actions.link(); }
+      if (e.key === "Delete" || e.key === "Backspace") {
+        if (selectedBlock && !e.target.closest?.("figcaption")) { e.preventDefault(); topBlock(selectedBlock).remove(); selectedBlock = null; changed(); showContext(); }
+      }
+    });
+    body.addEventListener("input", changed);
+    document.addEventListener("selectionchange", () => {
+      if (inBody(getSelection().anchorNode)) { saveRange(); updateState(); }
+    });
+
+    // ---------- 붙여넣기 · 끌어다 놓기 ----------
+    async function insertUploaded(files) {
+      note("올리는 중…");
+      const items = (await opts.upload(files)).filter(Boolean);
+      const images = items.filter((m) => m.kind === "image");
+      const others = items.filter((m) => m.kind !== "image");
+      if (images.length > 1) insertBlock(galleryHTML(images));
+      else if (images.length) insertBlock(mediaHTML(images[0]));
+      others.forEach((m) => insertBlock(mediaHTML(m)));
+      note(items.length ? `${items.length}개 올렸어요` : "");
+    }
+
+    body.addEventListener("paste", (e) => {
+      if (e.target.closest?.("figcaption")) {                       // 설명칸엔 글자만
+        e.preventDefault();
+        document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+        return;
+      }
+      const files = [...e.clipboardData.files].filter((f) => /^(image|video|audio)\//.test(f.type));
+      if (files.length) { e.preventDefault(); saveRange(); insertUploaded(files); return; }
+      const text = e.clipboardData.getData("text/plain").trim();
+      const emb = /^\S+$/.test(text) && parseEmbed(text);
+      if (emb) { e.preventDefault(); saveRange(); insertBlock(embedHTML(emb)); return; }
+      const html = e.clipboardData.getData("text/html");
+      if (html) {                                                    // 다른 곳에서 복사한 글: 모양은 빼고 구조만
+        e.preventDefault();
+        document.execCommand("insertHTML", false, Sanitize.clean(html, { plain: true }));
+        prepare();
+        changed();
+      }
+    });
+
+    body.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); root.classList.add("dropping"); } });
+    body.addEventListener("dragleave", () => root.classList.remove("dropping"));
+    body.addEventListener("drop", (e) => {
+      root.classList.remove("dropping");
+      const files = [...e.dataTransfer.files];
+      if (!files.length) return;
+      e.preventDefault();
+      const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+      if (r && inBody(r.startContainer)) saved = r;
+      insertUploaded(files);
+    });
+
+    // ---------- 내용 넣고 빼기 ----------
+    function setHTML(html) {
+      body.innerHTML = Sanitize.clean(html) || "<p><br></p>";
+      prepare();
+      updateCount();
+    }
+
+    function getHTML() {
+      const clone = body.cloneNode(true);
+      clone.querySelectorAll("[contenteditable]").forEach((x) => x.removeAttribute("contenteditable"));
+      clone.querySelectorAll("[data-placeholder]").forEach((x) => x.removeAttribute("data-placeholder"));
+      clone.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
+      clone.querySelectorAll("details.toggle").forEach((d) => d.removeAttribute("open"));
+      clone.querySelectorAll("figcaption").forEach((c) => { if (!c.textContent.trim()) c.remove(); });
+      return Sanitize.clean(clone.innerHTML)
+        .replace(/​/g, "")
+        .replace(/(<p>(<br>|\s|&nbsp;)*<\/p>\s*)+$/g, "")
+        .trim();
+    }
+
+    try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch {}
+    setHTML(opts.html || "");
+    return { getHTML, setHTML, stats, focus: () => body.focus(), note, element: body };
+  }
+
+  window.RichEditor = { create, parseEmbed };
+})();

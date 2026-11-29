@@ -83,7 +83,7 @@ function savePosts(posts) {
 function exportPublic(posts) {
   const published = posts
     .filter((p) => p.status === "published")
-    .map(({ status, updatedAt, ...p }) => p);               // 블로그에 필요 없는 정보는 빼기
+    .map(({ status, updatedAt, publishAt, ...p }) => p);    // 블로그에 필요 없는 정보는 빼기
   const header = `/* =========================================================
    글 데이터 — 관리자 페이지(start-admin.cmd)가 자동으로 만드는 파일이에요.
    여기를 직접 고치면 CMS에서 저장할 때 덮어써지니, 글은 관리자 페이지에서 써 주세요.
@@ -98,6 +98,22 @@ function exportPublic(posts) {
 const isYouTube = (u) =>
   /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:\S*?&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)[\w-]{11}(?:[?&#]\S*)?$/i.test(u);
 
+// 메인 대표 글 고정은 한 개만: 이 글을 고정하면 다른 글의 고정은 풀어요
+function keepOnePin(posts, post) {
+  if (post.pinned) posts.forEach((p) => { if (p.id !== post.id) p.pinned = false; });
+}
+
+// 본문 HTML 1차 청소 (서버엔 화면이 없어서 위험한 것만 거칠게 지우고,
+// 꼼꼼한 검사는 블로그가 보여 주기 직전에 sanitize.js 가 한 번 더 해요)
+function roughClean(html) {
+  return String(html || "")
+    .slice(0, 500000)
+    .replace(/<\s*(script|style|object|embed|form|noscript|template)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, "")   // 여는 태그~닫는 태그 통째로
+    .replace(/<\/?\s*(script|style|object|embed|form|noscript|template|base|meta|link)\b[^>]*>/gi, "")   // 짝 없이 남은 태그
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(["'])\s*(javascript|data|vbscript):[^"']*\2/gi, '$1="#"');
+}
+
 // 글 입력값 검사 → 문제가 있으면 오류 문장을 돌려줌
 function cleanPost(b) {
   const post = {
@@ -108,8 +124,18 @@ function cleanPost(b) {
     media: String(b.media || "").trim().slice(0, 300),     // [3단계] 대표 영상·음악 (파일 또는 유튜브 주소)
     excerpt: String(b.excerpt || "").trim().slice(0, 300),
     content: String(b.content || ""),
-    status: b.status === "published" ? "published" : "draft",
+    html: roughClean(b.html),                               // 보이는 그대로 편집기로 쓴 본문
+    tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => String(t).replace(/[#,]/g, "").trim().slice(0, 20)).filter(Boolean))].slice(0, 10),
+    pinned: !!b.pinned,                                     // 메인 대표 글로 고정
+    status: ["published", "scheduled"].includes(b.status) ? b.status : "draft",
+    publishAt: "",                                          // 예약 발행 시각
   };
+  if (post.status === "scheduled") {
+    const at = new Date(String(b.publishAt || ""));
+    if (isNaN(at)) return { error: "예약 시각을 다시 골라 주세요" };
+    if (at <= new Date()) post.status = "published";        // 이미 지난 시각이면 바로 발행
+    else post.publishAt = at.toISOString();
+  }
   if (!post.title) return { error: "제목을 입력해 주세요" };
   if (!CATEGORIES.includes(post.category)) return { error: "카테고리를 골라 주세요" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(post.date)) return { error: "날짜 형식이 달라요" };
@@ -118,7 +144,7 @@ function cleanPost(b) {
   if (post.media && !isYouTube(post.media) &&
       !listMedia().some((m) => m.path === post.media && (m.kind === "video" || m.kind === "audio")))
     return { error: "대표 영상·음악은 미디어 라이브러리의 영상·음악 파일이나 유튜브 주소만 넣을 수 있어요" };
-  if (post.status === "published" && !post.image) return { error: "발행하려면 대표 이미지를 골라 주세요" };
+  if (post.status !== "draft" && !post.image) return { error: "발행하려면 대표 이미지를 골라 주세요" };
   return { post };
 }
 
@@ -143,7 +169,7 @@ function listMedia() {
 // 이 파일을 쓰고 있는 글 제목들 (+ 프로필 사진이면 "프로필")
 function usedBy(mediaPath) {
   const users = loadPosts()
-    .filter((p) => p.image === mediaPath || p.media === mediaPath || p.content.includes(mediaPath))
+    .filter((p) => p.image === mediaPath || p.media === mediaPath || (p.content || "").includes(mediaPath) || (p.html || "").includes(mediaPath))
     .map((p) => p.title);
   if (loadProfile().avatar === mediaPath) users.push("프로필 사진");
   return users;
@@ -334,6 +360,7 @@ async function api(req, res, url) {
     Object.assign(post, { id: newId(), updatedAt: now() });
     const posts = loadPosts();
     posts.push(post);
+    keepOnePin(posts, post);
     savePosts(posts);
     console.log(`  ✏️  새 글 (${post.status === "published" ? "발행" : "임시저장"}): ${post.title}`);
     return send(res, 201, post);
@@ -347,6 +374,7 @@ async function api(req, res, url) {
     const { post, error } = cleanPost(await readJson(req));
     if (error) return send(res, 400, { error });
     posts[i] = { ...post, id: posts[i].id, updatedAt: now() };
+    keepOnePin(posts, posts[i]);
     savePosts(posts);
     console.log(`  📝 글 수정 (${post.status === "published" ? "발행" : "임시저장"}): ${post.title}`);
     return send(res, 200, posts[i]);
@@ -390,6 +418,12 @@ async function api(req, res, url) {
     if (users.length) return send(res, 409, { error: `이 파일을 쓰는 글이 있어요: ${users.join(", ")}` });
     fs.unlinkSync(path.join(ROOT, target));
     return send(res, 200, { ok: true });
+  }
+
+  // 링크 미리보기 카드: 그 페이지의 제목·설명·대표 사진 가져오기
+  if (method === "GET" && pathname === "/api/link-preview") {
+    try { return send(res, 200, await linkPreview(String(url.searchParams.get("url") || ""))); }
+    catch (e) { return send(res, 400, { error: e.message }); }
   }
 
   // [7단계] 배포: 마지막 기록 보기 / 지금 배포하기
@@ -445,6 +479,86 @@ function serveFile(res, pathname) {
 }
 
 // =========================================================
+// 5-1. 링크 미리보기 — 다른 사이트의 제목·설명·대표 사진(og 태그) 읽어 오기
+//      안전: http(s) 주소만, 내 컴퓨터·공유기 안쪽(사설 주소)으로는 절대 접속하지 않아요
+// =========================================================
+const dns = require("dns").promises;
+const net = require("net");
+
+function isPrivateIp(ip) {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  const v = ip.toLowerCase();
+  return v === "::1" || v === "::" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80") ||
+    (v.startsWith("::ffff:") && isPrivateIp(v.slice(7)));
+}
+
+async function safeUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch { throw new Error("주소 모양이 이상해요"); }
+  if (!/^https?:$/.test(u.protocol)) throw new Error("http:// 나 https:// 주소만 돼요");
+  const addrs = await dns.lookup(u.hostname, { all: true }).catch(() => []);
+  if (!addrs.length) throw new Error("그 주소를 찾을 수 없어요");
+  if (addrs.some((a) => isPrivateIp(a.address))) throw new Error("내부 주소는 가져올 수 없어요");
+  return u;
+}
+
+async function linkPreview(raw) {
+  let u = await safeUrl(raw);
+  let res;
+  for (let hop = 0; hop < 4; hop++) {                       // 다른 주소로 넘어가면 그때마다 다시 검사
+    res = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(8000),
+      headers: { "User-Agent": "Mozilla/5.0 (link preview)", "Accept": "text/html" } });
+    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+      u = await safeUrl(new URL(res.headers.get("location"), u).href);
+      continue;
+    }
+    break;
+  }
+  if (!res.ok) throw new Error(`페이지를 열 수 없어요 (${res.status})`);
+  // 앞부분 1MB 만 읽기
+  const reader = res.body.getReader();
+  let html = "", size = 0;
+  const decoder = new TextDecoder();
+  while (size < 1_000_000) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    html += decoder.decode(value, { stream: true });
+  }
+  reader.cancel().catch(() => {});
+  const meta = (key) => {
+    const re = new RegExp(`<meta[^>]+(?:property|name)\\s*=\\s*["']${key}["'][^>]*>`, "i");
+    const tag = html.match(re)?.[0];
+    const val = tag && tag.match(/content\s*=\s*["']([^"']*)["']/i);
+    return val ? val[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim() : "";
+  };
+  const title = meta("og:title") || meta("twitter:title") || (html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || "").trim();
+  const description = meta("og:description") || meta("description") || meta("twitter:description");
+  let image = meta("og:image") || meta("twitter:image");
+  if (image) { try { image = new URL(image, u).href; } catch { image = ""; } }
+  if (image && !/^https?:/.test(image)) image = "";
+  return { url: u.href, title: title.slice(0, 200), description: description.slice(0, 300), image, site: meta("og:site_name").slice(0, 60) };
+}
+
+// =========================================================
+// 5-2. 예약 발행 — 1분마다 확인해서 시각이 된 글을 발행하고, 인터넷 블로그에도 배포
+// =========================================================
+function publishDue() {
+  const posts = loadPosts();
+  const due = posts.filter((p) => p.status === "scheduled" && p.publishAt && new Date(p.publishAt) <= new Date());
+  if (!due.length) return;
+  for (const p of due) { p.status = "published"; p.publishAt = ""; p.updatedAt = now(); }
+  savePosts(posts);
+  console.log(`  ⏰ 예약 발행: ${due.map((p) => p.title).join(", ")}`);
+  try { deployer.deploy((m) => console.log("  🚀 " + m)); }
+  catch (e) { console.log("  ⚠ 예약 발행 후 배포 실패: " + e.message + " — 관리자 페이지에서 배포하기를 눌러 주세요"); }
+}
+
+// =========================================================
 // 6-1. [인터넷 관리자] Cloudflare 터널 같이 켜기
 //      admin/data/tunnel.yml 이 있으면 cloudflared 를 실행해서
 //      https://admin.yongbi.cloud → 이 서버(127.0.0.1:3000) 로 연결해요
@@ -496,6 +610,8 @@ http.createServer(async (req, res) => {
   console.log(`  블로그:        ${site}`);
   console.log(`  관리자 페이지: ${site}admin/`);
   startTunnel();
+  publishDue();                                              // 꺼져 있는 동안 지난 예약이 있으면 바로
+  setInterval(publishDue, 60_000);                           // 그다음부터 1분마다 확인
   console.log("  끄려면 이 창에서 Ctrl + C\n");
   if (process.argv.includes("--open")) exec(`start "" "${site}admin/"`);
 }).on("error", (e) => {

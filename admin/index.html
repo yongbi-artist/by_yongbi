@@ -9,6 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="../content.css">   <!-- 글 본문 모양 (블로그와 똑같이) -->
+    <link rel="stylesheet" href="editor.css">       <!-- 보이는 그대로 편집기 -->
   </head>
   <body>
     <!-- ① 로그인 / 처음 비밀번호 정하기 화면 -->
@@ -49,6 +51,7 @@
           <p class="side-label">관리</p>
           <a href="#/media" data-nav="media"><span aria-hidden="true">▣</span> 미디어 라이브러리</a>
           <a href="#/deploy" data-nav="deploy"><span aria-hidden="true">🚀</span> 배포하기</a>
+          <a href="https://chatgpt.com/codex" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">⌘</span> Codex</a>
           <a href="#/settings" data-nav="settings"><span aria-hidden="true">⚙</span> 설정</a>
         </nav>
         <div class="side-bottom">
@@ -63,6 +66,8 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="../md.js"></script>
+    <script src="../sanitize.js"></script>   <!-- 글 안전 검사 -->
+    <script src="editor.js"></script>        <!-- 보이는 그대로 편집기 -->
     <script src="admin.js"></script>
   </body>
 </html>

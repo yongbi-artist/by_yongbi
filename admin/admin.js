@@ -184,7 +184,7 @@ async function pagePosts() {
     <header class="page-head">
       <div>
         <h1>글 목록</h1>
-        <p class="muted">전체 ${posts.length}개 · 발행 ${published}개 · 임시저장 ${posts.length - published}개</p>
+        <p class="muted">전체 ${posts.length}개 · 발행 ${published}개 · 예약 ${posts.filter((p) => p.status === "scheduled").length}개 · 임시저장 ${posts.filter((p) => p.status === "draft").length}개</p>
       </div>
       <a class="btn primary" href="#/posts/new">＋ 새 글 쓰기</a>
     </header>
@@ -193,6 +193,7 @@ async function pagePosts() {
       <div class="tabs" role="tablist">
         <button type="button" class="tab active" data-status="">전체</button>
         <button type="button" class="tab" data-status="published">발행</button>
+        <button type="button" class="tab" data-status="scheduled">예약</button>
         <button type="button" class="tab" data-status="draft">임시저장</button>
       </div>
       <input type="search" id="q" placeholder="제목으로 검색" aria-label="제목으로 검색">
@@ -221,7 +222,7 @@ async function pagePosts() {
         <td class="row-title">${esc(p.title)}</td>
         <td><span class="cat">${esc(p.category)}</span></td>
         <td>${esc(p.date)}</td>
-        <td><span class="badge ${p.status}">${p.status === "published" ? "발행" : "임시저장"}</span></td>
+        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${p.pinned ? ' <span class="badge published">고정</span>' : ""}</td>
         <td class="muted small">${p.updatedAt ? fmtTime(p.updatedAt) : "-"}</td>
         <td class="row-actions">
           <a class="btn small" href="#/posts/${esc(p.id)}">수정</a>
@@ -260,13 +261,25 @@ async function pagePosts() {
 }
 
 // ---------------------------------------------------------
-// ⑤ 글 편집기 (새 글 / 수정)
+// ⑤ 글 편집기 (새 글 / 수정) — 보이는 그대로 편집 (editor.js)
 // ---------------------------------------------------------
+const statusLabel = (p) => p.status === "published" ? "발행됨"
+  : p.status === "scheduled" ? `예약됨 ${p.publishAt ? fmtTime(p.publishAt) : ""}` : "임시저장";
+
+// "2026-11-30T09:00:00.000Z" ↔ 입력칸 모양 "2026-11-30T18:00" (내 컴퓨터 시각)
+const toLocalInput = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
 async function pageEdit(id) {
   const isNew = id === "new";
   let post = isNew
-    ? { title: "", category: "blog", date: today(), image: "", excerpt: "", content: "", status: "draft" }
+    ? { title: "", category: "blog", date: today(), image: "", media: "", excerpt: "", content: "", html: "", tags: [], pinned: false, publishAt: "", status: "draft" }
     : await call("/api/posts/" + id);
+  const draftKey = "by_yongbi:autosave:" + (isNew ? "new" : id);   // 자동 저장 칸 이름 (브라우저 안)
+  let tags = [...(post.tags || [])];
 
   page.innerHTML = `
     <form id="editor" class="edit" novalidate>
@@ -276,46 +289,21 @@ async function pageEdit(id) {
           <h1>${isNew ? "새 글 쓰기" : "글 수정"}</h1>
         </div>
         <div class="edit-actions">
-          <span class="badge ${post.status}" id="status-badge">${post.status === "published" ? "발행됨" : "임시저장"}</span>
+          <span class="badge ${post.status}" id="status-badge">${esc(statusLabel(post))}</span>
           <button type="button" class="btn" data-save="draft">임시저장</button>
-          <button type="button" class="btn primary" data-save="published">${post.status === "published" ? "업데이트" : "발행하기"}</button>
+          <button type="button" class="btn primary" data-save="publish" id="primary-save">발행하기</button>
         </div>
       </header>
+
+      <div id="restore"></div>
 
       <div class="edit-grid">
         <div class="edit-main">
           <input class="title-input" name="title" placeholder="제목을 입력하세요" maxlength="120" aria-label="제목">
-
           <label class="field">요약 <span class="hint">메인 카드에 보이는 한두 문장</span>
             <textarea name="excerpt" rows="2" maxlength="300"></textarea>
           </label>
-
-          <div class="field">
-            <div class="editor-bar">
-              <div class="tools" role="toolbar" aria-label="본문 꾸미기">
-                <button type="button" data-tool="bold" title="굵게"><b>B</b></button>
-                <button type="button" data-tool="italic" title="기울임"><i>I</i></button>
-                <button type="button" data-tool="h2" title="큰 제목">H2</button>
-                <button type="button" data-tool="h3" title="작은 제목">H3</button>
-                <span class="sep"></span>
-                <button type="button" data-tool="quote" title="인용">❝</button>
-                <button type="button" data-tool="ul" title="목록">•</button>
-                <button type="button" data-tool="ol" title="번호 목록">1.</button>
-                <button type="button" data-tool="hr" title="구분선">―</button>
-                <span class="sep"></span>
-                <button type="button" data-tool="link" title="링크">🔗</button>
-                <button type="button" data-tool="media" title="사진·영상·음악 넣기">🖼 미디어</button>
-                <button type="button" data-tool="youtube" title="유튜브 영상 넣기">▶ 유튜브</button>
-              </div>
-              <div class="tabs small">
-                <button type="button" class="tab active" data-view="write">작성</button>
-                <button type="button" class="tab" data-view="preview">미리보기</button>
-              </div>
-            </div>
-            <textarea name="content" class="editor-input" rows="18" aria-label="본문"
-              placeholder="본문을 쓰세요.&#10;&#10;위 버튼으로 꾸미거나, **굵게** 처럼 기호를 직접 써도 돼요."></textarea>
-            <div class="editor-preview md" hidden></div>
-          </div>
+          <div id="rich"></div>
         </div>
 
         <aside class="edit-side">
@@ -327,6 +315,21 @@ async function pageEdit(id) {
             <label class="field">날짜 <span class="hint">최신 날짜 글이 메인 대표가 돼요</span>
               <input type="date" name="date">
             </label>
+            <label class="check-row"><input type="checkbox" name="pinned"> 메인 대표 글로 고정</label>
+          </section>
+
+          <section class="panel">
+            <h2>발행 예약 <span class="hint">선택</span></h2>
+            <label class="field">이 시각에 자동으로 발행
+              <input type="datetime-local" name="publishAt">
+            </label>
+            <p class="muted small">관리자 서버(start-admin.cmd)가 켜져 있어야 그 시각에 발행·배포돼요.</p>
+          </section>
+
+          <section class="panel">
+            <h2>태그</h2>
+            <div class="tag-chips" id="tags"></div>
+            <input id="tag-input" placeholder="입력하고 Enter (예: 여행)" maxlength="20" aria-label="태그 추가">
           </section>
 
           <section class="panel">
@@ -339,7 +342,6 @@ async function pageEdit(id) {
             </div>
           </section>
 
-          <!-- [3단계] 글 상세 페이지 맨 위에 나오는 영상·음악 (없으면 대표 이미지가 나와요) -->
           <section class="panel">
             <h2>대표 영상·음악 <span class="hint">선택</span></h2>
             <div class="media-slot" id="media-slot"></div>
@@ -361,31 +363,69 @@ async function pageEdit(id) {
     </form>`;
 
   const form = $("#editor");
-  const content = form.content;
-  const preview = $(".editor-preview");
+  for (const key of ["title", "excerpt", "category", "date", "image", "media"]) form[key].value = post[key] || "";
+  form.pinned.checked = !!post.pinned;
+  form.publishAt.value = toLocalInput(post.publishAt);
 
-  // 폼에 값 채우기 (HTML에 직접 넣지 않고 .value 로 넣어야 특수문자도 안전)
-  for (const key of ["title", "excerpt", "content", "category", "date", "image", "media"]) form[key].value = post[key] || "";
+  // --- 본문 편집기 ---
+  // 예전 방식(마크다운)으로 쓴 글은 HTML 로 바꿔서 불러와요
+  const startHTML = post.html || (post.content ? MD.render(post.content, { base: "/" }) : "");
+  const ed = RichEditor.create($("#rich"), {
+    html: startHTML,
+    pick: (kind, multiple) => openPicker(kind, { multiple }),
+    upload: (files) => uploadFiles(files),
+    linkPreview: (url) => call("/api/link-preview?url=" + encodeURIComponent(url)),
+    onChange: () => { dirty = true; autosave(); },
+  });
+
+  // --- 발행 버튼 글자: 예약 시각이 미래면 "예약하기" ---
+  const scheduledAt = () => {
+    const v = form.publishAt.value;
+    const d = v ? new Date(v) : null;
+    return d && d > new Date() ? d : null;
+  };
+  const drawPrimary = () => {
+    $("#primary-save").textContent = scheduledAt() ? "예약하기" : post.status === "published" ? "업데이트" : "발행하기";
+  };
+  drawPrimary();
+  form.publishAt.addEventListener("input", drawPrimary);
+
+  // --- 태그 ---
+  const drawTags = () => {
+    $("#tags").innerHTML = tags.map((t, i) =>
+      `<span class="tag-chip">${esc(t)}<button type="button" data-i="${i}" aria-label="${esc(t)} 태그 빼기">✕</button></span>`).join("")
+      || '<span class="muted small">아직 없어요</span>';
+  };
+  drawTags();
+  $("#tag-input").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== ",") return;
+    e.preventDefault();
+    const t = e.target.value.replace(/[#,]/g, "").trim();
+    if (t && !tags.includes(t) && tags.length < 10) { tags.push(t); dirty = true; autosave(); }
+    e.target.value = "";
+    drawTags();
+  });
+  $("#tags").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-i]");
+    if (!b) return;
+    tags.splice(Number(b.dataset.i), 1);
+    dirty = true; autosave(); drawTags();
+  });
+
+  // --- 대표 이미지 ---
   const drawCover = () => {
-    $("#cover").innerHTML = form.image.value
-      ? `<img src="../${esc(form.image.value)}" alt="">`
-      : `<span>＋<br>이미지 고르기</span>`;
+    $("#cover").innerHTML = form.image.value ? `<img src="../${esc(form.image.value)}" alt="">` : `<span>＋<br>이미지 고르기</span>`;
   };
   drawCover();
-
-  form.addEventListener("input", () => (dirty = true));
-  form.addEventListener("change", () => (dirty = true));
-
-  // 대표 이미지 고르기
   const pickCover = async () => {
     const m = await openPicker("image");
-    if (m) { form.image.value = m.path; drawCover(); dirty = true; }
+    if (m) { form.image.value = m.path; drawCover(); dirty = true; autosave(); }
   };
   $("#cover").addEventListener("click", pickCover);
   $("#pick-cover").addEventListener("click", pickCover);
-  $("#clear-cover").addEventListener("click", () => { form.image.value = ""; drawCover(); dirty = true; });
+  $("#clear-cover").addEventListener("click", () => { form.image.value = ""; drawCover(); dirty = true; autosave(); });
 
-  // [3단계] 대표 영상·음악: 유튜브면 썸네일, 영상 파일이면 영상, 음악이면 플레이어로 미리보기
+  // --- 대표 영상·음악 ---
   const drawMedia = () => {
     const v = form.media.value.trim();
     const yt = MD.youtubeId(v);
@@ -401,115 +441,109 @@ async function pageEdit(id) {
   form.media.addEventListener("input", drawMedia);
   $("#pick-media").addEventListener("click", async () => {
     const m = await openPicker("av");
-    if (m) { form.media.value = m.path; drawMedia(); dirty = true; }
+    if (m) { form.media.value = m.path; drawMedia(); dirty = true; autosave(); }
   });
-  $("#clear-media").addEventListener("click", () => { form.media.value = ""; drawMedia(); dirty = true; });
+  $("#clear-media").addEventListener("click", () => { form.media.value = ""; drawMedia(); dirty = true; autosave(); });
 
-  // --- 본문 도구 버튼 ---
-  // 선택한 글자 앞뒤에 기호 감싸기 (예: **선택한 글자**)
-  const wrap = (before, after = before, placeholder = "글자") => {
-    const { selectionStart: s, selectionEnd: e, value } = content;
-    const selected = value.slice(s, e) || placeholder;
-    content.setRangeText(before + selected + after, s, e, "end");
-    content.focus();
-    content.setSelectionRange(s + before.length, s + before.length + selected.length);
-    dirty = true;
-  };
-  // 커서가 있는 줄 맨 앞에 기호 넣기 (예: ## 제목)
-  const prefix = (mark) => {
-    const lineStart = content.value.lastIndexOf("\n", content.selectionStart - 1) + 1;
-    content.setRangeText(mark, lineStart, lineStart, "end");
-    content.focus();
-    dirty = true;
-  };
-  // 커서 위치에 그대로 넣기
-  const insert = (text) => {
-    content.setRangeText(text, content.selectionStart, content.selectionEnd, "end");
-    content.focus();
-    dirty = true;
-  };
-
-  const tools = {
-    bold: () => wrap("**"),
-    italic: () => wrap("*"),
-    h2: () => prefix("## "),
-    h3: () => prefix("### "),
-    quote: () => prefix("> "),
-    ul: () => prefix("- "),
-    ol: () => prefix("1. "),
-    hr: () => insert("\n\n---\n\n"),
-    link: () => wrap("[", "](https://)", "링크 글자"),
-    media: async () => {
-      const pos = [content.selectionStart, content.selectionEnd];
-      const m = await openPicker("all");
-      if (!m) return;
-      content.setSelectionRange(...pos);
-      // [ ] 안의 글자가 사진 아래 캡션이 돼요 → 파일 이름으로 채워 두니 원하는 설명으로 바꾸세요
-      insert(`\n\n![${m.name.replace(/^\d+-/, "").replace(/\.[^.]+$/, "")}](${m.path})\n\n`);
-    },
-    // [3단계] 유튜브: 주소를 받아서 한 줄로 넣으면 블로그에서 영상 화면이 돼요
-    youtube: async () => {
-      const pos = [content.selectionStart, content.selectionEnd];
-      const link = await askYouTube();
-      if (!link) return;
-      content.setSelectionRange(...pos);
-      insert(`\n\n${link}\n\n`);
-    },
-  };
-  $(".tools").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-tool]");
-    if (btn) tools[btn.dataset.tool]();
+  // --- 모든 입력값 모으기 ---
+  const collect = () => ({
+    title: form.title.value, excerpt: form.excerpt.value, category: form.category.value, date: form.date.value,
+    image: form.image.value, media: form.media.value, pinned: form.pinned.checked,
+    publishAt: form.publishAt.value, tags: [...tags], html: ed.getHTML(),
   });
 
-  // 단축키: Ctrl+B 굵게, Ctrl+I 기울임, Ctrl+S 임시저장
-  form.addEventListener("keydown", (e) => {
-    if (!(e.ctrlKey || e.metaKey)) return;
-    const k = e.key.toLowerCase();
-    if (k === "s") { e.preventDefault(); save(post.status === "published" ? "published" : "draft"); }
-    if (e.target === content && k === "b") { e.preventDefault(); tools.bold(); }
-    if (e.target === content && k === "i") { e.preventDefault(); tools.italic(); }
-  });
+  // --- 자동 저장: 바뀌고 1초 뒤 브라우저 안에 보관 (창이 꺼져도 되살릴 수 있게) ---
+  let autoTimer = null;
+  function autosave() {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), data: collect() }));
+        ed.note("자동 저장됨 " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }));
+      } catch { ed.note("자동 저장 공간이 꽉 찼어요"); }
+    }, 1000);
+  }
+  form.addEventListener("input", (e) => { if (!e.target.closest(".re")) { dirty = true; autosave(); } });
+  form.addEventListener("change", (e) => { if (!e.target.closest(".re")) { dirty = true; autosave(); } });
 
-  // 작성 / 미리보기 전환
-  page.querySelectorAll("[data-view]").forEach((tab) => tab.addEventListener("click", () => {
-    const isPreview = tab.dataset.view === "preview";
-    page.querySelectorAll("[data-view]").forEach((t) => t.classList.toggle("active", t === tab));
-    content.hidden = isPreview;
-    preview.hidden = !isPreview;
-    $(".tools").classList.toggle("disabled", isPreview);
-    if (isPreview) preview.innerHTML = MD.render(content.value, { base: "../" }) || '<p class="muted">본문이 비어 있어요</p>';
-  }));
+  // --- 저장하지 않고 닫았던 내용이 있으면 되살리기 안내 ---
+  try {
+    const local = JSON.parse(localStorage.getItem(draftKey) || "null");
+    const serverAt = post.updatedAt ? Date.parse(post.updatedAt) : 0;
+    if (local && local.at > serverAt && (local.data.html !== ed.getHTML() || local.data.title !== form.title.value)) {
+      $("#restore").innerHTML = `
+        <div class="restore-bar" role="status">
+          <span>저장하지 않은 내용이 있어요 (${new Date(local.at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })})</span>
+          <span class="row-buttons">
+            <button type="button" class="btn small primary" data-restore="load">불러오기</button>
+            <button type="button" class="btn small" data-restore="drop">버리기</button>
+          </span>
+        </div>`;
+      $("#restore").addEventListener("click", (e) => {
+        const act = e.target.closest("[data-restore]")?.dataset.restore;
+        if (!act) return;
+        if (act === "load") {
+          const d = local.data;
+          for (const key of ["title", "excerpt", "category", "date", "image", "media", "publishAt"]) form[key].value = d[key] || "";
+          form.pinned.checked = !!d.pinned;
+          tags = [...(d.tags || [])];
+          ed.setHTML(d.html);
+          drawTags(); drawCover(); drawMedia(); drawPrimary();
+          dirty = true;
+          toast("저장하지 않았던 내용을 불러왔어요");
+        } else {
+          localStorage.removeItem(draftKey);
+        }
+        $("#restore").innerHTML = "";
+      });
+    }
+  } catch { /* 자동 저장 정보가 깨졌으면 무시 */ }
 
   // --- 저장 ---
-  async function save(status) {
-    const data = Object.fromEntries(new FormData(form));
-    data.status = status;
+  async function save(kind) {
+    const data = collect();
+    const when = scheduledAt();
+    data.status = kind === "draft" ? "draft" : when ? "scheduled" : "published";
+    data.publishAt = data.status === "scheduled" ? when.toISOString() : "";
+    data.content = "";                                     // 이제 본문은 html 에 저장해요
     if (!data.title.trim()) { toast("제목을 입력해 주세요", "error"); form.title.focus(); return; }
-    if (status === "published" && !data.image) { toast("발행하려면 대표 이미지를 골라 주세요", "error"); return; }
+    if (data.status !== "draft" && !data.image) { toast("발행하려면 대표 이미지를 골라 주세요", "error"); return; }
     try {
       const saved = isNew
         ? await call("/api/posts", { method: "POST", body: JSON.stringify(data) })
         : await call("/api/posts/" + post.id, { method: "PUT", body: JSON.stringify(data) });
       dirty = false;
-      if (status === "published") toastDeploy("발행했어요! 내 컴퓨터 블로그에 반영됐어요. 인터넷(yongbi.cloud)에도 올리려면 배포하기를 눌러 주세요");
+      localStorage.removeItem(draftKey);                   // 서버에 저장됐으니 자동 저장본은 정리
+      ed.note("저장됨");
+      if (saved.status === "published") toastDeploy("발행했어요! 내 컴퓨터 블로그에 반영됐어요. 인터넷(yongbi.cloud)에도 올리려면 배포하기를 눌러 주세요");
+      else if (saved.status === "scheduled") toast(`예약했어요. ${fmtTime(saved.publishAt)}에 자동으로 발행·배포돼요`);
       else { toast("임시저장했어요 (블로그엔 안 보여요)"); refreshDeployBadge(); }
-      if (isNew) { location.hash = "#/posts/" + saved.id; return; }   // 새 글 → 수정 화면으로
+      if (isNew) { location.hash = "#/posts/" + saved.id; return; }
       post = saved;
       const badge = $("#status-badge");
       badge.className = `badge ${saved.status}`;
-      badge.textContent = saved.status === "published" ? "발행됨" : "임시저장";
-      page.querySelector('[data-save="published"]').textContent = saved.status === "published" ? "업데이트" : "발행하기";
+      badge.textContent = statusLabel(saved);
+      drawPrimary();
     } catch (err) {
       toast(err.message, "error");
     }
   }
   page.querySelectorAll("[data-save]").forEach((b) => b.addEventListener("click", () => save(b.dataset.save)));
 
+  // 단축키: Ctrl+S 저장 (지금 상태 그대로)
+  form.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      save(post.status === "draft" ? "draft" : "publish");
+    }
+  });
+
   $("#delete-post")?.addEventListener("click", async () => {
     if (!confirm(`"${post.title}" 글을 삭제할까요? 되돌릴 수 없어요.`)) return;
     try {
       await call("/api/posts/" + post.id, { method: "DELETE" });
       dirty = false;
+      localStorage.removeItem(draftKey);
       toast("삭제했어요");
       location.hash = "#/posts";
     } catch (err) { toast(err.message, "error"); }
@@ -610,32 +644,42 @@ const PICKER = {
   av: { title: "영상·음악 고르기", accept: "video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg", ok: (m) => m.kind !== "image" },
 };
 
-function openPicker(onlyKind = "all") {
+function openPicker(onlyKind = "all", { multiple = false } = {}) {
   const opt = PICKER[onlyKind];
+  const chosen = [];                                     // 여러 장 고르기: 고른 순서대로
   return new Promise(async (resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "picker";
     dialog.innerHTML = `
       <header class="picker-head">
-        <h2>${opt.title}</h2>
+        <h2>${opt.title}${multiple ? " (여러 개)" : ""}</h2>
         <label class="btn small">＋ 새로 올리기<input type="file" multiple hidden accept="${opt.accept}"></label>
         <button type="button" class="close" aria-label="닫기">✕</button>
       </header>
-      <div class="media-grid picker-grid"></div>`;
+      <div class="media-grid picker-grid"></div>
+      ${multiple ? '<footer class="picker-foot"><span class="muted small" data-count>누른 순서대로 들어가요</span><button type="button" class="btn primary" data-done>선택 완료</button></footer>' : ""}`;
     document.body.append(dialog);
 
     let items = [];
     const draw = async () => {
       items = (await call("/api/media")).filter(opt.ok);
       $(".picker-grid", dialog).innerHTML = items.map((m) => `
-        <button type="button" class="media-card pick" data-path="${esc(m.path)}">
-          <div class="media-thumb">${thumb(m)}</div>
+        <button type="button" class="media-card pick${chosen.includes(m.path) ? " picked" : ""}" data-path="${esc(m.path)}" aria-pressed="${chosen.includes(m.path)}">
+          <div class="media-thumb">${thumb(m)}${chosen.includes(m.path) ? `<span class="pick-no">${chosen.indexOf(m.path) + 1}</span>` : ""}</div>
           <span class="small">${esc(m.name)}</span>
         </button>`).join("") || '<p class="muted">파일이 없어요. 오른쪽 위 "새로 올리기"로 올려 주세요.</p>';
     };
 
     dialog.addEventListener("click", (e) => {
       const pick = e.target.closest("[data-path]");
+      if (pick && multiple) {
+        const p = pick.dataset.path;
+        chosen.includes(p) ? chosen.splice(chosen.indexOf(p), 1) : chosen.push(p);
+        $("[data-count]", dialog).textContent = chosen.length ? `${chosen.length}개 골랐어요` : "누른 순서대로 들어가요";
+        draw();
+        return;
+      }
+      if (e.target.closest("[data-done]")) { resolve(chosen.map((p) => items.find((m) => m.path === p)).filter(Boolean)); dialog.close(); return; }
       if (pick) { resolve(items.find((m) => m.path === pick.dataset.path)); dialog.close(); }
       if (e.target.closest(".close") || e.target === dialog) dialog.close();
     });
