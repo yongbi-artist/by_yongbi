@@ -63,11 +63,27 @@ function renderHome() {
   const others = sorted.filter((p) => p !== first);
   view.innerHTML = `
     ${ticker(others.slice(0, 10))}
-    <section class="curation">
-      ${card(first, "feature")}
-    </section>
+    ${featureSplit(first)}
     <section class="columns-wrap" aria-label="카테고리별 최신 글">
       <div class="columns">${Object.keys(LABELS).map((cat) => column(cat, others)).join("")}</div>
+    </section>`;
+}
+
+// ③-0 대표 글 (bombmagazine 글 머리 참고): 왼쪽 = 글씨(왼쪽 정렬), 오른쪽 = 화면 절반을 차지하는 3:4 사진
+function featureSplit(post) {
+  const link = `#post/${esc(post.id)}`;
+  return `
+    <section class="feature-split" aria-label="대표 글">
+      <div class="feature-text">
+        <a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
+        <h2><a href="${link}">${esc(post.title)}</a></h2>
+        ${post.excerpt ? `<p class="feature-lead">${esc(post.excerpt)}</p>` : ""}
+        <time datetime="${post.date}">${fmt(post.date)}</time>
+        <a class="more" href="${link}">글 읽기</a>
+      </div>
+      <a class="feature-photo" href="${link}" tabindex="-1" aria-hidden="true">
+        <img src="${esc(post.image)}" alt="">
+      </a>
     </section>`;
 }
 
