@@ -15,10 +15,5 @@ const PROFILE = {
     "여자배구",
     "흥국생명 핑크스파이더스"
   ],
-  "links": [
-    {
-      "label": "MDN 웹 문서",
-      "url": "https://developer.mozilla.org/ko/"
-    }
-  ]
+  "links": []
 };

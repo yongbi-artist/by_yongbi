@@ -1,6 +1,6 @@
 /* =========================================================
    app.js — 화면을 그리는 JavaScript
-   흐름: 주소(#music 등) 확인 → 맞는 글 고르기 → HTML 만들어 화면에 넣기
+   흐름: 주소(/main/music 등) 확인 → 맞는 글 고르기 → HTML 만들어 화면에 넣기
    ========================================================= */
 
 // 스크립트가 돌고 있다는 표시 (CSS 에서 .js 로 써요: 흐르는 띠의 제목 숨기기 등)
@@ -8,6 +8,10 @@ document.documentElement.classList.add("js");
 
 // ① 글을 최신 날짜순으로 정렬 (b와 a를 비교 → 큰 날짜가 앞으로)
 const sorted = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
+
+// [주소] 글 주소는 제목으로 만들어요: main/post/글-제목 (규칙은 slug.js)
+const SLUGS = Slug.map(POSTS);
+const postHref = (p) => "main/post/" + encodeURIComponent(SLUGS[p.id]);
 
 // 화면에서 자주 쓸 요소를 미리 찾아두기
 const view = document.querySelector("#view");
@@ -29,7 +33,7 @@ function mediaKind(src) {
 
 // ② 글 하나를 카드 HTML로 만드는 함수
 //    size: "feature"(대표), "wide"(중간), 기본(작은 카드)
-//    [3단계] 제목이 링크가 돼서 누르면 글 상세 페이지(#post/글번호)로 가요
+//    [3단계] 제목이 링크가 돼서 누르면 글 상세 페이지(main/post/글-제목)로 가요
 function card(post, size = "") {
   const kind = mediaKind(post.media);
   // 영상·음악 글이면 사진 위에 작은 아이콘 (글자 기호 대신 SVG: 기기마다 이모지로 바뀌지 않게)
@@ -45,11 +49,11 @@ function card(post, size = "") {
         ${badge ? `<span class="play-badge" aria-label="${kind === "audio" ? "음악" : "영상"} 있음">${badge}</span>` : ""}
       </div>
       <div class="card-body">
-        <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
+        <p class="meta"><a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
            <time datetime="${post.date}">${fmt(post.date)}</time></p>
-        <h3><a href="#post/${esc(post.id)}">${esc(post.title)}</a></h3>
+        <h3><a href="${postHref(post)}">${esc(post.title)}</a></h3>
         <p class="excerpt">${esc(post.excerpt)}</p>
-        ${size === "feature" ? `<a class="more" href="#post/${esc(post.id)}">글 읽기</a>` : ""}
+        ${size === "feature" ? `<a class="more" href="${postHref(post)}">글 읽기</a>` : ""}
       </div>
     </article>`;
 }
@@ -71,14 +75,14 @@ function renderHome() {
 
 // ③-0 대표 글 (bombmagazine 글 머리 참고): 왼쪽 = 3:4 사진, 오른쪽 = 글씨(왼쪽 정렬)
 function featureSplit(post) {
-  const link = `#post/${esc(post.id)}`;
+  const link = `${postHref(post)}`;
   return `
     <section class="feature-split" aria-label="대표 글">
       <a class="feature-photo" href="${link}" tabindex="-1" aria-hidden="true">
         <img src="${esc(post.image)}" alt="">
       </a>
       <div class="feature-text">
-        <a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
+        <a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
         <h2><a href="${link}">${esc(post.title)}</a></h2>
         ${post.excerpt ? `<p class="feature-lead">${esc(post.excerpt)}</p>` : ""}
         <time datetime="${post.date}">${fmt(post.date)}</time>
@@ -96,7 +100,7 @@ function ticker(list) {
   while (items.length < 8) items = items.concat(list);   // 글이 적으면 반복해서 화면 너비를 채워요
   const one = (p, copy) => `
     <li${copy ? ' aria-hidden="true"' : ""}>
-      <a class="tick" href="#post/${esc(p.id)}"${copy ? ' tabindex="-1"' : ""}>
+      <a class="tick" href="${postHref(p)}"${copy ? ' tabindex="-1"' : ""}>
         <img src="${esc(p.image)}" alt="" loading="lazy">
         <span class="tick-title">${esc(p.title)}</span>
       </a>
@@ -117,19 +121,19 @@ function column(cat, pool) {
   const [lead, ...rest] = list;
   return `
     <section class="column">
-      <h3 class="column-head"><a href="#${cat}">${LABELS[cat]}</a></h3>
+      <h3 class="column-head"><a href="main/${cat}">${LABELS[cat]}</a></h3>
       ${lead ? `
-      <a class="column-lead" href="#post/${esc(lead.id)}">
+      <a class="column-lead" href="${postHref(lead)}">
         <img src="${esc(lead.image)}" alt="" loading="lazy">
         <strong>${esc(lead.title)}</strong>
         <time datetime="${lead.date}">${fmt(lead.date)}</time>
       </a>
       <ul class="column-list">
         ${rest.slice(0, 3).map((p) => `
-        <li><a href="#post/${esc(p.id)}">${esc(p.title)}</a>
+        <li><a href="${postHref(p)}">${esc(p.title)}</a>
             <time datetime="${p.date}">${fmt(p.date)}</time></li>`).join("")}
       </ul>
-      <a class="column-more" href="#${cat}">${LABELS[cat]} 전체 보기</a>` : `<p class="column-empty">아직 글이 없어요.</p>`}
+      <a class="column-more" href="main/${cat}">${LABELS[cat]} 전체 보기</a>` : `<p class="column-empty">아직 글이 없어요.</p>`}
     </section>`;
 }
 
@@ -186,7 +190,7 @@ function renderSearch(q) {
     </section>`;
 }
 
-// ⑥-2 [3단계] 글 상세 페이지 (#post/글번호)
+// ⑥-2 [3단계] 글 상세 페이지 (main/post/글-제목)
 //      맨 위: 대표 영상·음악 (없으면 대표 사진) → 제목 → 본문 → 이전/다음 글
 // [편집기 업그레이드] 본문: 새 편집기로 쓴 글은 HTML(안전 검사 후), 예전 글은 마크다운
 function bodyHTML(post) {
@@ -197,7 +201,7 @@ function readMinutes(post) {
   const text = post.html ? Sanitize.text(post.html) : post.content || post.excerpt || "";
   return Math.max(1, Math.round(text.replace(/\s/g, "").length / 500));
 }
-// 태그 페이지 (#tag/여행)
+// 태그 페이지 (main/tag/여행)
 function renderTag(tag) {
   const list = sorted.filter((p) => (p.tags || []).includes(tag));
   view.innerHTML = `
@@ -220,7 +224,7 @@ function renderPost(id) {
 
   // [사이드바] 왼쪽 빈 곳에 카테고리 메뉴 (상단 메뉴에서 yongbi 만 빼고). 지금 글의 카테고리는 골드로
   const side = Object.keys(LABELS).map((c) =>
-    `<a href="#${c}"${c === post.category ? ' class="active" aria-current="true"' : ""}>${c}</a>`).join("");
+    `<a href="main/${c}"${c === post.category ? ' class="active" aria-current="true"' : ""}>${c}</a>`).join("");
   view.innerHTML = `
     <div class="post-layout">
     <aside class="post-side">
@@ -232,7 +236,7 @@ function renderPost(id) {
     </aside>
     <article class="post">
       <header class="post-head">
-        <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
+        <p class="meta"><a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
            <time datetime="${post.date}">${fmt(post.date)}</time>
            <span>${readMinutes(post)}분 읽기</span></p>
         <h1>${esc(post.title)}</h1>
@@ -245,7 +249,7 @@ function renderPost(id) {
         ${bodyHTML(post) || `<p class="muted">${esc(post.excerpt)}</p>`}
       </div>
       ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>
-        `<li><a href="#tag/${encodeURIComponent(t)}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
+        `<li><a href="main/tag/${encodeURIComponent(t)}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
 
       <nav class="post-nav" aria-label="다른 글">
         ${older ? navCard(older, "이전 글") : "<span></span>"}
@@ -315,7 +319,7 @@ async function fillSearchedTags() {
     .slice(0, 10);
   if (!view.contains(box)) return;   // 기다리는 동안 다른 화면으로 갔으면 그만
   box.innerHTML = ranked.length
-    ? ranked.map((x) => `<li><a href="#tag/${encodeURIComponent(x.tag)}">#${esc(x.tag)}</a></li>`).join("")
+    ? ranked.map((x) => `<li><a href="main/tag/${encodeURIComponent(x.tag)}">#${esc(x.tag)}</a></li>`).join("")
     : `<li class="side-empty">아직 모인 검색어가 없어요</li>`;
 }
 
@@ -376,44 +380,83 @@ function moreLists(post, shown = []) {   // shown = 바로 위 이전/다음 글
 
 function navCard(p, label, cls = "") {
   return `
-    <a class="nav-card ${cls}" href="#post/${esc(p.id)}">
+    <a class="nav-card ${cls}" href="${postHref(p)}">
       <img src="${esc(p.image)}" alt="">
       <span><small>${label}</small>${esc(p.title)}</span>
     </a>`;
 }
 
-// ⑦ 주소의 # 부분을 보고 어떤 화면을 그릴지 결정 (= 간단한 "라우터")
+// ⑦ 주소의 /main/ 뒷부분을 보고 어떤 화면을 그릴지 결정 (= 간단한 "라우터")
+//    /main → 메인, /main/music → 카테고리, /main/yongbi → 소개,
+//    /main/post/글-제목 → 글, /main/tag/여행 → 태그
+// 주소 → "music", "post/글-제목" 같은 이름 (메인이면 "")
+function currentPage() {
+  const path = decodeURIComponent(location.pathname).replace(/\/+$/, "");
+  const m = path.match(/^\/main(?:\/(.*))?$/);
+  return m ? (m[1] || "") : null;   // null = /main 밖 (yongbi.cloud/ 처럼)
+}
+
+// 글 찾기: 제목 주소로 먼저, 없으면 예전 글번호로도 찾아요 (예전에 공유한 링크용)
+const findPost = (key) => sorted.find((p) => SLUGS[p.id] === key) || sorted.find((p) => p.id === key);
+
 function route() {
-  const page = decodeURIComponent(location.hash.slice(1));   // "#music" → "music"
+  const page = currentPage() ?? "";
   searchInput.value = "";
   document.title = "by_yongbi";
   let active = page;
   if (page.startsWith("post/")) {
-    const id = page.slice(5);
-    renderPost(id);
-    active = sorted.find((p) => p.id === id)?.category;   // 글의 카테고리 메뉴에 밑줄
+    const post = findPost(page.slice(5));
+    renderPost(post?.id);
+    active = post?.category;   // 글의 카테고리 메뉴에 밑줄
+    // 예전 글번호 주소로 들어왔으면 제목 주소로 바꿔 보여 줘요
+    if (post && SLUGS[post.id] !== page.slice(5)) history.replaceState(null, "", postHref(post));
   }
   else if (page.startsWith("tag/")) renderTag(page.slice(4));
   else if (LABELS[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
-  else {
+  else if (page === "") {
     renderHome();
-    // [메인 주소] 메인은 yongbi.cloud/main 이에요. yongbi.cloud/ 나 /# 로 들어와도 주소창을 /main 으로 바꿔 줘요
+    // [메인 주소] 메인은 yongbi.cloud/main 이에요. yongbi.cloud/ 로 들어와도 주소창을 /main 으로 바꿔 줘요
     //   (history.replaceState: 페이지를 다시 불러오지 않고 주소만 바꾸기. 뒤로 가기 기록도 늘지 않아요)
-    if (!/\/main$/.test(location.pathname) || location.hash) history.replaceState(null, "", "main");   // /# 처럼 빈 # 도 정리
+    if (location.pathname !== "/main") history.replaceState(null, "", "main");
   }
+  else view.innerHTML = `<section class="page"><h2>페이지를 찾을 수 없어요</h2><p><a class="more" href="main">메인으로 돌아가기</a></p></section>`;
 
   // 현재 메뉴에 밑줄 표시
   document.querySelectorAll(".nav a").forEach((a) => {
-    a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+    a.classList.toggle("active", a.getAttribute("href") === "main/" + active);
   });
   window.scrollTo(0, 0);
+}
+
+// 페이지를 새로 불러오지 않고 주소만 바꾼 뒤 화면 다시 그리기
+//   (history.pushState: 주소창을 바꾸고 "뒤로 가기" 기록에도 남겨요)
+function go(href) {
+  history.pushState(null, "", href);
+  route();
+}
+
+// 블로그 안 링크(main/…)를 누르면 페이지 새로고침 없이 바로 화면만 바꿔요
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;   // 새 탭 열기는 그대로
+  const url = new URL(a.href);
+  if (url.origin !== location.origin || !/^\/main(\/|$)/.test(url.pathname)) return;
+  e.preventDefault();
+  go(url.pathname);
+});
+
+// 예전 주소(main#music, main#post/글번호)로 들어오면 새 주소로 바꿔 줘요 → 이미 공유한 링크도 계속 열려요
+if (location.hash.length > 1 && !location.hash.startsWith("#/")) {
+  const old = decodeURIComponent(location.hash.slice(1));
+  const post = old.startsWith("post/") && findPost(old.slice(5));
+  history.replaceState(null, "", post ? postHref(post) : "main/" + old.split("/").map(encodeURIComponent).join("/"));
 }
 
 // [3단계] 카드 아무 곳이나 눌러도 그 글로 이동 (카테고리 링크는 원래대로)
 view.addEventListener("click", (e) => {
   const c = e.target.closest(".card[data-id]");
-  if (c && !e.target.closest("a")) location.hash = "post/" + c.dataset.id;
+  if (c && !e.target.closest("a")) go(postHref(findPost(c.dataset.id)));
 });
 
 // [3단계] 사진 크게 보기 (라이트박스): 본문·대표 사진을 누르면 <dialog> 창에 크게
@@ -432,7 +475,7 @@ view.addEventListener("click", (e) => {
 lightbox.addEventListener("click", () => lightbox.close());   // 아무 데나 누르면 닫기 (Esc 키도 돼요)
 
 // ⑧ 이벤트 연결: "이런 일이 생기면 → 이 함수 실행"
-window.addEventListener("hashchange", route);     // 메뉴 클릭으로 주소가 바뀔 때
+window.addEventListener("popstate", route);       // 뒤로 가기·앞으로 가기를 눌렀을 때
 searchInput.addEventListener("input", () => {     // 검색창에 글자를 입력할 때
   const q = searchInput.value.trim();
   q ? renderSearch(q) : route();

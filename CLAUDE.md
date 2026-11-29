@@ -12,7 +12,11 @@
 
 ## 프로젝트 한눈에 보기
 - 순수 HTML, CSS, JS로 만들었고 빌드 도구는 없어요. 관리자 서버는 Node.js 기본 기능만 써요.
-- 블로그 메인 주소는 **https://yongbi.cloud/main** 이에요(배포 때 `index.html`을 `main.html`로 복사). 다른 화면은 `/main#music`처럼 `#`을 써요.
+- 블로그 메인 주소는 **https://yongbi.cloud/main** 이에요. 하위 주소는 `/main/yongbi`, `/main/music`, `/main/post/글-제목`, `/main/tag/태그` (2026-11-29에 `#` 방식에서 바꿈).
+  - 글 주소는 제목으로 만들어요. 규칙은 `slug.js` 하나를 블로그와 배포가 같이 써요. 제목이 같으면 나중 글에 `-2`가 붙어요.
+  - 배포 때 `admin/deploy.js`의 `writeRoutes()`가 주소마다 `index.html` 복사본(`main.html`, `main/music.html`, `main/post/제목.html`…)과 `404.html`을 만들어요.
+  - `index.html`의 `<base href="/">` 덕분에 깊은 주소에서도 CSS·사진을 찾아요. 예전 `main#music`, `main#post/글번호` 주소는 새 주소로 자동으로 바뀌어요.
+  - ⚠ 글 제목을 바꾸면 그 글 주소도 바뀌어요. 예전 제목 주소는 "찾을 수 없어요"가 돼요(글번호 주소는 계속 돼요).
 - 블로그 사이트는 GitHub 저장소 `yongbi-artist/by_yongbi`의 **`site` 브랜치**를 GitHub Pages로 보여 주고, DNS는 Cloudflare에서 관리해요.
 - 코드는 같은 저장소의 **`main` 브랜치**에 있어요. 저장소는 하나만 써요.
 - 관리자 페이지는 https://admin.yongbi.cloud 예요. Cloudflare 터널 `by-yongbi-admin`을 거쳐요.
@@ -32,6 +36,7 @@
 | --- | --- |
 | `index.html`, `app.js`, `styles.css` | 블로그 화면 |
 | `content.css` | 글 본문 모양. 블로그와 편집기가 같이 써요 |
+| `slug.js` | 글 제목 → 주소 이름 (블로그와 배포가 같이 써요) |
 | `sanitize.js` | 글 HTML 안전 검사기. 허락한 태그, 스타일, iframe만 남겨요 |
 | `md.js` | 예전 마크다운 글 보여 주기 |
 | `posts.js`, `profile.js` | 관리자 서버가 만드는 공개용 데이터 |

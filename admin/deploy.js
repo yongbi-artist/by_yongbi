@@ -23,7 +23,7 @@ const DOMAIN = "yongbi.cloud";                                    // Cloudflare 
 const SITE_URL = `https://${DOMAIN}/`;
 
 // 블로그 화면에 필요한 파일 (이것만 공개돼요)
-const PAGE_FILES = ["index.html", "styles.css", "content.css", "app.js", "md.js", "sanitize.js", "posts.js", "profile.js"];
+const PAGE_FILES = ["index.html", "styles.css", "content.css", "app.js", "slug.js", "md.js", "sanitize.js", "posts.js", "profile.js"];
 // 샘플 미디어 폴더는 통째로
 const SAMPLE_DIRS = ["assets/images", "assets/video", "assets/audio"];
 // assets/uploads 는 "발행된 글·프로필에서 실제로 쓰는 파일"만 → 임시저장 글의 사진은 안 올라가요
@@ -64,6 +64,42 @@ function usedUploads() {
   return [...found].filter((p) => fs.existsSync(path.join(ROOT, p)));
 }
 
+// [주소] GitHub Pages 는 실제로 있는 파일만 보여 줘요. 그래서 주소마다 같은 화면(index.html)을 한 장씩 복사해 둬요
+//   main.html            → yongbi.cloud/main           (".html" 은 주소에서 안 보여요)
+//   main/music.html      → yongbi.cloud/main/music
+//   main/post/제목.html  → yongbi.cloud/main/post/제목  (글 제목 주소 규칙은 slug.js)
+//   main/tag/태그.html   → yongbi.cloud/main/tag/태그
+//   404.html             → 그 밖의 주소 (제목을 바꾼 글의 예전 주소 등)도 일단 화면을 띄우고 app.js 가 알아서 처리
+// 페이지마다 <title> 과 설명을 그 글 내용으로 바꿔 두면 검색엔진·카톡 링크 미리보기에 제목이 제대로 나와요
+function writeRoutes() {
+  const Slug = require(path.join(ROOT, "slug.js"));
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const POSTS = require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "posts.js"), "utf8") + ";POSTS");
+  const escHtml = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const page = (title, desc) => html
+    .replace("<title>by_yongbi</title>", `<title>${escHtml(title ? title + " · by_yongbi" : "by_yongbi")}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*/, (m, a) => desc ? a + escHtml(desc) : m);
+  const safeName = (n) => n && !/[\\/:*?"<>|]/.test(n) && !/^\.+$/.test(n);   // 윈도우·주소에서 문제없는 이름만
+  let n = 0;
+  const write = (rel, content) => {
+    const file = path.join(OUT, rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+    n++;
+  };
+
+  write("main.html", page());
+  write("main/index.html", page());
+  write("404.html", page());
+  write("main/yongbi.html", page("yongbi"));
+  for (const c of ["music", "blog", "review", "video"]) write(`main/${c}.html`, page(c));
+  const slugs = Slug.map(POSTS);
+  for (const p of POSTS) write(`main/post/${slugs[p.id]}.html`, page(p.title, p.excerpt));
+  const tags = new Set(POSTS.flatMap((p) => p.tags || []));
+  for (const t of tags) if (safeName(t)) write(`main/tag/${t}.html`, page("#" + t));
+  return n;
+}
+
 function deploy(log = () => {}) {
   log("배포 준비 중…");
   prepare();
@@ -74,10 +110,8 @@ function deploy(log = () => {}) {
   const uploads = usedUploads();
   for (const u of uploads) count += copy(u);
 
-  // 메인 주소 yongbi.cloud/main: GitHub Pages 는 main.html 을 ".html" 없이 /main 으로 보여 줘요
-  //   → index.html 을 main.html 로 한 장 더 복사 (같은 페이지, 주소만 다름)
-  fs.copyFileSync(path.join(ROOT, "index.html"), path.join(OUT, "main.html"));
-  count += 1;
+  // 주소별 페이지: yongbi.cloud/main, /main/music, /main/post/글-제목 …
+  count += writeRoutes();
 
   // .nojekyll: GitHub 가 파일을 멋대로 가공하지 않고 그대로 보여 주게 하는 표시
   fs.writeFileSync(path.join(OUT, ".nojekyll"), "");

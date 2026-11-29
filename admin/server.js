@@ -600,7 +600,8 @@ http.createServer(async (req, res) => {
     // admin.yongbi.cloud 로 들어오면 바로 관리자 페이지로
     if (isRemote(req) && url.pathname === "/") { res.writeHead(302, { Location: "/admin/" }); return res.end(); }
     // 블로그 메인 주소 /main → index.html (인터넷에서는 GitHub Pages 가 main.html 을 /main 으로 보여 줘요)
-    if (url.pathname === "/main") return serveFile(res, "/index.html");
+    // 블로그 주소 /main, /main/music, /main/post/글-제목 … 는 모두 같은 화면(index.html). 어떤 화면인지는 app.js 가 주소를 보고 정해요
+    if (url.pathname === "/main" || url.pathname.startsWith("/main/")) return serveFile(res, "/index.html");
     serveFile(res, url.pathname);
   } catch (e) {
     if (!res.headersSent) send(res, 400, { error: e.message });
