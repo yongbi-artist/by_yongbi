@@ -247,7 +247,20 @@ function renderPost(id) {
       </nav>
     </article>
     </div>`;
+  alignSide();
+  document.fonts.ready.then(alignSide);   // 글꼴이 늦게 도착하면 제목 높이가 바뀌니까 한 번 더 맞춰요
 }
+
+// [사이드바] 시작 위치를 본문(첫 사진·플레이어 또는 첫 문단)의 맨 윗단에 맞추기
+//   제목·요약 길이에 따라 본문 시작 높이가 달라서, 그려진 뒤 실제 위치를 재서 맞춰요
+function alignSide() {
+  const side = view.querySelector(".post-side");
+  const post = view.querySelector(".post");
+  const body = view.querySelector(".post-hero, .post-content");   // 화면 순서상 먼저 나오는 것
+  if (!side || !post || !body) return;
+  side.style.marginTop = Math.round(body.getBoundingClientRect().top - post.getBoundingClientRect().top) + "px";
+}
+window.addEventListener("resize", alignSide);
 
 // 상세 페이지 맨 위 미디어
 // [썸네일 숨기기] 대표 사진(썸네일)은 목록·메인에서만 쓰고, 글 본문 위에는 보여 주지 않아요

@@ -496,7 +496,7 @@ main { flex: 1; }
   grid-column: 1; grid-row: 1;
   justify-self: end; align-self: start;
   position: sticky; top: 132px;   /* 스크롤해도 헤더(92px) 바로 아래에 붙어 따라와요 */
-  margin-top: 80px; padding-right: 24px;
+  margin-top: 80px; padding-right: 24px;   /* 처음 값. app.js 의 alignSide() 가 본문 맨 윗단에 맞춰 다시 정해요 */
   display: grid; gap: 4px; width: 140px;   /* 1280px 화면의 왼쪽 빈 칸(약 150px)에도 들어가게 */
 }
 .post-side a {
@@ -505,6 +505,7 @@ main { flex: 1; }
   border-bottom: 1px solid var(--line);
   transition: color 0.2s var(--ease);
 }
+.post-side a:first-child { padding-top: 0; }   /* 첫 메뉴 글씨 윗선 = 본문 사진 윗선 */
 .post-side a:hover { color: var(--text); }
 .post-side a.active { color: var(--accent); }
 @media (max-width: 1240px) {
