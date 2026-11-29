@@ -218,7 +218,12 @@ function renderPost(id) {
   const older = sorted[i + 1];   // 더 예전 글
   document.title = `${post.title} · by_yongbi`;
 
+  // [사이드바] 왼쪽 빈 곳에 카테고리 메뉴 (상단 메뉴에서 yongbi 만 빼고). 지금 글의 카테고리는 골드로
+  const side = Object.keys(LABELS).map((c) =>
+    `<a href="#${c}"${c === post.category ? ' class="active" aria-current="true"' : ""}>${c}</a>`).join("");
   view.innerHTML = `
+    <div class="post-layout">
+    <nav class="post-side" aria-label="카테고리">${side}</nav>
     <article class="post">
       <header class="post-head">
         <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
@@ -240,7 +245,8 @@ function renderPost(id) {
         ${older ? navCard(older, "이전 글") : "<span></span>"}
         ${newer ? navCard(newer, "다음 글", "next") : "<span></span>"}
       </nav>
-    </article>`;
+    </article>
+    </div>`;
 }
 
 // 상세 페이지 맨 위 미디어
