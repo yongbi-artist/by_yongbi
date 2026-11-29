@@ -117,6 +117,15 @@ textarea { resize: vertical; line-height: 1.7; }
 .side-nav a span { width: 18px; text-align: center; }
 .side-nav a:hover { background: var(--panel); color: var(--text); }
 .side-nav a.active { background: var(--panel-2); color: var(--accent); font-weight: 500; }
+/* 배포하기: 메뉴 맨 위, 주황색 상자로 강조 */
+.side-nav a.side-deploy {
+  margin: 4px 0 2px;
+  border: 1px solid var(--accent);
+  background: rgba(217, 160, 102, 0.12);
+  color: var(--accent); font-weight: 600;
+}
+.side-nav a.side-deploy:hover { background: rgba(217, 160, 102, 0.22); color: var(--accent); }
+.side-nav a.side-deploy.active { background: var(--accent); color: var(--bg); font-weight: 700; }
 .side-bottom { margin-top: auto; display: grid; gap: 4px; }
 .side-bottom a, .side-bottom button {
   padding: 9px 12px; border-radius: 8px; text-align: left;
