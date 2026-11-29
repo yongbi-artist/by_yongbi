@@ -1,10 +1,11 @@
-/* Hallmark · checked: 2026-11-28 · genre: editorial (inferred: a personal journal of posts, photographs and a profile)
+/* Hallmark · checked: 2026-11-29 · genre: editorial (inferred: a personal journal of posts, photographs and a profile)
  * floor: fixed 7a, 10a, 26a, 27, 34, 40, 48, 50, 54, 63, 67, 76 · finish-review: subagent · 4 findings · 4 resolved · reflex: fixed 11, 26b, 29, 38ii · structural: 4 printed (24b, 44c, 77, 78)
- * built: the project · redesign: polish · brand kept: dark chocolate paper, caramel accent, Playfair italic wordmark · v2.0.0 */
+ * built: the project · redesign: polish · palette 2026-11-29: near-black and warm off-white with one muted gold accent (was dark chocolate and caramel) · Playfair italic wordmark kept · v2.0.0 */
+/* Hallmark · polish 2026-11-29: magazine home (ticker strip, feature, four section columns) · the feature is left out of the strip and columns so no picture repeats */
 /* Hallmark · answered F15 · the profile page's photo and text split is its own composition, set apart from the post grids on purpose */
 
 /* =========================================================
-   by_yongbi — 다크 초콜릿 테마
+   by_yongbi — 골드 + 블랙 테마 (2026-11-29, 예전: 다크 초콜릿)
    CSS 기본 문법:  선택자 { 속성: 값; }
    [다듬기] 표시 = "AI가 만든 티"를 없애려고 고친 곳
    ========================================================= */
@@ -12,26 +13,34 @@
 /* ① 색상·글꼴 변수: 여기만 바꾸면 사이트 전체가 바뀝니다
       [다듬기] 코드 곳곳에 흩어져 있던 색도 전부 여기로 모았어요 */
 :root {
-  --bg:         #24160f;   /* 다크 초콜릿 (메인 배경) */
-  --bg-soft:    #321f15;   /* 카드 배경 */
-  --bg-deep:    #1a0f0a;   /* 푸터·영상 바탕 — 배경보다 한 단계 진하게 */
-  --line:       #4a3226;   /* 구분선 */
-  --field-edge: #8a6e5c;   /* 입력칸 테두리 (배경과 3:1 이상 대비) */
-  --text:       #f3e9dc;   /* 크림색 글씨 */
-  --text-body:  #e6d9c8;   /* 긴 본문 글씨 (크림보다 살짝 부드럽게) */
-  --text-dim:   #bfa896;   /* 흐린 보조 글씨 */
-  --accent:     #d9a066;   /* 카라멜 포인트 */
-  --focus:      #d9a066;   /* 키보드로 이동할 때 보이는 테두리 */
-  --scrim:      #0f0805;   /* 사진 크게 보기 뒤 어두운 막 */
-  --shadow-photo: 0 24px 60px #0f080573;   /* 사진 그림자 (색은 초콜릿 쪽으로) */
-  --shadow-lift:  0 30px 80px #0f080599;
+  /* [골드+블랙] 갈색 기운을 거의 뺀 검정 + 채도 낮은 오프화이트 + 골드 포인트 하나 */
+  --bg:         #121110;   /* 거의 검정 (메인 배경) — 아주 살짝 따뜻하게 */
+  --bg-soft:    #1c1a18;   /* 카드·버튼 바탕 */
+  --bg-deep:    #0a0908;   /* 푸터·영상 바탕 — 배경보다 한 단계 진하게 */
+  --line:       #2e2a26;   /* 구분선 */
+  --field-edge: #6b645c;   /* 입력칸 테두리 (배경과 3:1 이상 대비) */
+  --text:       #f5f2ec;   /* 오프화이트 글씨 */
+  --text-body:  #dcd6ce;   /* 긴 본문 글씨 (살짝 부드럽게) */
+  --text-dim:   #9a938a;   /* 흐린 보조 글씨 (골드와 확실히 구분되는 회갈색) */
+  --accent:     #c8a04e;   /* 골드 포인트 — 링크·카테고리 등 꼭 필요한 곳에만 */
+  --focus:      #c8a04e;   /* 키보드로 이동할 때 보이는 테두리 */
+  --scrim:      #070605;   /* 사진 위·뒤 어두운 막 (완전 검정보다 아주 살짝 따뜻하게) */
+  --shadow-photo: 0 24px 60px #00000073;   /* 사진 그림자 */
+  --shadow-lift:  0 30px 80px #00000099;
+  /* 양각(도드라져 보이는) 버튼: 위쪽은 빛을 받은 듯 밝게, 아래로는 그림자 */
+  --emboss: inset 0 1px 0 #ffffff1f, inset 0 -1px 0 #00000080, 0 2px 6px #000000b3;
+  --emboss-press: inset 0 2px 4px #000000b3;   /* 누르면 쏙 들어간 듯 */
 
-  --logo:  "Playfair Display", serif;   /* 고급스러운 이탤릭 로고 (브랜드) */
-  --serif: "Noto Serif KR", serif;
-  --sans:  "Noto Sans KR", sans-serif;
+  --logo:  "Playfair Display", serif;   /* 이탤릭 로고 "by_yongbi" 에만 (브랜드) */
+  /* [폰트 교체] 명조 → 디자인·예술 블로그에 어울리는 현대적인 글꼴
+     --head: 제목·라벨. 영어는 Space Grotesk, 한글은 Pretendard 가 자동으로 맡아요
+     --sans: 본문. Pretendard (요즘 디자인 사이트에서 가장 많이 쓰는 한글 글꼴) */
+  --head:  "Space Grotesk", "Pretendard Variable", Pretendard, sans-serif;
+  --sans:  "Pretendard Variable", Pretendard, sans-serif;
   --width: 1180px;                       /* 콘텐츠 최대 너비 */
   --gap-col: 40px;                       /* [다듬기] 글 목록 칸 사이 간격 하나로 통일 */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --mask: #000;                          /* 가리개(mask) 전용: 검정 = 보임, 투명 = 안 보임 */
 }
 
 /* ② 기본 초기화 */
@@ -66,7 +75,7 @@ a   { color: inherit; text-decoration: none; }
   flex-wrap: wrap;             /* 화면이 좁으면 메뉴가 다음 줄로 */
   gap: 16px;
   padding: 20px 5vw;
-  background: var(--bg);       /* [다듬기] 반투명 유리 효과 → 단단한 초콜릿 바탕 */
+  background: var(--bg);       /* [다듬기] 반투명 유리 효과 → 단단한 바탕 */
   border-bottom: 1px solid var(--line);
 }
 
@@ -123,16 +132,22 @@ a   { color: inherit; text-decoration: none; }
 .search input::placeholder { color: var(--text-dim); }
 
 /* 관리자 글쓰기 아이콘 (관리자 서버로 열었을 때만 나타남) */
+/* [골드+블랙] 글쓰기 버튼: 속은 검정 + 살짝 도드라진 양각
+   색은 상단 메뉴와 통일 → 테두리는 검색창과 같은 선, 연필은 메뉴 글씨색. 마우스를 올리면 메뉴처럼 밝아지기만 해요 (움직임 없음) */
 .write {
   display: grid; place-items: center;
   width: 40px; height: 40px;
-  background: var(--accent);
+  background: var(--bg-soft);
+  border: 1px solid var(--field-edge);
   border-radius: 50%;
-  transition: transform 0.2s var(--ease);
+  box-shadow: var(--emboss);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s var(--ease);
 }
-.write:hover { transform: rotate(-12deg); }
-.write:active { transform: scale(0.94); }
-.write svg { width: 18px; height: 18px; fill: none; stroke: var(--bg); stroke-width: 2; stroke-linejoin: round; }
+.write:hover { border-color: var(--text); }
+.write:active { transform: scale(0.94); box-shadow: var(--emboss-press); }
+.write svg { width: 18px; height: 18px; fill: none; stroke: var(--text-dim); stroke-width: 2; stroke-linejoin: round; transition: stroke 0.2s var(--ease); }
+.write:hover svg { stroke: var(--text); }
+.nav > a.write::after { display: none; }   /* 메뉴 글씨용 밑줄은 동그란 버튼에는 안 그려요 */
 
 /* ④ 공통 영역 */
 main { flex: 1; }
@@ -151,7 +166,7 @@ main { flex: 1; }
 }
 /* [다듬기] 영어 제목은 로고와 같은 Playfair 글꼴로 (기울이지 않고 똑바로 — 로고만 이탤릭) */
 .section-head h2 {
-  font-family: var(--logo); font-weight: 500; font-size: 2.2rem;
+  font-family: var(--head); font-weight: 600; font-size: 2.2rem; letter-spacing: -0.02em;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
 }
 .section-head p  { color: var(--text-dim); font-size: 0.9rem; }
@@ -168,7 +183,7 @@ main { flex: 1; }
 
 .card-body { padding: 18px 2px 8px; }
 .card h3 {
-  font-family: var(--serif); font-weight: 600;
+  font-family: var(--head); font-weight: 600;
   font-size: 1.15rem; line-height: 1.45;
   margin: 6px 0 8px;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
@@ -180,8 +195,8 @@ main { flex: 1; }
 
 .meta { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; color: var(--text-dim); }
 .cat {
-  font-family: var(--logo); font-style: italic;
-  font-size: 0.95rem;
+  font-family: var(--head); font-weight: 500;
+  font-size: 0.9rem;
   color: var(--accent);
 }
 
@@ -215,6 +230,145 @@ main { flex: 1; }
 /* 작은 카드 3열 */
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 48px var(--gap-col); }
 
+/* ⑤-2 [매거진 구조] 메인: 대표 글 아래 선은 띠가 대신해요 */
+/* 대표 글: 왼쪽 3:4 사진(글씨 높이에 맞춘 크기) + 오른쪽 글씨(왼쪽 정렬) */
+.feature-split {
+  max-width: var(--width); margin: 0 auto;   /* 아래 칼럼과 같은 본문 칸 안에 */
+  padding: 64px 5vw 96px;   /* 아래 여백을 넉넉히 → 공간감 */
+  display: grid;
+  /* 사진 칸: 화면 폭의 30% (최소 300px, 최대 400px) → 1280px 화면에서 약 384×512 (3:4) */
+  grid-template-columns: minmax(0, clamp(300px, 30vw, 400px)) minmax(0, 1fr);
+  gap: clamp(48px, 7vw, 96px);   /* 사진과 글 사이도 넓게 */
+  align-items: start;
+}
+/* 사진은 화면 높이를 넘지 않게: 폭을 (화면 높이 − 헤더 등 140px) × 3/4 까지만 → 스크롤하면 사진 전체가 한 화면에 들어와요 */
+.feature-photo { display: block; width: min(100%, calc((100svh - 140px) * 3 / 4)); }
+.feature-photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 2px; }
+/* 글씨: 사진 위쪽에서 조금 내려온 곳부터 → 첫 화면에 제목과 "글 읽기"가 다 보이게 */
+.feature-text { display: grid; justify-items: start; gap: 16px; padding-top: 48px; }   /* 모두 왼쪽 정렬 */
+.feature-text h2 {
+  font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
+  font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.25;
+  text-wrap: balance; overflow-wrap: break-word; min-width: 0;
+  transition: color 0.2s var(--ease);
+}
+.feature-text h2 a:hover { color: var(--accent); }
+.feature-lead { font-size: 1.05rem; color: var(--text-body); max-width: 32em; }
+.feature-text time { font-size: 0.85rem; color: var(--text-dim); }
+.feature-text .more { margin-top: 8px; }
+
+@media (max-width: 800px) {
+  /* 좁은 화면: 한 줄로 쌓기 — 사진(조금 작게) 위, 글씨 아래 */
+  .feature-split { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px 5vw 64px; }
+  .feature-photo { max-width: 280px; }
+  .feature-text { padding-top: 0; }
+}
+
+/* 흘러가는 최신 글 띠 — 화면 양끝까지 꽉 차게 */
+.ticker {
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);   /* 위쪽 선은 헤더 아래 선이 대신해요 */
+  padding: 20px 0;
+  /* 양쪽 끝이 배경색으로 스르르 사라지게 */
+  mask-image: linear-gradient(to right, transparent, var(--mask) 6%, var(--mask) 94%, transparent);
+}
+.ticker-track {
+  display: flex; gap: 24px;
+  width: max-content;
+  list-style: none;
+  animation: ticker var(--duration, 50s) linear infinite;
+}
+/* 마우스를 올리거나 키보드로 들어오면 잠깐 멈춰서 읽을 수 있게 */
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track { animation-play-state: paused; }
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }   /* 띠의 절반 = 한 줄 길이만큼 왼쪽으로 */
+}
+/* 글 하나 = 세로로 긴 3:4 사진. 제목은 평소엔 숨어 있다가 마우스를 올리면 사진 위로 떠올라요 */
+.tick {
+  position: relative; display: block;
+  width: 180px; aspect-ratio: 3 / 4;
+  overflow: hidden; border-radius: 2px;
+}
+.tick img { width: 100%; height: 100%; object-fit: cover; }
+/* 사진 위 어두운 막 + 제목: 기본은 "보이는 상태" (휴대폰·태블릿처럼 마우스가 없으면 이대로) */
+.tick::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--scrim);
+  opacity: 0.5;
+  transition: opacity 0.4s var(--ease);
+}
+.tick-title {
+  position: absolute; inset: auto 0 0; z-index: 1;   /* 사진 아래쪽에 겹쳐 놓기 (어두운 막보다 위) */
+  padding: 16px;
+  font-family: var(--head); font-weight: 600; font-size: 1rem; line-height: 1.45;
+  color: var(--text);
+  text-wrap: balance; overflow-wrap: break-word;
+  transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+}
+/* 마우스가 있는 컴퓨터에서만: 평소엔 사진만 → 마우스를 올리면 살짝 어두워지고 제목이 12px 아래에서 "떠올라요" */
+/* .js = app.js 가 붙이는 표시. 스크립트가 안 돌면 제목은 그냥 계속 보여요 */
+@media (hover: hover) {
+  .js .tick::after { opacity: 0; }
+  .js .tick-title { opacity: 0; transform: translateY(12px); }
+  .js .tick:hover::after, .js .tick:focus-visible::after { opacity: 0.6; }
+  .js .tick:hover .tick-title, .js .tick:focus-visible .tick-title { opacity: 1; transform: none; }
+}
+
+/* 카테고리별 칼럼 — 신문처럼 칸 사이에 세로줄 */
+.columns-wrap { max-width: var(--width); margin: 0 auto; padding: 0 5vw 40px; }
+/* [다듬기] 큰 "Sections" 제목 대신 대표 글과 칼럼 사이에 가는 선 하나 */
+.columns {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px;
+  padding-top: 48px; border-top: 1px solid var(--line);   /* 대표 글과 칼럼 사이 가는 선 */
+}   /* 칸 너비는 모두 똑같이 */
+.column { position: relative; display: flex; flex-direction: column; }
+/* 칸 사이 세로줄: 간격(48px)의 한가운데에 그려요 */
+.column + .column::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -24px;
+  border-left: 1px solid var(--line);
+}
+.column-head {
+  font-family: var(--head); font-weight: 600; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em;
+  padding-bottom: 12px; margin-bottom: 20px;
+  border-bottom: 1px solid var(--text);   /* [다듬기] 주황 두꺼운 줄 4개 → 크림색 가는 줄: 주황은 마우스 반응에만 */
+}
+.column-head a:hover { color: var(--accent); }
+.column-lead { display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.column-lead img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; margin-bottom: 8px; }
+.column-lead strong {
+  font-family: var(--head); font-weight: 600; font-size: 1.1rem; line-height: 1.45;
+  text-wrap: balance; transition: color 0.2s var(--ease);
+}
+.column-lead:hover strong { color: var(--accent); }
+.column time { font-size: 0.8rem; color: var(--text-dim); }
+.column-list { list-style: none; }
+.column-list li { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.column-list a { font-family: var(--head); font-size: 0.98rem; line-height: 1.5; transition: color 0.2s var(--ease); }
+.column-list a:hover { color: var(--accent); }
+.column-more { margin-top: auto; padding-top: 16px; font-size: 0.85rem; color: var(--accent); }   /* [다듬기] 칸마다 글 수가 달라도 "전체 보기"는 같은 높이(맨 아래)에 */
+.column-more:hover { text-decoration: underline; }
+.column-empty { color: var(--text-dim); font-size: 0.9rem; }
+
+/* 화면이 좁으면 4칸 → 2칸 → 1칸 */
+@media (max-width: 1000px) {
+  .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 48px; }
+  .column:nth-child(odd)::before { display: none; }   /* 줄 맨 앞 칸에는 세로줄 없음 */
+}
+@media (max-width: 600px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .column::before { display: none; }
+  .tick { width: 140px; }
+}
+
+/* "움직임 줄이기"를 켠 사람: 저절로 흐르지 않고, 손가락·마우스로 옆으로 밀어서 봐요 */
+@media (prefers-reduced-motion: reduce) {
+  .ticker { overflow-x: auto; mask-image: none; }
+  .ticker-track { animation: none; padding: 0 5vw; }
+  .ticker-track li[aria-hidden="true"] { display: none; }
+}
+
 /* ⑥ 소개 페이지 */
 /*   사진(5) : 글(7) 비율의 잡지형 배치. 사진은 자르지 않고 원래 비율 그대로 보여요. */
 .about {
@@ -242,13 +396,13 @@ main { flex: 1; }
   margin-top: 34px;
   color: var(--text-dim);
 }
-.portrait figcaption .who { display: block; font-family: var(--logo); font-style: italic; font-size: 1.3rem; color: var(--text); }
+.portrait figcaption .who { display: block; font-family: var(--head); font-weight: 600; font-size: 1.2rem; color: var(--text); }
 .portrait figcaption .role { display: block; margin-top: 4px; font-size: 0.95rem; }
 
 /* 글 */
 .about-text { max-width: 560px; min-width: 0; }
 .about h2 {
-  font-family: var(--serif); font-weight: 400;
+  font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
   font-size: clamp(1.9rem, 3.2vw, 2.7rem);
   line-height: 1.35;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
@@ -317,7 +471,7 @@ main { flex: 1; }
    [3단계] 미디어 — 글 상세 페이지 / 영상 / 음악 / 유튜브 / 사진 크게 보기
    ========================================================= */
 
-/* 카드: 영상·음악 글 표시 — [다듬기] 반투명 유리 → 단단한 초콜릿 원 */
+/* 카드: 영상·음악 글 표시 — [다듬기] 반투명 유리 → 단단한 원 */
 .card-img { position: relative; }
 .play-badge {
   position: absolute; right: 14px; bottom: 14px;
@@ -335,7 +489,7 @@ main { flex: 1; }
 .post-head { max-width: 720px; margin: 0 auto 44px; text-align: center; }
 .post-head .meta { justify-content: center; }
 .post-head h1 {
-  font-family: var(--serif); font-weight: 400;
+  font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
   font-size: clamp(1.9rem, 4vw, 3rem);
   line-height: 1.3;
   margin: 14px 0 18px;
@@ -367,13 +521,13 @@ main { flex: 1; }
 }
 /* [다듬기] "NOW PLAYING" 띄엄띄엄 대문자 → "지금 듣는 곡" */
 .now-playing { font-size: 0.85rem; color: var(--accent); }
-.audio-hero strong { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; }
+.audio-hero strong { font-family: var(--head); font-weight: 600; letter-spacing: -0.02em; font-size: 1.2rem; }
 .audio-hero audio { width: 100%; margin-top: 6px; }
 
 /* 본문 */
 .post-content { max-width: 720px; margin: 0 auto; font-size: 1.05rem; line-height: 1.95; color: var(--text-body); }
 .post-content h1, .post-content h2, .post-content h3 {
-  font-family: var(--serif); font-weight: 600; line-height: 1.4; color: var(--text);
+  font-family: var(--head); font-weight: 600; line-height: 1.4; color: var(--text);
   margin-top: 2em;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
 }
@@ -416,7 +570,7 @@ main { flex: 1; }
 .nav-card:active { opacity: 0.8; }
 .nav-card.next { flex-direction: row-reverse; text-align: right; }
 .nav-card img { width: 72px; height: 54px; object-fit: cover; border-radius: 3px; flex-shrink: 0; }
-.nav-card span { font-family: var(--serif); font-size: 0.95rem; line-height: 1.4; min-width: 0; }
+.nav-card span { font-family: var(--head); font-size: 0.95rem; line-height: 1.4; min-width: 0; }
 .nav-card small { display: block; font-family: var(--sans); font-size: 0.8rem; color: var(--accent); margin-bottom: 2px; }
 
 /* 사진 크게 보기 (라이트박스) */
@@ -452,7 +606,6 @@ main { flex: 1; }
    (윈도우 설정 > 접근성 > 시각 효과 > 애니메이션 효과 끄기) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .write:hover { transform: none; }
 }
 
 /* [편집기 업그레이드] 글 아래 태그 */
