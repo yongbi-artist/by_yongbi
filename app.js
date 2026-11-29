@@ -69,11 +69,14 @@ function renderHome() {
     </section>`;
 }
 
-// ③-0 대표 글 (bombmagazine 글 머리 참고): 왼쪽 = 글씨(왼쪽 정렬), 오른쪽 = 화면 절반을 차지하는 3:4 사진
+// ③-0 대표 글 (bombmagazine 글 머리 참고): 왼쪽 = 3:4 사진, 오른쪽 = 글씨(왼쪽 정렬)
 function featureSplit(post) {
   const link = `#post/${esc(post.id)}`;
   return `
     <section class="feature-split" aria-label="대표 글">
+      <a class="feature-photo" href="${link}" tabindex="-1" aria-hidden="true">
+        <img src="${esc(post.image)}" alt="">
+      </a>
       <div class="feature-text">
         <a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
         <h2><a href="${link}">${esc(post.title)}</a></h2>
@@ -81,9 +84,6 @@ function featureSplit(post) {
         <time datetime="${post.date}">${fmt(post.date)}</time>
         <a class="more" href="${link}">글 읽기</a>
       </div>
-      <a class="feature-photo" href="${link}" tabindex="-1" aria-hidden="true">
-        <img src="${esc(post.image)}" alt="">
-      </a>
     </section>`;
 }
 

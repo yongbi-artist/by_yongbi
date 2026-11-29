@@ -218,20 +218,18 @@ main { flex: 1; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 48px var(--gap-col); }
 
 /* ⑤-2 [매거진 구조] 메인: 대표 글 아래 선은 띠가 대신해요 */
-/* 대표 글: 왼쪽 글씨 + 오른쪽 3:4 사진 (사진은 화면 오른쪽 끝까지 붙고, 폭은 화면의 절반까지) */
+/* 대표 글: 왼쪽 3:4 사진(글씨 높이에 맞춘 크기) + 오른쪽 글씨(왼쪽 정렬) */
 .feature-split {
+  max-width: var(--width); margin: 0 auto;   /* 아래 칼럼과 같은 본문 칸 안에 */
+  padding: 64px 5vw;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, min(50%, 760px));   /* 오른쪽 칸 = 화면 절반 (아주 넓은 화면에선 760px까지만) */
-  border-bottom: 1px solid var(--line);
-  container-type: inline-size;   /* 안쪽에서 cqw(이 상자 폭의 1%) 단위를 쓸 수 있게 */
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);   /* 사진 칸 320px (3:4 → 높이 약 427px) */
+  gap: 64px;
+  align-items: center;   /* 글씨를 사진 높이의 가운데에 */
 }
-.feature-text {
-  align-self: start;
-  position: sticky; top: 92px;   /* 사진이 길어서 스크롤해도 글씨가 옆에 따라와요 (헤더 높이만큼 아래) */
-  display: grid; justify-items: start; gap: 16px;   /* 모두 왼쪽 정렬 */
-  /* 왼쪽 여백 = 아래 칼럼(본문 칸 1180px)의 왼쪽 끝과 맞춤 (100cqw = 대표 글 상자 전체 폭) */
-  padding: 64px 48px 64px max(5cqw, calc((100cqw - var(--width)) / 2 + 5cqw));
-}
+.feature-photo { display: block; }
+.feature-photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 2px; }
+.feature-text { display: grid; justify-items: start; gap: 16px; }   /* 모두 왼쪽 정렬 */
 .feature-text h2 {
   font-family: var(--serif); font-weight: 400;
   font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.25;
@@ -242,13 +240,11 @@ main { flex: 1; }
 .feature-lead { font-size: 1.05rem; color: var(--text-body); max-width: 32em; }
 .feature-text time { font-size: 0.85rem; color: var(--text-dim); }
 .feature-text .more { margin-top: 8px; }
-.feature-photo { display: block; }
-.feature-photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
 
 @media (max-width: 800px) {
-  /* 좁은 화면: 한 줄로 쌓기 — 글씨(제목) 먼저, 사진은 그 아래 */
-  .feature-split { grid-template-columns: minmax(0, 1fr); }
-  .feature-text { position: static; padding: 40px 5vw; }
+  /* 좁은 화면: 한 줄로 쌓기 — 사진(조금 작게) 위, 글씨 아래 */
+  .feature-split { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 40px 5vw; }
+  .feature-photo { max-width: 240px; }
 }
 
 /* 흘러가는 최신 글 띠 — 화면 양끝까지 꽉 차게 */
@@ -304,10 +300,11 @@ main { flex: 1; }
 }
 
 /* 카테고리별 칼럼 — 신문처럼 칸 사이에 세로줄 */
-.columns-wrap { max-width: var(--width); margin: 0 auto; padding: 64px 5vw 40px; }
+.columns-wrap { max-width: var(--width); margin: 0 auto; padding: 0 5vw 40px; }
 /* [다듬기] 큰 "Sections" 제목 대신 대표 글과 칼럼 사이에 가는 선 하나 */
 .columns {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px;
+  padding-top: 48px; border-top: 1px solid var(--line);   /* 대표 글과 칼럼 사이 가는 선 */
 }   /* 칸 너비는 모두 똑같이 */
 .column { position: relative; display: flex; flex-direction: column; }
 /* 칸 사이 세로줄: 간격(48px)의 한가운데에 그려요 */
