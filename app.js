@@ -225,10 +225,10 @@ function renderPost(id) {
     <div class="post-layout">
     <aside class="post-side">
       <nav aria-label="카테고리">${side}</nav>
-      <section class="side-box" aria-label="많이 검색된 태그">
+      ${SEARCH_TAGS_ON ? `<section class="side-box" aria-label="많이 검색된 태그">
         <h2>많이 검색된 태그</h2>
         <ul class="side-tags"><li class="side-empty">불러오는 중…</li></ul>
-      </section>
+      </section>` : ""}
     </aside>
     <article class="post">
       <header class="post-head">
@@ -256,7 +256,7 @@ function renderPost(id) {
     </div>`;
   alignSide();
   document.fonts.ready.then(alignSide);
-  fillSearchedTags();   // 글꼴이 늦게 도착하면 제목 높이가 바뀌니까 한 번 더 맞춰요
+  if (SEARCH_TAGS_ON) fillSearchedTags();   // 글꼴이 늦게 도착하면 제목 높이가 바뀌니까 한 번 더 맞춰요
 }
 
 // [사이드바] 시작 위치를 본문(첫 사진·플레이어 또는 첫 문단)의 맨 윗단에 맞추기
@@ -274,6 +274,8 @@ window.addEventListener("resize", alignSide);
 // [검색 키워드] 방문자들이 블로그 검색창에 친 단어를 모아서(stats 서버),
 //   그중 해시태그와 같거나 비슷한 것만 사이드바 "많이 검색된 태그" 박스에 보여 줘요
 // =========================================================
+// [보류 2026-11-29] Cloudflare 토큰에 Workers 권한을 넣기 전까지 꺼 둬요. 켜려면 true 로 (서버는 node admin/deploy-worker.js)
+const SEARCH_TAGS_ON = false;
 const STATS_URL = window.STATS_URL || "https://stats.yongbi.cloud";   // worker/search-stats.js
 const norm = (s) => String(s || "").replace(/^#+/, "").trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -434,7 +436,7 @@ window.addEventListener("hashchange", route);     // 메뉴 클릭으로 주소�
 searchInput.addEventListener("input", () => {     // 검색창에 글자를 입력할 때
   const q = searchInput.value.trim();
   q ? renderSearch(q) : route();
-  if (q) logSearch(q);   // [검색 키워드] 방문자 검색어 모으기
+  if (q && SEARCH_TAGS_ON) logSearch(q);   // [검색 키워드] 방문자 검색어 모으기 (보류 중엔 안 보내요)
 });
 
 // ⑨ 관리자 글쓰기 아이콘: 관리자 서버(내 컴퓨터, localhost)로 열었을 때만 보여요.

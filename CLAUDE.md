@@ -42,6 +42,7 @@
 | `admin/data/` | 실제 글, 비밀번호, 터널 설정. **비공개** |
 | `worker/search-stats.js` | 방문자 검색어를 모으는 Cloudflare Worker (stats.yongbi.cloud). 글 상세 사이드바 "많이 검색된 태그"에 써요 |
 | `admin/deploy-worker.js` | 위 Worker를 Cloudflare에 올리기. **토큰에 Workers 스크립트·KV·Workers 경로 편집 권한이 필요해요 (2026-11-29 기준 아직 없음)** |
+
 | `STEPS.md` | 단계별 학습 기록 |
 
 ## 지금까지 한 단계
@@ -62,6 +63,7 @@
    - 관리자 사이드바의 🚀 배포하기를 맨 위로 옮기고 주황색으로 강조했어요
 
 ## 다음에 할 수 있는 일
+- **보류 중 (2026-11-29): "많이 검색된 태그" 박스.** `app.js`의 `SEARCH_TAGS_ON = false`로 꺼 뒀어요(박스 안 나옴, 검색어 안 보냄). 다시 하려면 ① Cloudflare 토큰에 Workers 권한 추가 → ② `node admin/deploy-worker.js` → ③ `SEARCH_TAGS_ON = true`. 그다음 구글 서치 콘솔 검색어 연결이 남아 있어요.
 - **"배포해줘"**: 관리자 페이지의 🚀 배포하기와 같아요. 새 파일 `content.css`와 `sanitize.js`가 함께 올라가야 새 편집기로 쓴 글이 제대로 보여요.
 - **"깃허브에 올려줘"**: 새로 바꾼 내용을 `main` 브랜치에 커밋하고 푸시해요.
 - 정리할 것(**승인받은 뒤에만**):
