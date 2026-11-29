@@ -210,7 +210,7 @@ function renderTag(tag) {
 function renderPost(id) {
   const i = sorted.findIndex((p) => p.id === id);
   if (i < 0) {
-    view.innerHTML = `<section class="page"><h2>글을 찾을 수 없어요</h2><p><a class="more" href="#">메인으로 돌아가기</a></p></section>`;
+    view.innerHTML = `<section class="page"><h2>글을 찾을 수 없어요</h2><p><a class="more" href="main">메인으로 돌아가기</a></p></section>`;
     return;
   }
   const post = sorted[i];
@@ -218,7 +218,18 @@ function renderPost(id) {
   const older = sorted[i + 1];   // 더 예전 글
   document.title = `${post.title} · by_yongbi`;
 
+  // [사이드바] 왼쪽 빈 곳에 카테고리 메뉴 (상단 메뉴에서 yongbi 만 빼고). 지금 글의 카테고리는 골드로
+  const side = Object.keys(LABELS).map((c) =>
+    `<a href="#${c}"${c === post.category ? ' class="active" aria-current="true"' : ""}>${c}</a>`).join("");
   view.innerHTML = `
+    <div class="post-layout">
+    <aside class="post-side">
+      <nav aria-label="카테고리">${side}</nav>
+      ${SEARCH_TAGS_ON ? `<section class="side-box" aria-label="많이 검색된 태그">
+        <h2>많이 검색된 태그</h2>
+        <ul class="side-tags"><li class="side-empty">불러오는 중…</li></ul>
+      </section>` : ""}
+    </aside>
     <article class="post">
       <header class="post-head">
         <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
@@ -240,29 +251,127 @@ function renderPost(id) {
         ${older ? navCard(older, "이전 글") : "<span></span>"}
         ${newer ? navCard(newer, "다음 글", "next") : "<span></span>"}
       </nav>
-    </article>`;
+      ${moreLists(post, [older, newer])}
+    </article>
+    </div>`;
+  alignSide();
+  document.fonts.ready.then(alignSide);
+  if (SEARCH_TAGS_ON) fillSearchedTags();   // 글꼴이 늦게 도착하면 제목 높이가 바뀌니까 한 번 더 맞춰요
+}
+
+// [사이드바] 시작 위치를 본문(첫 사진·플레이어 또는 첫 문단)의 맨 윗단에 맞추기
+//   제목·요약 길이에 따라 본문 시작 높이가 달라서, 그려진 뒤 실제 위치를 재서 맞춰요
+function alignSide() {
+  const side = view.querySelector(".post-side");
+  const post = view.querySelector(".post");
+  const body = view.querySelector(".post-hero, .post-content");   // 화면 순서상 먼저 나오는 것
+  if (!side || !post || !body) return;
+  side.style.marginTop = Math.round(body.getBoundingClientRect().top - post.getBoundingClientRect().top) + "px";
+}
+window.addEventListener("resize", alignSide);
+
+// =========================================================
+// [검색 키워드] 방문자들이 블로그 검색창에 친 단어를 모아서(stats 서버),
+//   그중 해시태그와 같거나 비슷한 것만 사이드바 "많이 검색된 태그" 박스에 보여 줘요
+// =========================================================
+// [보류 2026-11-29] Cloudflare 토큰에 Workers 권한을 넣기 전까지 꺼 둬요. 켜려면 true 로 (서버는 node admin/deploy-worker.js)
+const SEARCH_TAGS_ON = false;
+const STATS_URL = window.STATS_URL || "https://stats.yongbi.cloud";   // worker/search-stats.js
+const norm = (s) => String(s || "").replace(/^#+/, "").trim().toLowerCase().replace(/\s+/g, " ");
+
+// 두 단어가 얼마나 다른지 (글자 몇 개를 바꾸면 같아지나) — "손정법" ↔ "손정범" 같은 오타도 비슷하다고 보려고
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// 비슷하다 = 똑같거나 / 띄어쓰기만 다르거나 / 한쪽이 다른 쪽을 품고 있거나(2글자 이상) / 3글자 이상에서 한 글자만 다르거나
+function similar(tag, key) {
+  const t = tag.replace(/ /g, ""), k = key.replace(/ /g, "");
+  if (t === k) return true;
+  if (k.length >= 2 && (t.includes(k) || k.includes(t))) return true;
+  return Math.min(t.length, k.length) >= 3 && editDistance(t, k) <= 1;
+}
+
+let keywordsPromise = null;   // 한 번 받아 온 목록은 페이지를 옮겨도 다시 쓰기
+function loadKeywords() {
+  keywordsPromise ||= fetch(STATS_URL + "/keywords").then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  return keywordsPromise;
+}
+
+async function fillSearchedTags() {
+  const box = view.querySelector(".side-tags");
+  if (!box) return;
+  const keywords = await loadKeywords();
+  const allTags = [...new Set(POSTS.flatMap((p) => p.tags || []))];
+  // 태그마다 점수 = 비슷한 검색어들이 검색된 횟수의 합
+  const ranked = allTags
+    .map((tag) => ({ tag, n: keywords.filter((k) => similar(norm(tag), norm(k.q))).reduce((sum, k) => sum + k.n, 0) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 10);
+  if (!view.contains(box)) return;   // 기다리는 동안 다른 화면으로 갔으면 그만
+  box.innerHTML = ranked.length
+    ? ranked.map((x) => `<li><a href="#tag/${encodeURIComponent(x.tag)}">#${esc(x.tag)}</a></li>`).join("")
+    : `<li class="side-empty">아직 모인 검색어가 없어요</li>`;
+}
+
+// 검색창에 친 단어 기록: 글자를 칠 때마다가 아니라, 1.5초 동안 손을 멈췄을 때 한 번만 보내요
+let searchTimer = null, lastLogged = "";
+function logSearch(q) {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const k = norm(q);
+    if (k.length < 2 || k === lastLogged) return;
+    lastLogged = k;
+    // text/plain 으로 보내면 브라우저가 "미리 물어보기(OPTIONS)" 없이 바로 보내서 더 가벼워요
+    fetch(STATS_URL + "/search", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ q: k }), keepalive: true }).catch(() => {});
+  }, 1500);
 }
 
 // 상세 페이지 맨 위 미디어
+// [썸네일 숨기기] 대표 사진(썸네일)은 목록·메인에서만 쓰고, 글 본문 위에는 보여 주지 않아요
+//   → 사진만 있는 글: 맨 위에 아무것도 안 나와요 / 영상·음악·유튜브 글: 플레이어만 나와요
 function heroMedia(post) {
   const kind = mediaKind(post.media);
   const src = esc(post.media);
   if (kind === "youtube")
     return `<div class="post-hero">${MD.youtubeEmbed(MD.youtubeId(post.media))}</div>`;
   if (kind === "video")
-    // poster: 재생 전에 보여줄 그림 / playsinline: 아이폰에서 전체화면으로 튀지 않게
-    return `<figure class="post-hero"><video controls playsinline preload="metadata" poster="${esc(post.image)}" src="${src}"></video></figure>`;
+    // playsinline: 아이폰에서 전체화면으로 튀지 않게 (재생 전 그림(poster)으로 썸네일을 쓰지 않아요)
+    return `<figure class="post-hero"><video controls playsinline preload="metadata" src="${src}"></video></figure>`;
   if (kind === "audio")
     return `
       <figure class="post-hero audio-hero">
-        <img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom>
         <figcaption>
           <span class="now-playing">지금 듣는 곡</span>
           <strong>${esc(post.title)}</strong>
           <audio controls preload="metadata" src="${src}"></audio>
         </figcaption>
       </figure>`;
-  return `<figure class="post-hero"><img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom></figure>`;
+  return "";
+}
+
+// [더 읽을거리] 이전/다음 글 아래에 박스 2개를 한 줄씩 (이전/다음 글과 같은 모양, 폭은 두 칸을 합친 만큼)
+//   최신 글: 지금 글·이전/다음 글을 뺀 것 중 가장 최근 글 1개
+//   추천하는 글: 겹치는 태그(하나당 2점) + 같은 카테고리(1점) 점수가 가장 높은 글 1개 (같으면 최근 글)
+//   → 한 화면에 같은 글이 두 번 안 나와요
+function moreLists(post, shown = []) {   // shown = 바로 위 이전/다음 글
+  const tags = post.tags || [];
+  const score = (p) => (p.tags || []).filter((t) => tags.includes(t)).length * 2 + (p.category === post.category ? 1 : 0);
+  const others = sorted.filter((p) => p !== post && !shown.includes(p));
+  const latest = others[0];   // sorted 는 이미 최신순
+  const pick = others.filter((p) => p !== latest)
+    .sort((a, b) => score(b) - score(a) || b.date.localeCompare(a.date))[0];
+  if (!latest) return "";
+  return `
+    <nav class="post-more" aria-label="더 읽을거리">
+      ${pick ? navCard(pick, "추천하는 글") : ""}
+      ${navCard(latest, "최신 글")}
+    </nav>`;
 }
 
 function navCard(p, label, cls = "") {
@@ -287,7 +396,12 @@ function route() {
   else if (page.startsWith("tag/")) renderTag(page.slice(4));
   else if (LABELS[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
-  else renderHome();
+  else {
+    renderHome();
+    // [메인 주소] 메인은 yongbi.cloud/main 이에요. yongbi.cloud/ 나 /# 로 들어와도 주소창을 /main 으로 바꿔 줘요
+    //   (history.replaceState: 페이지를 다시 불러오지 않고 주소만 바꾸기. 뒤로 가기 기록도 늘지 않아요)
+    if (!/\/main$/.test(location.pathname) || location.hash) history.replaceState(null, "", "main");   // /# 처럼 빈 # 도 정리
+  }
 
   // 현재 메뉴에 밑줄 표시
   document.querySelectorAll(".nav a").forEach((a) => {
@@ -322,6 +436,7 @@ window.addEventListener("hashchange", route);     // 메뉴 클릭으로 주소�
 searchInput.addEventListener("input", () => {     // 검색창에 글자를 입력할 때
   const q = searchInput.value.trim();
   q ? renderSearch(q) : route();
+  if (q && SEARCH_TAGS_ON) logSearch(q);   // [검색 키워드] 방문자 검색어 모으기 (보류 중엔 안 보내요)
 });
 
 // ⑨ 관리자 글쓰기 아이콘: 관리자 서버(내 컴퓨터, localhost)로 열었을 때만 보여요.

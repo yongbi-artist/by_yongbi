@@ -38,6 +38,7 @@
   --head:  "Space Grotesk", "Pretendard Variable", Pretendard, sans-serif;
   --sans:  "Pretendard Variable", Pretendard, sans-serif;
   --width: 1180px;                       /* 콘텐츠 최대 너비 */
+  --width-wide: 1680px;                  /* 메인의 대표 글·칼럼은 더 넓게 (긴 제목도 한 줄에) */
   --gap-col: 40px;                       /* [다듬기] 글 목록 칸 사이 간격 하나로 통일 */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --mask: #000;                          /* 가리개(mask) 전용: 검정 = 보임, 투명 = 안 보임 */
@@ -233,7 +234,7 @@ main { flex: 1; }
 /* ⑤-2 [매거진 구조] 메인: 대표 글 아래 선은 띠가 대신해요 */
 /* 대표 글: 왼쪽 3:4 사진(글씨 높이에 맞춘 크기) + 오른쪽 글씨(왼쪽 정렬) */
 .feature-split {
-  max-width: var(--width); margin: 0 auto;   /* 아래 칼럼과 같은 본문 칸 안에 */
+  max-width: var(--width-wide); margin: 0 auto;   /* 넓은 칸 (아래 칼럼과 같은 폭) */
   padding: 64px 5vw 96px;   /* 아래 여백을 넉넉히 → 공간감 */
   display: grid;
   /* 사진 칸: 화면 폭의 30% (최소 300px, 최대 400px) → 1280px 화면에서 약 384×512 (3:4) */
@@ -248,7 +249,7 @@ main { flex: 1; }
 .feature-text { display: grid; justify-items: start; gap: 16px; padding-top: 48px; }   /* 모두 왼쪽 정렬 */
 .feature-text h2 {
   font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
-  font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.25;
+  font-size: clamp(2rem, 2.9vw, 3.2rem); line-height: 1.25;   /* 화면 폭에 맞춰 크기 조절 → 웬만한 제목은 한 줄 */
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
   transition: color 0.2s var(--ease);
 }
@@ -317,7 +318,7 @@ main { flex: 1; }
 }
 
 /* 카테고리별 칼럼 — 신문처럼 칸 사이에 세로줄 */
-.columns-wrap { max-width: var(--width); margin: 0 auto; padding: 0 5vw 40px; }
+.columns-wrap { max-width: var(--width-wide); margin: 0 auto; padding: 0 5vw 40px; }
 /* [다듬기] 큰 "Sections" 제목 대신 대표 글과 칼럼 사이에 가는 선 하나 */
 .columns {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px;
@@ -486,11 +487,52 @@ main { flex: 1; }
 
 /* 상세 페이지: 글은 읽기 편한 좁은 폭(720px), 맨 위 미디어는 넓게(960px) */
 .post { max-width: 960px; margin: 0 auto; padding: 72px 5vw 40px; }
+
+/* [사이드바] 글 상세: 가운데 글(960px) + 왼쪽 빈 곳에 카테고리 메뉴
+   칸 3개 = 왼쪽 여백 | 글 | 오른쪽 여백 → 글은 지금처럼 화면 가운데, 메뉴는 왼쪽 여백 칸의 오른쪽 끝에 */
+.post-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 960px) minmax(0, 1fr); }
+.post-layout > .post { grid-column: 2; margin: 0; max-width: none; min-width: 0; }
+.post-side {
+  grid-column: 1; grid-row: 1;
+  justify-self: end; align-self: start;
+  position: sticky; top: 132px;   /* 스크롤해도 헤더(92px) 바로 아래에 붙어 따라와요 */
+  margin-top: 80px; padding-right: 24px;   /* 처음 값. app.js 의 alignSide() 가 본문 맨 윗단에 맞춰 다시 정해요 */
+  width: 140px;   /* 1280px 화면의 왼쪽 빈 칸(약 150px)에도 들어가게 */
+}
+.post-side nav { display: grid; gap: 4px; }
+.post-side nav a {
+  padding: 8px 0;
+  font-family: var(--head); font-size: 1.05rem; color: var(--text-dim);
+  border-bottom: 1px solid var(--line);
+  transition: color 0.2s var(--ease);
+}
+.post-side nav a:first-child { padding-top: 0; }   /* 첫 메뉴 글씨 윗선 = 본문 사진 윗선 */
+.post-side nav a:hover { color: var(--text); }
+.post-side nav a.active { color: var(--accent); }
+
+/* [검색 키워드] 사이드바 아래 "많이 검색된 태그" 박스 */
+.side-box {
+  margin-top: 40px; padding: 16px;
+  background: var(--bg-soft); border-radius: 6px;   /* 이전/다음 글 박스와 같은 바탕 */
+}
+.side-box h2 { font-family: var(--head); font-weight: 600; font-size: 0.9rem; color: var(--text); margin-bottom: 12px; }
+.side-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.side-tags a {
+  display: inline-block; padding: 4px 12px;
+  border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.8rem; color: var(--text-dim);
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.side-tags a:hover { border-color: var(--accent); color: var(--accent); }
+.side-empty { font-size: 0.8rem; color: var(--text-dim); line-height: 1.5; }
+@media (max-width: 1240px) {
+  .post-side { display: none; }   /* 화면이 좁으면 왼쪽 빈 곳이 없어서 숨겨요 (상단 메뉴는 그대로) */
+}
 .post-head { max-width: 720px; margin: 0 auto 44px; text-align: center; }
 .post-head .meta { justify-content: center; }
 .post-head h1 {
   font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
-  font-size: clamp(1.9rem, 4vw, 3rem);
+  font-size: clamp(1.5rem, 2.4vw, 2.3rem);   /* [본문 제목] 긴 제목도 본문 폭(720px) 안에 한 줄로 */
   line-height: 1.3;
   margin: 14px 0 18px;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
@@ -507,11 +549,8 @@ main { flex: 1; }
 }
 .post-hero img[data-zoom] { cursor: zoom-in; }
 
-/* 음악 글: 사진 위에 "지금 듣는 곡" 플레이어 카드 — [다듬기] 유리 효과 → 단단한 카드 */
-.audio-hero { position: relative; }
-.audio-hero img { aspect-ratio: 16 / 9; }
+/* 음악 글: "지금 듣는 곡" 플레이어 카드 — [썸네일 숨기기] 사진 없이 카드만 */
 .audio-hero figcaption {
-  position: absolute; left: 24px; right: 24px; bottom: 24px;
   display: grid; gap: 6px;
   padding: 18px 22px;
   background: var(--bg);
@@ -573,6 +612,9 @@ main { flex: 1; }
 .nav-card span { font-family: var(--head); font-size: 0.95rem; line-height: 1.4; min-width: 0; }
 .nav-card small { display: block; font-family: var(--sans); font-size: 0.8rem; color: var(--accent); margin-bottom: 2px; }
 
+/* [더 읽을거리] 이전/다음 글 아래: 같은 모양의 박스가 한 줄에 하나씩 (폭 = 이전 글 + 다음 글 두 칸을 합친 만큼) */
+.post-more { max-width: 720px; margin: 16px auto 0; display: grid; gap: 16px; }
+
 /* 사진 크게 보기 (라이트박스) */
 .lightbox {
   max-width: 100%; max-height: 100%; width: 100%; height: 100%;
@@ -599,7 +641,6 @@ main { flex: 1; }
 @media (max-width: 800px) {
   .post { padding-top: 40px; }
   .post-nav { grid-template-columns: minmax(0, 1fr); }
-  .audio-hero figcaption { position: static; margin-top: 12px; }
 }
 
 /* [다듬기] "움직임 줄이기"를 켜 둔 사람에게는 움직이는 효과를 모두 멈춰요
