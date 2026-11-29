@@ -244,25 +244,26 @@ function renderPost(id) {
 }
 
 // 상세 페이지 맨 위 미디어
+// [썸네일 숨기기] 대표 사진(썸네일)은 목록·메인에서만 쓰고, 글 본문 위에는 보여 주지 않아요
+//   → 사진만 있는 글: 맨 위에 아무것도 안 나와요 / 영상·음악·유튜브 글: 플레이어만 나와요
 function heroMedia(post) {
   const kind = mediaKind(post.media);
   const src = esc(post.media);
   if (kind === "youtube")
     return `<div class="post-hero">${MD.youtubeEmbed(MD.youtubeId(post.media))}</div>`;
   if (kind === "video")
-    // poster: 재생 전에 보여줄 그림 / playsinline: 아이폰에서 전체화면으로 튀지 않게
-    return `<figure class="post-hero"><video controls playsinline preload="metadata" poster="${esc(post.image)}" src="${src}"></video></figure>`;
+    // playsinline: 아이폰에서 전체화면으로 튀지 않게 (재생 전 그림(poster)으로 썸네일을 쓰지 않아요)
+    return `<figure class="post-hero"><video controls playsinline preload="metadata" src="${src}"></video></figure>`;
   if (kind === "audio")
     return `
       <figure class="post-hero audio-hero">
-        <img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom>
         <figcaption>
           <span class="now-playing">지금 듣는 곡</span>
           <strong>${esc(post.title)}</strong>
           <audio controls preload="metadata" src="${src}"></audio>
         </figcaption>
       </figure>`;
-  return `<figure class="post-hero"><img src="${esc(post.image)}" alt="${esc(post.title)}" data-zoom></figure>`;
+  return "";
 }
 
 function navCard(p, label, cls = "") {

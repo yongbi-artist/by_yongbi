@@ -507,11 +507,8 @@ main { flex: 1; }
 }
 .post-hero img[data-zoom] { cursor: zoom-in; }
 
-/* 음악 글: 사진 위에 "지금 듣는 곡" 플레이어 카드 — [다듬기] 유리 효과 → 단단한 카드 */
-.audio-hero { position: relative; }
-.audio-hero img { aspect-ratio: 16 / 9; }
+/* 음악 글: "지금 듣는 곡" 플레이어 카드 — [썸네일 숨기기] 사진 없이 카드만 */
 .audio-hero figcaption {
-  position: absolute; left: 24px; right: 24px; bottom: 24px;
   display: grid; gap: 6px;
   padding: 18px 22px;
   background: var(--bg);
@@ -599,7 +596,6 @@ main { flex: 1; }
 @media (max-width: 800px) {
   .post { padding-top: 40px; }
   .post-nav { grid-template-columns: minmax(0, 1fr); }
-  .audio-hero figcaption { position: static; margin-top: 12px; }
 }
 
 /* [다듬기] "움직임 줄이기"를 켜 둔 사람에게는 움직이는 효과를 모두 멈춰요
