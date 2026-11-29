@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500;1,600&family=Noto+Sans+KR:wght@400;500&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="content.css">   <!-- 글 본문 모양 (편집기와 똑같이) -->
   </head>
 
   <body>
@@ -54,14 +55,15 @@
     <!-- 스크립트 불러오기
          posts.js    글 데이터
          profile.js  yongbi 소개 페이지 내용
-         md.js       본문의 **굵게** 같은 문법을 HTML로
+         md.js       예전 방식(마크다운) 본문을 HTML로
+         sanitize.js 글 내용 안전 검사
          app.js      화면 그리기
          ?v=지금시각 을 붙이는 이유: 브라우저(그리고 GitHub Pages)가 예전 파일을 10분 동안
          기억해 두는 "캐시" 때문에 새 글이 바로 안 보일 수 있어서, 매번 새 파일로 받아오게 해요.
          async = false → 적어 둔 순서대로 실행돼요 (글 데이터 → … → 화면 그리기) -->
     <script>
       const v = Date.now();
-      for (const file of ["posts.js", "profile.js", "md.js", "app.js"]) {
+      for (const file of ["posts.js", "profile.js", "md.js", "sanitize.js", "app.js"]) {
         const s = document.createElement("script");
         s.src = file + "?v=" + v;
         s.async = false;

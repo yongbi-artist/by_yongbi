@@ -53,7 +53,9 @@ function card(post, size = "") {
 
 // ③ 메인(홈): 최신 1개 = 대표, 다음 2개 = 중간, 나머지 = 작은 카드
 function renderHome() {
-  const [first, ...rest] = sorted;
+  // [편집기 업그레이드] "메인 대표 글로 고정" 한 글이 있으면 그 글이 맨 위, 없으면 최신 글
+  const first = sorted.find((p) => p.pinned) || sorted[0];
+  const rest = sorted.filter((p) => p !== first);
   const picks = rest.slice(0, 2);
   const others = rest.slice(2);
   view.innerHTML = `
@@ -112,7 +114,7 @@ function esc(s) {
 // ⑥ 검색 결과 (제목 + 요약에서 찾기, 대소문자 무시)
 function renderSearch(q) {
   const k = q.toLowerCase();
-  const list = sorted.filter((p) => (p.title + p.excerpt).toLowerCase().includes(k));
+  const list = sorted.filter((p) => (p.title + " " + p.excerpt + " " + (p.tags || []).join(" ")).toLowerCase().includes(k));
   view.innerHTML = `
     <section class="page">
       <div class="section-head"><h2>“${esc(q)}”</h2><p>검색 결과 ${list.length}개</p></div>
@@ -122,6 +124,25 @@ function renderSearch(q) {
 
 // ⑥-2 [3단계] 글 상세 페이지 (#post/글번호)
 //      맨 위: 대표 영상·음악 (없으면 대표 사진) → 제목 → 본문 → 이전/다음 글
+// [편집기 업그레이드] 본문: 새 편집기로 쓴 글은 HTML(안전 검사 후), 예전 글은 마크다운
+function bodyHTML(post) {
+  return post.html ? Sanitize.clean(post.html) : post.content ? MD.render(post.content) : "";
+}
+// 읽는 시간: 한국어는 1분에 약 500자
+function readMinutes(post) {
+  const text = post.html ? Sanitize.text(post.html) : post.content || post.excerpt || "";
+  return Math.max(1, Math.round(text.replace(/\s/g, "").length / 500));
+}
+// 태그 페이지 (#tag/여행)
+function renderTag(tag) {
+  const list = sorted.filter((p) => (p.tags || []).includes(tag));
+  view.innerHTML = `
+    <section class="page">
+      <div class="section-head"><h2>#${esc(tag)}</h2><p>${list.length}개의 글</p></div>
+      <div class="grid-3">${list.map((p) => card(p)).join("") || "<p>이 태그의 글이 없어요.</p>"}</div>
+    </section>`;
+}
+
 function renderPost(id) {
   const i = sorted.findIndex((p) => p.id === id);
   if (i < 0) {
@@ -137,16 +158,19 @@ function renderPost(id) {
     <article class="post">
       <header class="post-head">
         <p class="meta"><a class="cat" href="#${post.category}">${LABELS[post.category]}</a>
-           <time datetime="${post.date}">${fmt(post.date)}</time></p>
+           <time datetime="${post.date}">${fmt(post.date)}</time>
+           <span>${readMinutes(post)}분 읽기</span></p>
         <h1>${esc(post.title)}</h1>
         ${post.excerpt ? `<p class="post-lead">${esc(post.excerpt)}</p>` : ""}
       </header>
 
       ${heroMedia(post)}
 
-      <div class="post-content md">
-        ${post.content ? MD.render(post.content) : `<p class="muted">${esc(post.excerpt)}</p>`}
+      <div class="post-content md rich">
+        ${bodyHTML(post) || `<p class="muted">${esc(post.excerpt)}</p>`}
       </div>
+      ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>
+        `<li><a href="#tag/${encodeURIComponent(t)}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
 
       <nav class="post-nav" aria-label="다른 글">
         ${older ? navCard(older, "이전 글") : "<span></span>"}
@@ -196,6 +220,7 @@ function route() {
     renderPost(id);
     active = sorted.find((p) => p.id === id)?.category;   // 글의 카테고리 메뉴에 밑줄
   }
+  else if (page.startsWith("tag/")) renderTag(page.slice(4));
   else if (LABELS[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
   else renderHome();
@@ -217,7 +242,7 @@ view.addEventListener("click", (e) => {
 const lightbox = document.querySelector("#lightbox");
 view.addEventListener("click", (e) => {
   const img = e.target.closest(".post-content img, .post-hero img[data-zoom]");
-  if (!img) return;
+  if (!img || img.closest("a")) return;                // 링크 카드 안 사진은 링크로 이동
   const fig = lightbox.querySelector("figure");
   let big = fig.querySelector("img");
   if (!big) { big = document.createElement("img"); fig.prepend(big); }
