@@ -222,7 +222,7 @@ main { flex: 1; }
 /* 흘러가는 최신 글 띠 — 화면 양끝까지 꽉 차게 */
 .ticker {
   overflow: hidden;
-  border-block: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);   /* 위쪽 선은 헤더 아래 선이 대신해요 */
   padding: 22px 0;
   /* 양쪽 끝이 배경색으로 스르르 사라지게 */
   mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);

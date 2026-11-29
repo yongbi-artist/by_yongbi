@@ -52,15 +52,15 @@ function card(post, size = "") {
 }
 
 // ③ 메인(홈) — 매거진 구조
-//    위: 대표 글 1개 → 가운데: 최신 글이 오른쪽에서 왼쪽으로 흘러가는 띠 → 아래: 카테고리별 칼럼
+//    위: 최신 글이 오른쪽에서 왼쪽으로 흘러가는 띠 → 가운데: 대표 글 1개 → 아래: 카테고리별 칼럼
 function renderHome() {
-  // [편집기 업그레이드] "메인 대표 글로 고정" 한 글이 있으면 그 글이 맨 위, 없으면 최신 글
+  // [편집기 업그레이드] "메인 대표 글로 고정" 한 글이 있으면 그 글이 대표, 없으면 최신 글
   const first = sorted.find((p) => p.pinned) || sorted[0];
   view.innerHTML = `
+    ${ticker(sorted.slice(0, 10))}
     <section class="curation">
       ${card(first, "feature")}
     </section>
-    ${ticker(sorted.slice(0, 10))}
     <section class="columns-wrap">
       <div class="section-head"><h2>Sections</h2><p>카테고리별 최신 글</p></div>
       <div class="columns">${Object.keys(LABELS).map(column).join("")}</div>
