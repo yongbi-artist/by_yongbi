@@ -6,6 +6,23 @@
 
 const POSTS = [
   {
+    "title": "20261128 FC서울 VS 대전 하나 시티즌 손정범",
+    "category": "blog",
+    "date": "2026-11-29",
+    "image": "assets/uploads/1795936525720-IMG_4498.jpg",
+    "media": "",
+    "excerpt": "서울의 일곱번째 별이 뜨던 날. 별과 함께 초신성이 뜨다.",
+    "content": "",
+    "html": "<figure class=\"img size-l align-center\"><img src=\"/assets/uploads/1795936525720-IMG_4498.jpg\" alt=\"\" loading=\"lazy\"></figure><p>서울의 일곱번째 별</p><p>그리고 서울의 초신성 손정범</p>",
+    "tags": [
+      "FC서울",
+      "손정범",
+      "상암월드컵경기장"
+    ],
+    "pinned": false,
+    "id": "mx1i9k46393965"
+  },
+  {
     "title": "나는 김영필이다",
     "category": "blog",
     "date": "2026-11-28",
