@@ -343,3 +343,15 @@ bombmagazine.org에서 직접 마우스를 올려 보니, 사진 위를 분홍�
 - **글씨 위치:** 사진 위쪽에서 48px 내려온 곳부터 시작해서, 첫 화면에 제목과 "글 읽기"가 다 보여요.
 - **`justify-items: start`**: 카테고리, 제목, 설명, 날짜, "글 읽기"를 모두 왼쪽 정렬해요.
 - **좁은 화면:** 한 줄로 쌓아요. 사진(240px)이 위, 글씨가 아래예요.
+
+## 폰트 교체: 명조 → 디자인·예술 블로그용 현대 글꼴
+| 쓰임 | 전 | 후 |
+| --- | --- | --- |
+| 한글 본문·제목 | Noto Sans KR / Noto Serif KR(명조) | **Pretendard** |
+| 영어 제목·라벨 (Music, Blog, 카테고리) | Playfair Display 이탤릭 | **Space Grotesk** |
+| 로고 by_yongbi | Playfair Display 이탤릭 | 그대로 (브랜드) |
+
+- **글꼴 섞어 쓰기:** `--head: "Space Grotesk", "Pretendard Variable", ...` 처럼 적으면 영어 글자는 앞의 Space Grotesk가, Space Grotesk에 없는 한글은 다음 순서인 Pretendard가 맡아요.
+- **Pretendard는 구글 폰트에 없어요.** 그래서 공식 배포처(jsDelivr)의 `dynamic-subset` 파일을 써요. 화면에 실제로 나온 글자만 골라 받아서 한글 글꼴인데도 가벼워요.
+- **제목은 굵게(600) + 자간 살짝 좁게(-0.02em):** 고딕 제목은 이렇게 하면 단단하고 요즘 느낌이 나요.
+- 변수 이름도 `--serif`(명조) → `--head`(제목용)로 바꿨어요. 이름이 실제 쓰임과 맞아야 나중에 헷갈리지 않아요.

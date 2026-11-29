@@ -27,9 +27,12 @@
   --shadow-photo: 0 24px 60px #0f080573;   /* 사진 그림자 (색은 초콜릿 쪽으로) */
   --shadow-lift:  0 30px 80px #0f080599;
 
-  --logo:  "Playfair Display", serif;   /* 고급스러운 이탤릭 로고 (브랜드) */
-  --serif: "Noto Serif KR", serif;
-  --sans:  "Noto Sans KR", sans-serif;
+  --logo:  "Playfair Display", serif;   /* 이탤릭 로고 "by_yongbi" 에만 (브랜드) */
+  /* [폰트 교체] 명조 → 디자인·예술 블로그에 어울리는 현대적인 글꼴
+     --head: 제목·라벨. 영어는 Space Grotesk, 한글은 Pretendard 가 자동으로 맡아요
+     --sans: 본문. Pretendard (요즘 디자인 사이트에서 가장 많이 쓰는 한글 글꼴) */
+  --head:  "Space Grotesk", "Pretendard Variable", Pretendard, sans-serif;
+  --sans:  "Pretendard Variable", Pretendard, sans-serif;
   --width: 1180px;                       /* 콘텐츠 최대 너비 */
   --gap-col: 40px;                       /* [다듬기] 글 목록 칸 사이 간격 하나로 통일 */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -153,7 +156,7 @@ main { flex: 1; }
 }
 /* [다듬기] 영어 제목은 로고와 같은 Playfair 글꼴로 (기울이지 않고 똑바로 — 로고만 이탤릭) */
 .section-head h2 {
-  font-family: var(--logo); font-weight: 500; font-size: 2.2rem;
+  font-family: var(--head); font-weight: 600; font-size: 2.2rem; letter-spacing: -0.02em;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
 }
 .section-head p  { color: var(--text-dim); font-size: 0.9rem; }
@@ -170,7 +173,7 @@ main { flex: 1; }
 
 .card-body { padding: 18px 2px 8px; }
 .card h3 {
-  font-family: var(--serif); font-weight: 600;
+  font-family: var(--head); font-weight: 600;
   font-size: 1.15rem; line-height: 1.45;
   margin: 6px 0 8px;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
@@ -182,8 +185,8 @@ main { flex: 1; }
 
 .meta { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; color: var(--text-dim); }
 .cat {
-  font-family: var(--logo); font-style: italic;
-  font-size: 0.95rem;
+  font-family: var(--head); font-weight: 500;
+  font-size: 0.9rem;
   color: var(--accent);
 }
 
@@ -234,7 +237,7 @@ main { flex: 1; }
 /* 글씨: 사진 위쪽에서 조금 내려온 곳부터 → 첫 화면에 제목과 "글 읽기"가 다 보이게 */
 .feature-text { display: grid; justify-items: start; gap: 16px; padding-top: 48px; }   /* 모두 왼쪽 정렬 */
 .feature-text h2 {
-  font-family: var(--serif); font-weight: 400;
+  font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
   font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.25;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
   transition: color 0.2s var(--ease);
@@ -289,7 +292,7 @@ main { flex: 1; }
 .tick-title {
   position: absolute; inset: auto 0 0; z-index: 1;   /* 사진 아래쪽에 겹쳐 놓기 (어두운 막보다 위) */
   padding: 16px;
-  font-family: var(--serif); font-weight: 600; font-size: 1rem; line-height: 1.45;
+  font-family: var(--head); font-weight: 600; font-size: 1rem; line-height: 1.45;
   color: var(--text);
   text-wrap: balance; overflow-wrap: break-word;
   transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
@@ -317,7 +320,7 @@ main { flex: 1; }
   border-left: 1px solid var(--line);
 }
 .column-head {
-  font-family: var(--logo); font-weight: 500; font-size: 1.5rem; line-height: 1.2;
+  font-family: var(--head); font-weight: 600; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em;
   padding-bottom: 12px; margin-bottom: 20px;
   border-bottom: 1px solid var(--text);   /* [다듬기] 주황 두꺼운 줄 4개 → 크림색 가는 줄: 주황은 마우스 반응에만 */
 }
@@ -325,14 +328,14 @@ main { flex: 1; }
 .column-lead { display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .column-lead img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; margin-bottom: 8px; }
 .column-lead strong {
-  font-family: var(--serif); font-weight: 600; font-size: 1.1rem; line-height: 1.45;
+  font-family: var(--head); font-weight: 600; font-size: 1.1rem; line-height: 1.45;
   text-wrap: balance; transition: color 0.2s var(--ease);
 }
 .column-lead:hover strong { color: var(--accent); }
 .column time { font-size: 0.8rem; color: var(--text-dim); }
 .column-list { list-style: none; }
 .column-list li { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.column-list a { font-family: var(--serif); font-size: 0.98rem; line-height: 1.5; transition: color 0.2s var(--ease); }
+.column-list a { font-family: var(--head); font-size: 0.98rem; line-height: 1.5; transition: color 0.2s var(--ease); }
 .column-list a:hover { color: var(--accent); }
 .column-more { margin-top: auto; padding-top: 16px; font-size: 0.85rem; color: var(--accent); }   /* [다듬기] 칸마다 글 수가 달라도 "전체 보기"는 같은 높이(맨 아래)에 */
 .column-more:hover { text-decoration: underline; }
@@ -383,13 +386,13 @@ main { flex: 1; }
   margin-top: 34px;
   color: var(--text-dim);
 }
-.portrait figcaption .who { display: block; font-family: var(--logo); font-style: italic; font-size: 1.3rem; color: var(--text); }
+.portrait figcaption .who { display: block; font-family: var(--head); font-weight: 600; font-size: 1.2rem; color: var(--text); }
 .portrait figcaption .role { display: block; margin-top: 4px; font-size: 0.95rem; }
 
 /* 글 */
 .about-text { max-width: 560px; min-width: 0; }
 .about h2 {
-  font-family: var(--serif); font-weight: 400;
+  font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
   font-size: clamp(1.9rem, 3.2vw, 2.7rem);
   line-height: 1.35;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
@@ -476,7 +479,7 @@ main { flex: 1; }
 .post-head { max-width: 720px; margin: 0 auto 44px; text-align: center; }
 .post-head .meta { justify-content: center; }
 .post-head h1 {
-  font-family: var(--serif); font-weight: 400;
+  font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
   font-size: clamp(1.9rem, 4vw, 3rem);
   line-height: 1.3;
   margin: 14px 0 18px;
@@ -508,13 +511,13 @@ main { flex: 1; }
 }
 /* [다듬기] "NOW PLAYING" 띄엄띄엄 대문자 → "지금 듣는 곡" */
 .now-playing { font-size: 0.85rem; color: var(--accent); }
-.audio-hero strong { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; }
+.audio-hero strong { font-family: var(--head); font-weight: 600; letter-spacing: -0.02em; font-size: 1.2rem; }
 .audio-hero audio { width: 100%; margin-top: 6px; }
 
 /* 본문 */
 .post-content { max-width: 720px; margin: 0 auto; font-size: 1.05rem; line-height: 1.95; color: var(--text-body); }
 .post-content h1, .post-content h2, .post-content h3 {
-  font-family: var(--serif); font-weight: 600; line-height: 1.4; color: var(--text);
+  font-family: var(--head); font-weight: 600; line-height: 1.4; color: var(--text);
   margin-top: 2em;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
 }
@@ -557,7 +560,7 @@ main { flex: 1; }
 .nav-card:active { opacity: 0.8; }
 .nav-card.next { flex-direction: row-reverse; text-align: right; }
 .nav-card img { width: 72px; height: 54px; object-fit: cover; border-radius: 3px; flex-shrink: 0; }
-.nav-card span { font-family: var(--serif); font-size: 0.95rem; line-height: 1.4; min-width: 0; }
+.nav-card span { font-family: var(--head); font-size: 0.95rem; line-height: 1.4; min-width: 0; }
 .nav-card small { display: block; font-family: var(--sans); font-size: 0.8rem; color: var(--accent); margin-bottom: 2px; }
 
 /* 사진 크게 보기 (라이트박스) */

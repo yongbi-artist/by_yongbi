@@ -24,7 +24,7 @@
 .rich p:empty::before { content: "\200b"; }               /* 빈 줄도 높이 유지 */
 
 /* 제목 */
-.rich h2, .rich h3, .rich h4 { font-family: var(--serif, serif); font-weight: 600; line-height: 1.4; color: var(--c-ink); margin-top: 1.8em; text-wrap: balance; }
+.rich h2, .rich h3, .rich h4 { font-family: var(--head, sans-serif); font-weight: 600; line-height: 1.4; color: var(--c-ink); margin-top: 1.8em; text-wrap: balance; }
 .rich h2 { font-size: 1.5em; }
 .rich h3 { font-size: 1.22em; }
 .rich h4 { font-size: 1.05em; }
