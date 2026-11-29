@@ -17,7 +17,8 @@
 - 관리자 페이지는 https://admin.yongbi.cloud 예요. Cloudflare 터널 `by-yongbi-admin`을 거쳐요.
   - PC에서 `start-admin.cmd`가 켜져 있을 때만 접속돼요.
   - 컴퓨터 안에서는 http://localhost:3000/admin/ 으로 열 수 있어요.
-- 디자인은 다크 초콜릿 브라운 색에 이탤릭 Playfair 로고 "by_yongbi"를 써요.
+- 디자인은 **골드 + 블랙**이에요(2026-11-29에 다크 초콜릿에서 바꿈). 글꼴은 한글 Pretendard, 영어 제목 Space Grotesk, 로고만 이탤릭 Playfair "by_yongbi"예요.
+  - 관리자 페이지(`admin/admin.css`)는 아직 예전 초콜릿 색이에요.
   - 메뉴는 yongbi / music / blog / review / video / 검색이에요.
   - 메인 화면에는 최신 글, 또는 고정한 글이 대표로 나와요.
 
