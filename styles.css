@@ -497,17 +497,34 @@ main { flex: 1; }
   justify-self: end; align-self: start;
   position: sticky; top: 132px;   /* 스크롤해도 헤더(92px) 바로 아래에 붙어 따라와요 */
   margin-top: 80px; padding-right: 24px;   /* 처음 값. app.js 의 alignSide() 가 본문 맨 윗단에 맞춰 다시 정해요 */
-  display: grid; gap: 4px; width: 140px;   /* 1280px 화면의 왼쪽 빈 칸(약 150px)에도 들어가게 */
+  width: 140px;   /* 1280px 화면의 왼쪽 빈 칸(약 150px)에도 들어가게 */
 }
-.post-side a {
+.post-side nav { display: grid; gap: 4px; }
+.post-side nav a {
   padding: 8px 0;
   font-family: var(--head); font-size: 1.05rem; color: var(--text-dim);
   border-bottom: 1px solid var(--line);
   transition: color 0.2s var(--ease);
 }
-.post-side a:first-child { padding-top: 0; }   /* 첫 메뉴 글씨 윗선 = 본문 사진 윗선 */
-.post-side a:hover { color: var(--text); }
-.post-side a.active { color: var(--accent); }
+.post-side nav a:first-child { padding-top: 0; }   /* 첫 메뉴 글씨 윗선 = 본문 사진 윗선 */
+.post-side nav a:hover { color: var(--text); }
+.post-side nav a.active { color: var(--accent); }
+
+/* [검색 키워드] 사이드바 아래 "많이 검색된 태그" 박스 */
+.side-box {
+  margin-top: 40px; padding: 16px;
+  background: var(--bg-soft); border-radius: 6px;   /* 이전/다음 글 박스와 같은 바탕 */
+}
+.side-box h2 { font-family: var(--head); font-weight: 600; font-size: 0.9rem; color: var(--text); margin-bottom: 12px; }
+.side-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.side-tags a {
+  display: inline-block; padding: 4px 12px;
+  border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.8rem; color: var(--text-dim);
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.side-tags a:hover { border-color: var(--accent); color: var(--accent); }
+.side-empty { font-size: 0.8rem; color: var(--text-dim); line-height: 1.5; }
 @media (max-width: 1240px) {
   .post-side { display: none; }   /* 화면이 좁으면 왼쪽 빈 곳이 없어서 숨겨요 (상단 메뉴는 그대로) */
 }

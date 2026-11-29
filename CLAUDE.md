@@ -40,6 +40,8 @@
 | `admin/editor.js`, `admin/editor.css` | 보이는 그대로 편집하는 글쓰기 편집기 |
 | `admin/deploy.js` | `site` 브랜치로 배포. 공개 파일 목록은 `PAGE_FILES`에 있어요 |
 | `admin/data/` | 실제 글, 비밀번호, 터널 설정. **비공개** |
+| `worker/search-stats.js` | 방문자 검색어를 모으는 Cloudflare Worker (stats.yongbi.cloud). 글 상세 사이드바 "많이 검색된 태그"에 써요 |
+| `admin/deploy-worker.js` | 위 Worker를 Cloudflare에 올리기. **토큰에 Workers 스크립트·KV·Workers 경로 편집 권한이 필요해요 (2026-11-29 기준 아직 없음)** |
 | `STEPS.md` | 단계별 학습 기록 |
 
 ## 지금까지 한 단계
