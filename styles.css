@@ -221,15 +221,18 @@ main { flex: 1; }
 /* 대표 글: 왼쪽 3:4 사진(글씨 높이에 맞춘 크기) + 오른쪽 글씨(왼쪽 정렬) */
 .feature-split {
   max-width: var(--width); margin: 0 auto;   /* 아래 칼럼과 같은 본문 칸 안에 */
-  padding: 64px 5vw;
+  padding: 64px 5vw 96px;   /* 아래 여백을 넉넉히 → 공간감 */
   display: grid;
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);   /* 사진 칸 320px (3:4 → 높이 약 427px) */
-  gap: 64px;
-  align-items: center;   /* 글씨를 사진 높이의 가운데에 */
+  /* 사진 칸: 화면 폭의 30% (최소 300px, 최대 400px) → 1280px 화면에서 약 384×512 (3:4) */
+  grid-template-columns: minmax(0, clamp(300px, 30vw, 400px)) minmax(0, 1fr);
+  gap: clamp(48px, 7vw, 96px);   /* 사진과 글 사이도 넓게 */
+  align-items: start;
 }
-.feature-photo { display: block; }
+/* 사진은 화면 높이를 넘지 않게: 폭을 (화면 높이 − 헤더 등 140px) × 3/4 까지만 → 스크롤하면 사진 전체가 한 화면에 들어와요 */
+.feature-photo { display: block; width: min(100%, calc((100svh - 140px) * 3 / 4)); }
 .feature-photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 2px; }
-.feature-text { display: grid; justify-items: start; gap: 16px; }   /* 모두 왼쪽 정렬 */
+/* 글씨: 사진 위쪽에서 조금 내려온 곳부터 → 첫 화면에 제목과 "글 읽기"가 다 보이게 */
+.feature-text { display: grid; justify-items: start; gap: 16px; padding-top: 48px; }   /* 모두 왼쪽 정렬 */
 .feature-text h2 {
   font-family: var(--serif); font-weight: 400;
   font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.25;
@@ -243,8 +246,9 @@ main { flex: 1; }
 
 @media (max-width: 800px) {
   /* 좁은 화면: 한 줄로 쌓기 — 사진(조금 작게) 위, 글씨 아래 */
-  .feature-split { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 40px 5vw; }
-  .feature-photo { max-width: 240px; }
+  .feature-split { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px 5vw 64px; }
+  .feature-photo { max-width: 280px; }
+  .feature-text { padding-top: 0; }
 }
 
 /* 흘러가는 최신 글 띠 — 화면 양끝까지 꽉 차게 */
