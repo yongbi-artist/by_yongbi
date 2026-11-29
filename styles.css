@@ -215,6 +215,94 @@ main { flex: 1; }
 /* 작은 카드 3열 */
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 48px var(--gap-col); }
 
+/* ⑤-2 [매거진 구조] 메인: 대표 글 아래 선은 띠가 대신해요 */
+.curation { padding-bottom: 48px; }
+.curation .card.feature { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
+
+/* 흘러가는 최신 글 띠 — 화면 양끝까지 꽉 차게 */
+.ticker {
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  padding: 22px 0;
+  /* 양쪽 끝이 배경색으로 스르르 사라지게 */
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+.ticker-track {
+  display: flex; gap: 40px;
+  width: max-content;
+  list-style: none;
+  animation: ticker var(--duration, 50s) linear infinite;
+}
+/* 마우스를 올리거나 키보드로 들어오면 잠깐 멈춰서 읽을 수 있게 */
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track { animation-play-state: paused; }
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }   /* 띠의 절반 = 한 줄 길이만큼 왼쪽으로 */
+}
+.tick { display: flex; align-items: center; gap: 16px; width: 320px; }
+.tick img {
+  width: 96px; height: 72px; flex-shrink: 0;
+  object-fit: cover; border-radius: 2px;
+}
+.tick-text { display: grid; gap: 2px; min-width: 0; }
+.tick-cat { font-family: var(--logo); font-style: italic; font-size: 0.85rem; color: var(--accent); }
+.tick-title {
+  font-family: var(--serif); font-size: 0.98rem; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;   /* 두 줄까지만 */
+  transition: color 0.2s var(--ease);
+}
+.tick:hover .tick-title { color: var(--accent); }
+
+/* 카테고리별 칼럼 — 신문처럼 칸 사이에 세로줄 */
+.columns-wrap { max-width: var(--width); margin: 0 auto; padding: 64px 5vw 40px; }
+.columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px; }   /* 칸 너비는 모두 똑같이 */
+.column { position: relative; display: flex; flex-direction: column; }
+/* 칸 사이 세로줄: 간격(48px)의 한가운데에 그려요 */
+.column + .column::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -24px;
+  border-left: 1px solid var(--line);
+}
+.column-head {
+  font-family: var(--logo); font-weight: 500; font-size: 1.5rem;
+  padding-bottom: 10px; margin-bottom: 18px;
+  border-bottom: 2px solid var(--accent);
+}
+.column-head a:hover { color: var(--accent); }
+.column-lead { display: grid; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.column-lead img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; margin-bottom: 6px; }
+.column-lead strong {
+  font-family: var(--serif); font-weight: 600; font-size: 1.1rem; line-height: 1.45;
+  text-wrap: balance; transition: color 0.2s var(--ease);
+}
+.column-lead:hover strong { color: var(--accent); }
+.column time { font-size: 0.8rem; color: var(--text-dim); }
+.column-list { list-style: none; }
+.column-list li { display: grid; gap: 2px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.column-list a { font-family: var(--serif); font-size: 0.98rem; line-height: 1.5; transition: color 0.2s var(--ease); }
+.column-list a:hover { color: var(--accent); }
+.column-more { margin-top: 16px; font-size: 0.85rem; color: var(--accent); }
+.column-more:hover { text-decoration: underline; }
+.column-empty { color: var(--text-dim); font-size: 0.9rem; }
+
+/* 화면이 좁으면 4칸 → 2칸 → 1칸 */
+@media (max-width: 1000px) {
+  .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 48px; }
+  .column:nth-child(odd)::before { display: none; }   /* 줄 맨 앞 칸에는 세로줄 없음 */
+}
+@media (max-width: 600px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .column::before { display: none; }
+  .tick { width: 260px; }
+}
+
+/* "움직임 줄이기"를 켠 사람: 저절로 흐르지 않고, 손가락·마우스로 옆으로 밀어서 봐요 */
+@media (prefers-reduced-motion: reduce) {
+  .ticker { overflow-x: auto; mask-image: none; }
+  .ticker-track { animation: none; padding: 0 5vw; }
+  .ticker-track li[aria-hidden="true"] { display: none; }
+}
+
 /* ⑥ 소개 페이지 */
 /*   사진(5) : 글(7) 비율의 잡지형 배치. 사진은 자르지 않고 원래 비율 그대로 보여요. */
 .about {

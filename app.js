@@ -51,21 +51,68 @@ function card(post, size = "") {
     </article>`;
 }
 
-// ③ 메인(홈): 최신 1개 = 대표, 다음 2개 = 중간, 나머지 = 작은 카드
+// ③ 메인(홈) — 매거진 구조
+//    위: 대표 글 1개 → 가운데: 최신 글이 오른쪽에서 왼쪽으로 흘러가는 띠 → 아래: 카테고리별 칼럼
 function renderHome() {
   // [편집기 업그레이드] "메인 대표 글로 고정" 한 글이 있으면 그 글이 맨 위, 없으면 최신 글
   const first = sorted.find((p) => p.pinned) || sorted[0];
-  const rest = sorted.filter((p) => p !== first);
-  const picks = rest.slice(0, 2);
-  const others = rest.slice(2);
   view.innerHTML = `
     <section class="curation">
       ${card(first, "feature")}
-      <div class="grid-2">${picks.map((p) => card(p, "wide")).join("")}</div>
     </section>
-    <section class="more-stories">
-      <div class="section-head"><h2>More Stories</h2><p>지난 기록</p></div>
-      <div class="grid-3">${others.map((p) => card(p)).join("")}</div>
+    ${ticker(sorted.slice(0, 10))}
+    <section class="columns-wrap">
+      <div class="section-head"><h2>Sections</h2><p>카테고리별 최신 글</p></div>
+      <div class="columns">${Object.keys(LABELS).map(column).join("")}</div>
+    </section>`;
+}
+
+// ③-1 흘러가는 띠(티커): 최신 글 사진 + 카테고리 + 제목
+//    끊김 없이 돌게 하는 방법: 같은 줄을 두 번 이어 붙이고, 띠를 딱 절반만큼 왼쪽으로 옮긴 뒤 처음으로 되돌려요
+//    → 두 번째 줄이 첫 번째 줄 자리에 정확히 와 있어서, 되돌아가는 순간이 눈에 보이지 않아요
+function ticker(list) {
+  if (!list.length) return "";
+  let items = [...list];
+  while (items.length < 8) items = items.concat(list);   // 글이 적으면 반복해서 화면 너비를 채워요
+  const one = (p, copy) => `
+    <li${copy ? ' aria-hidden="true"' : ""}>
+      <a class="tick" href="#post/${esc(p.id)}"${copy ? ' tabindex="-1"' : ""}>
+        <img src="${esc(p.image)}" alt="" loading="lazy">
+        <span class="tick-text">
+          <span class="tick-cat">${LABELS[p.category]}</span>
+          <span class="tick-title">${esc(p.title)}</span>
+        </span>
+      </a>
+    </li>`;
+  // 한 바퀴 시간: 글 하나당 5초 → 글이 많아져도 흐르는 빠르기는 같아요
+  return `
+    <section class="ticker" aria-label="최신 글">
+      <ul class="ticker-track" style="--duration: ${items.length * 5}s">
+        ${items.map((p, i) => one(p, i >= list.length)).join("")}
+        ${items.map((p) => one(p, true)).join("")}
+      </ul>
+    </section>`;
+}
+
+// ③-2 카테고리 칼럼 하나: 칼럼 이름 → 맨 위 글(사진 + 제목) → 그다음 글 제목 목록
+function column(cat) {
+  const list = sorted.filter((p) => p.category === cat);
+  const [lead, ...rest] = list;
+  return `
+    <section class="column">
+      <h3 class="column-head"><a href="#${cat}">${LABELS[cat]}</a></h3>
+      ${lead ? `
+      <a class="column-lead" href="#post/${esc(lead.id)}">
+        <img src="${esc(lead.image)}" alt="" loading="lazy">
+        <strong>${esc(lead.title)}</strong>
+        <time datetime="${lead.date}">${fmt(lead.date)}</time>
+      </a>
+      <ul class="column-list">
+        ${rest.slice(0, 3).map((p) => `
+        <li><a href="#post/${esc(p.id)}">${esc(p.title)}</a>
+            <time datetime="${p.date}">${fmt(p.date)}</time></li>`).join("")}
+      </ul>
+      <a class="column-more" href="#${cat}">${LABELS[cat]} 전체 보기</a>` : `<p class="column-empty">아직 글이 없어요.</p>`}
     </section>`;
 }
 
