@@ -7,12 +7,12 @@
 
 /* 본문용 색·글꼴 변수: 블로그(styles.css)와 편집기(admin.css)의 변수를 빌려 쓰고, 없으면 괄호 안 기본값 */
 :root {
-  --c-line: var(--line, #4a3226);
-  --c-soft: var(--bg-soft, var(--panel, #321f15));
-  --c-deep: var(--bg-deep, var(--bg, #1a0f0a));
-  --c-dim:  var(--text-dim, #bfa896);
-  --c-ink:  var(--text, #f3e9dc);
-  --c-acc:  var(--accent, #d9a066);
+  --c-line: var(--line, #2e2a26);
+  --c-soft: var(--bg-soft, var(--panel, #1c1a18));
+  --c-deep: var(--bg-deep, var(--bg, #0a0908));
+  --c-dim:  var(--text-dim, #9a938a);
+  --c-ink:  var(--text, #f5f2ec);
+  --c-acc:  var(--accent, #c8a04e);
   --c-tip:  var(--green, #9cc48a);
   --c-warn: var(--red, #e98a74);
   --c-mono: Consolas, "D2Coding", monospace;   /* 코드 글꼴 */

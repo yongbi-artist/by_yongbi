@@ -79,7 +79,7 @@ function deploy(log = () => {}) {
   // CNAME: "이 블로그는 yongbi.cloud 주소로 보여 줘" 라는 표시. 배포할 때마다 꼭 같이 올려야 도메인이 유지돼요
   fs.writeFileSync(path.join(OUT, "CNAME"), DOMAIN + "\n");
   fs.writeFileSync(path.join(OUT, "README.md"),
-    "# by_yongbi\n\n☕ 다크 초콜릿 블로그 — " + SITE_URL + "\n\n이 저장소는 관리자 페이지의 **배포하기** 버튼이 자동으로 만들어요. 직접 고치지 마세요.\n");
+    "# by_yongbi\n\n골드 + 블랙 블로그 —" + SITE_URL + "\n\n이 저장소는 관리자 페이지의 **배포하기** 버튼이 자동으로 만들어요. 직접 고치지 마세요.\n");
   log(`파일 ${count}개 준비 (올린 파일 중 사용 중인 것 ${uploads.length}개)`);
 
   // GitHub 쪽에 우리가 모르는 변경(예: GitHub 가 자동으로 만든 CNAME)이 있어도 충돌하지 않게,
