@@ -12,7 +12,8 @@
 
 ## 프로젝트 한눈에 보기
 - 순수 HTML, CSS, JS로 만들었고 빌드 도구는 없어요. 관리자 서버는 Node.js 기본 기능만 써요.
-- 블로그 주소는 https://yongbi.cloud 예요. GitHub 저장소 `yongbi-artist/by_yongbi`의 **`site` 브랜치**를 GitHub Pages로 보여 주고, DNS는 Cloudflare에서 관리해요.
+- 블로그 메인 주소는 **https://yongbi.cloud/main** 이에요(배포 때 `index.html`을 `main.html`로 복사). 다른 화면은 `/main#music`처럼 `#`을 써요.
+- 블로그 사이트는 GitHub 저장소 `yongbi-artist/by_yongbi`의 **`site` 브랜치**를 GitHub Pages로 보여 주고, DNS는 Cloudflare에서 관리해요.
 - 코드는 같은 저장소의 **`main` 브랜치**에 있어요. 저장소는 하나만 써요.
 - 관리자 페이지는 https://admin.yongbi.cloud 예요. Cloudflare 터널 `by-yongbi-admin`을 거쳐요.
   - 이 PC에서 관리자 서버가 켜져 있을 때만 접속돼요.

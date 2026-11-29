@@ -599,6 +599,8 @@ http.createServer(async (req, res) => {
     if (url.pathname === "/admin") { res.writeHead(301, { Location: "/admin/" }); return res.end(); }
     // admin.yongbi.cloud 로 들어오면 바로 관리자 페이지로
     if (isRemote(req) && url.pathname === "/") { res.writeHead(302, { Location: "/admin/" }); return res.end(); }
+    // 블로그 메인 주소 /main → index.html (인터넷에서는 GitHub Pages 가 main.html 을 /main 으로 보여 줘요)
+    if (url.pathname === "/main") return serveFile(res, "/index.html");
     serveFile(res, url.pathname);
   } catch (e) {
     if (!res.headersSent) send(res, 400, { error: e.message });

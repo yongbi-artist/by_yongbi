@@ -210,7 +210,7 @@ function renderTag(tag) {
 function renderPost(id) {
   const i = sorted.findIndex((p) => p.id === id);
   if (i < 0) {
-    view.innerHTML = `<section class="page"><h2>글을 찾을 수 없어요</h2><p><a class="more" href="#">메인으로 돌아가기</a></p></section>`;
+    view.innerHTML = `<section class="page"><h2>글을 찾을 수 없어요</h2><p><a class="more" href="main">메인으로 돌아가기</a></p></section>`;
     return;
   }
   const post = sorted[i];
@@ -288,7 +288,12 @@ function route() {
   else if (page.startsWith("tag/")) renderTag(page.slice(4));
   else if (LABELS[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
-  else renderHome();
+  else {
+    renderHome();
+    // [메인 주소] 메인은 yongbi.cloud/main 이에요. yongbi.cloud/ 나 /# 로 들어와도 주소창을 /main 으로 바꿔 줘요
+    //   (history.replaceState: 페이지를 다시 불러오지 않고 주소만 바꾸기. 뒤로 가기 기록도 늘지 않아요)
+    if (!/\/main$/.test(location.pathname) || location.hash) history.replaceState(null, "", "main");   // /# 처럼 빈 # 도 정리
+  }
 
   // 현재 메뉴에 밑줄 표시
   document.querySelectorAll(".nav a").forEach((a) => {

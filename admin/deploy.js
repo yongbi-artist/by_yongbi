@@ -74,6 +74,11 @@ function deploy(log = () => {}) {
   const uploads = usedUploads();
   for (const u of uploads) count += copy(u);
 
+  // 메인 주소 yongbi.cloud/main: GitHub Pages 는 main.html 을 ".html" 없이 /main 으로 보여 줘요
+  //   → index.html 을 main.html 로 한 장 더 복사 (같은 페이지, 주소만 다름)
+  fs.copyFileSync(path.join(ROOT, "index.html"), path.join(OUT, "main.html"));
+  count += 1;
+
   // .nojekyll: GitHub 가 파일을 멋대로 가공하지 않고 그대로 보여 주게 하는 표시
   fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
   // CNAME: "이 블로그는 yongbi.cloud 주소로 보여 줘" 라는 표시. 배포할 때마다 꼭 같이 올려야 도메인이 유지돼요

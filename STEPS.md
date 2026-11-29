@@ -389,3 +389,10 @@ UI/UX 진단 도구로 살펴보니 갈색이 문제가 아니라 **채도가 �
 - `heroMedia()`: 사진만 있는 글이면 빈 글자(`""`)를 돌려줘서 맨 위에 아무것도 안 나와요.
 - 영상·유튜브·음악 글은 **플레이어만** 나와요. 영상의 재생 전 그림(`poster`)과 음악 카드 뒤 사진도 뺐어요.
 - 본문 안에 직접 넣은 사진, 아래 "이전 글 / 다음 글" 카드의 작은 사진은 그대로예요.
+
+## 메인 주소를 yongbi.cloud/main 으로
+- **GitHub Pages의 비밀:** `main.html` 파일은 `.html`을 빼고 `/main`으로도 열려요. 그래서 배포할 때 `index.html`을 `main.html`로 한 장 더 복사해요 (`admin/deploy.js`).
+- 관리자 서버(내 컴퓨터)에서도 같은 주소가 되도록 `server.js`가 `/main`을 `index.html`로 보여 줘요.
+- 로고와 "메인으로 돌아가기"의 주소를 `#` → `main`으로 바꿨어요.
+- **`history.replaceState`:** `yongbi.cloud/`나 `yongbi.cloud/#`로 들어와도 주소창만 `/main`으로 바꿔요. 페이지를 다시 불러오지 않고, 뒤로 가기 기록도 늘지 않아요.
+- 다른 화면은 `/main#music`, `/main#post/글번호`처럼 `/main` 뒤에 `#`이 붙어요. 예전 주소(`yongbi.cloud/#music`)도 그대로 열려요.
