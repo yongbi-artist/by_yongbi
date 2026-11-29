@@ -38,6 +38,7 @@
   --head:  "Space Grotesk", "Pretendard Variable", Pretendard, sans-serif;
   --sans:  "Pretendard Variable", Pretendard, sans-serif;
   --width: 1180px;                       /* 콘텐츠 최대 너비 */
+  --width-wide: 1680px;                  /* 메인의 대표 글·칼럼은 더 넓게 (긴 제목도 한 줄에) */
   --gap-col: 40px;                       /* [다듬기] 글 목록 칸 사이 간격 하나로 통일 */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --mask: #000;                          /* 가리개(mask) 전용: 검정 = 보임, 투명 = 안 보임 */
@@ -233,7 +234,7 @@ main { flex: 1; }
 /* ⑤-2 [매거진 구조] 메인: 대표 글 아래 선은 띠가 대신해요 */
 /* 대표 글: 왼쪽 3:4 사진(글씨 높이에 맞춘 크기) + 오른쪽 글씨(왼쪽 정렬) */
 .feature-split {
-  max-width: var(--width); margin: 0 auto;   /* 아래 칼럼과 같은 본문 칸 안에 */
+  max-width: var(--width-wide); margin: 0 auto;   /* 넓은 칸 (아래 칼럼과 같은 폭) */
   padding: 64px 5vw 96px;   /* 아래 여백을 넉넉히 → 공간감 */
   display: grid;
   /* 사진 칸: 화면 폭의 30% (최소 300px, 최대 400px) → 1280px 화면에서 약 384×512 (3:4) */
@@ -248,7 +249,7 @@ main { flex: 1; }
 .feature-text { display: grid; justify-items: start; gap: 16px; padding-top: 48px; }   /* 모두 왼쪽 정렬 */
 .feature-text h2 {
   font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
-  font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.25;
+  font-size: clamp(2rem, 2.9vw, 3.2rem); line-height: 1.25;   /* 화면 폭에 맞춰 크기 조절 → 웬만한 제목은 한 줄 */
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
   transition: color 0.2s var(--ease);
 }
@@ -317,7 +318,7 @@ main { flex: 1; }
 }
 
 /* 카테고리별 칼럼 — 신문처럼 칸 사이에 세로줄 */
-.columns-wrap { max-width: var(--width); margin: 0 auto; padding: 0 5vw 40px; }
+.columns-wrap { max-width: var(--width-wide); margin: 0 auto; padding: 0 5vw 40px; }
 /* [다듬기] 큰 "Sections" 제목 대신 대표 글과 칼럼 사이에 가는 선 하나 */
 .columns {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px;
