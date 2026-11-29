@@ -429,3 +429,12 @@ UI/UX 진단 도구로 살펴보니 갈색이 문제가 아니라 **채도가 �
   - 한 글자만 다른지는 **편집 거리**(글자 몇 개를 바꾸면 같아지는지)로 계산해요.
 - **다른 사이트에서 막 넣지 못하게:** Worker는 yongbi.cloud와 localhost:3000에서 온 요청만 받아요. 엉뚱한 단어가 쌓여도 해시태그와 안 맞으면 화면에 안 나와요.
 - **Cloudflare에 올리기:** `node admin/deploy-worker.js`. 토큰에 Workers 권한이 있어야 해요.
+
+## 복사 막기 (오른쪽 클릭·사진 저장·글 복사)
+- **JavaScript (`app.js`):** `contextmenu`(오른쪽 클릭), `copy`·`cut`(복사·잘라내기), `dragstart`(사진 끌어 가기), `selectstart`(글자 드래그 선택)가 일어나면 `e.preventDefault()`로 "원래 하던 일"을 취소해요.
+- **CSS (`styles.css`):**
+  - `user-select: none`: 글자가 선택되지 않아요.
+  - `-webkit-user-drag: none`: 사진을 끌어 갈 수 없어요.
+  - `-webkit-touch-callout: none`: 아이폰에서 사진을 꾹 눌러 저장하는 메뉴가 안 떠요.
+- **검색창은 예외:** 입력칸(`input`, `textarea`)에서는 평소처럼 선택·복사·붙여넣기가 돼요.
+- **한계:** 화면 캡처, 개발자 도구, 브라우저 설정으로 JavaScript 끄기까지 막을 수는 없어요. "쉽게 가져가지 못하게" 하는 장치예요.

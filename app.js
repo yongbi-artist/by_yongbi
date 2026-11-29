@@ -448,4 +448,12 @@ if (["localhost", "127.0.0.1"].includes(location.hostname)) {
     </a>`);
 }
 
+// ⑩ [복사 막기] 오른쪽 클릭(사진 저장), 글 복사·잘라내기, 사진 끌어다 놓기, 글자 드래그 선택을 막아요
+//    검색창(입력칸)에서는 평소처럼 쓸 수 있어요
+//    ※ 화면 캡처나 개발자 도구까지 막을 수는 없어요. "쉽게 가져가지 못하게" 하는 정도예요
+const isField = (el) => el instanceof Element && el.closest("input, textarea");
+for (const type of ["contextmenu", "copy", "cut", "dragstart", "selectstart"]) {
+  document.addEventListener(type, (e) => { if (!isField(e.target)) e.preventDefault(); });
+}
+
 route();  // 처음 페이지가 열릴 때 한 번 실행
