@@ -792,6 +792,11 @@ async function pageProfile() {
   const profile = await call("/api/profile");
   let interests = [...(profile.interests || [])];
   let links = (profile.links || []).map((l) => ({ ...l }));
+  // [약력 카드] yongbi 페이지의 토성 고리 카드들 (직장인 · DJ · 퍼커셔니스트 …) — 최대 6장, 순서 = 카드 번호(I, II, III…)
+  const copyPersonas = (list) => (list || []).map((r) => ({ label: "", photo: "", headline: "", bio: "", ...r, history: (r.history || []).map((h) => ({ ...h })) }));
+  let personas = copyPersonas(profile.personas);
+  let cur = 0;   // 지금 고친 카드 번호
+  const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
   page.innerHTML = `
     <form id="profile-form" class="edit" novalidate>
@@ -808,8 +813,14 @@ async function pageProfile() {
 
       <div class="profile-grid">
         <div class="profile-fields">
+          <section class="panel persona-panel">
+            <h2>약력 카드 <span class="hint">yongbi 페이지의 토성 고리를 도는 카드예요 (최대 6장 · 순서대로 I, II, III…)</span></h2>
+            <div class="persona-tabs" id="persona-tabs" role="tablist" aria-label="약력 카드"></div>
+            <div id="persona-edit"></div>
+          </section>
+
           <section class="panel">
-            <h2>프로필 사진</h2>
+            <h2>프로필 사진 <span class="hint">약력 카드가 하나도 없을 때만 yongbi 페이지에 나와요</span></h2>
             <div class="avatar-row">
               <button type="button" class="avatar-pick" id="avatar-button" aria-label="프로필 사진 고르기"></button>
               <div class="row-buttons">
@@ -821,7 +832,7 @@ async function pageProfile() {
           </section>
 
           <section class="panel">
-            <h2>소개</h2>
+            <h2>소개 <span class="hint">인사말·소개글은 약력 카드가 없을 때만 나와요</span></h2>
             <div class="row-2">
               <label class="field">작은 제목 <span class="hint">예) ABOUT YONGBI</span>
                 <input name="eyebrow" maxlength="40">
@@ -864,6 +875,23 @@ async function pageProfile() {
   // --- 미리보기 (블로그 yongbi 페이지 모양 흉내) ---
   const drawPreview = () => {
     const v = (k) => form[k].value;
+    const r = personas[cur];
+    if (r) {
+      $("#preview").innerHTML = `
+        <div class="pv-tarot">
+          <span class="pv-num">${ROMAN[cur]}</span>
+          <span class="pv-window">${r.photo ? `<img src="../${esc(r.photo)}" alt="">` : ""}</span>
+          <span class="pv-name">${esc(r.label) || "이름"}</span>
+        </div>
+        <h3 class="pv-role">${esc(r.label) || '<span class="muted">카드 이름</span>'}</h3>
+        ${r.headline ? `<p class="pv-role-head">${esc(r.headline)}</p>` : ""}
+        ${r.bio ? `<div class="md pv-bio">${MD.render(r.bio, { base: "../" })}</div>` : ""}
+        ${r.history.some((h) => h.when || h.what) ? `<ol class="pv-history">${r.history.filter((h) => h.when || h.what)
+          .map((h) => `<li><span>${esc(h.when)}</span><span>${esc(h.what)}</span></li>`).join("")}</ol>` : ""}
+        <div class="pv-chips">${interests.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+        <div class="pv-links">${links.filter((l) => l.label).map((l) => `<span>${esc(l.label)} ↗</span>`).join("")}</div>`;
+      return;
+    }
     $("#preview").innerHTML = `
       ${v("avatar") ? `<img class="pv-avatar" src="../${esc(v("avatar"))}" alt="">` : '<div class="pv-avatar empty"></div>'}
       <p class="pv-eyebrow">${esc(v("eyebrow"))}</p>
@@ -943,6 +971,128 @@ async function pageProfile() {
   $("#pick-avatar").addEventListener("click", pickAvatar);
   $("#clear-avatar").addEventListener("click", () => { form.avatar.value = ""; dirty = true; drawAvatar(); drawPreview(); });
 
+  // --- 약력 카드 ---
+  //   위: 카드 탭(누르면 그 카드 고치기) + "카드 추가" / 아래: 고르는 카드의 사진·이름·한 줄 소개·설명·약력 줄
+  const drawPersonas = () => {
+    $("#persona-tabs").innerHTML = personas.map((r, i) => `
+      <button type="button" class="persona-tab${i === cur ? " on" : ""}" role="tab" aria-selected="${i === cur}" data-tab="${i}">
+        <span class="pt-num">${ROMAN[i]}</span>${esc(r.label) || '<span class="muted">이름 없음</span>'}
+      </button>`).join("") +
+      (personas.length < 6 ? `<button type="button" class="persona-tab add" data-add>＋ 카드 추가</button>` : "");
+    const r = personas[cur];
+    if (!r) {
+      $("#persona-edit").innerHTML = '<p class="muted small persona-empty">아직 카드가 없어요. "카드 추가"를 눌러 첫 카드를 만들어 보세요. (카드가 없으면 yongbi 페이지는 아래의 프로필 사진·소개글로 보여요)</p>';
+      drawPreview();
+      return;
+    }
+    $("#persona-edit").innerHTML = `
+      <div class="persona-body" role="tabpanel">
+        <div class="persona-photo">
+          <button type="button" class="avatar-pick" data-photo aria-label="카드 사진 고르기">${r.photo ? `<img src="../${esc(r.photo)}" alt="">` : "<span>＋<br>사진</span>"}</button>
+          <div class="row-buttons">
+            <button type="button" class="btn small" data-photo>사진 고르기</button>
+            ${r.photo ? `<button type="button" class="btn small ghost" data-photo-clear>빼기</button>` : ""}
+          </div>
+          <p class="hint">세 장 모두 비슷한 분위기(배경·밝기)면 더 고급스러워 보여요</p>
+        </div>
+        <div class="persona-fields">
+          <div class="row-2">
+            <label class="field">카드 이름
+              <input data-k="label" maxlength="20" required placeholder="예) DJ, 직장인">
+            </label>
+            <label class="field">한 줄 소개
+              <input data-k="headline" maxlength="80" placeholder="예) 밤에는 음악을 트는 사람">
+            </label>
+          </div>
+          <label class="field">설명 <span class="hint">**굵게**, [링크](주소) 를 쓸 수 있어요</span>
+            <textarea data-k="bio" rows="4" maxlength="3000"></textarea>
+          </label>
+          <div class="field">약력 <span class="hint">왼쪽 칸 = 언제 (예: 2026, 현재), 오른쪽 칸 = 한 일</span></div>
+          <div class="history-edit" id="history-edit"></div>
+          <div class="row-buttons persona-foot">
+            <button type="button" class="btn small" data-hadd ${r.history.length >= 30 ? "disabled" : ""}>＋ 약력 줄 추가</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn small ghost" data-move="-1" ${cur === 0 ? "disabled" : ""} aria-label="카드를 앞으로">← 앞으로</button>
+            <button type="button" class="btn small ghost" data-move="1" ${cur === personas.length - 1 ? "disabled" : ""} aria-label="카드를 뒤로">뒤로 →</button>
+            <button type="button" class="btn small danger" data-pdel>이 카드 삭제</button>
+          </div>
+        </div>
+      </div>`;
+    for (const k of ["label", "headline", "bio"]) $(`#persona-edit [data-k=${k}]`).value = r[k] || "";
+    drawHistory();
+    drawPreview();
+  };
+  const drawHistory = () => {
+    const r = personas[cur];
+    $("#history-edit").innerHTML = r.history.map((h, i) => `
+      <div class="history-row" data-h="${i}">
+        <input data-hk="when" maxlength="20" placeholder="언제" aria-label="${i + 1}번째 약력 — 언제">
+        <input data-hk="what" maxlength="160" placeholder="한 일" aria-label="${i + 1}번째 약력 — 한 일">
+        <button type="button" class="btn small ghost" data-hmove="-1" ${i === 0 ? "disabled" : ""} aria-label="위로">↑</button>
+        <button type="button" class="btn small ghost" data-hmove="1" ${i === r.history.length - 1 ? "disabled" : ""} aria-label="아래로">↓</button>
+        <button type="button" class="btn small danger" data-hdel aria-label="이 줄 삭제">✕</button>
+      </div>`).join("") || '<p class="muted small">약력 줄이 없어요</p>';
+    $("#history-edit").querySelectorAll(".history-row").forEach((row) => {
+      const h = r.history[row.dataset.h];
+      row.querySelector("[data-hk=when]").value = h.when || "";
+      row.querySelector("[data-hk=what]").value = h.what || "";
+    });
+  };
+  // 글자 입력: 화면을 다시 그리지 않고 값만 바꿔요 (커서가 튀지 않게)
+  $("#persona-edit").addEventListener("input", (e) => {
+    const r = personas[cur];
+    if (!r) return;
+    if (e.target.dataset.k) {
+      r[e.target.dataset.k] = e.target.value;
+      if (e.target.dataset.k === "label") $(`#persona-tabs [data-tab="${cur}"]`).innerHTML = `<span class="pt-num">${ROMAN[cur]}</span>${esc(e.target.value) || '<span class="muted">이름 없음</span>'}`;
+    }
+    const row = e.target.closest(".history-row");
+    if (row && e.target.dataset.hk) r.history[row.dataset.h][e.target.dataset.hk] = e.target.value;
+  });
+  const pickPhoto = async () => {
+    const m = await openPicker("image");
+    if (m) { personas[cur].photo = m.path; dirty = true; drawPersonas(); }
+  };
+  $("#persona-edit").addEventListener("click", (e) => {
+    const r = personas[cur];
+    const b = e.target.closest("button");
+    if (!r || !b) return;
+    if (b.hasAttribute("data-photo")) return pickPhoto();
+    if (b.hasAttribute("data-photo-clear")) { r.photo = ""; dirty = true; return drawPersonas(); }
+    if (b.hasAttribute("data-hadd")) {
+      r.history.push({ when: "", what: "" }); dirty = true; drawHistory(); drawPreview();
+      return $("#history-edit .history-row:last-child input").focus();
+    }
+    const row = b.closest(".history-row");
+    if (row && b.hasAttribute("data-hdel")) { r.history.splice(Number(row.dataset.h), 1); dirty = true; drawHistory(); return drawPreview(); }
+    if (row && b.dataset.hmove) {
+      const i = Number(row.dataset.h), j = i + Number(b.dataset.hmove);
+      [r.history[i], r.history[j]] = [r.history[j], r.history[i]];
+      dirty = true; drawHistory(); drawPreview();
+      return $(`#history-edit [data-h="${j}"] [data-hmove="${b.dataset.hmove}"]`)?.focus();
+    }
+    if (b.dataset.move) {
+      const j = cur + Number(b.dataset.move);
+      [personas[cur], personas[j]] = [personas[j], personas[cur]];
+      cur = j; dirty = true; return drawPersonas();
+    }
+    if (b.hasAttribute("data-pdel")) {
+      if (!confirm(`"${r.label || ROMAN[cur] + "번"}" 카드를 지울까요?\n저장하기를 눌러야 실제로 지워져요. (저장 전이면 새로고침으로 되돌릴 수 있어요)`)) return;
+      personas.splice(cur, 1);
+      cur = Math.max(0, cur - 1); dirty = true; drawPersonas();
+    }
+  });
+  $("#persona-tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-add")) {
+      personas.push({ label: "", photo: "", headline: "", bio: "", history: [{ when: "", what: "" }] });
+      cur = personas.length - 1; dirty = true; drawPersonas();
+      return $("#persona-edit [data-k=label]").focus();
+    }
+    cur = Number(b.dataset.tab); drawPersonas();
+  });
+
   form.addEventListener("input", (e) => {
     if (e.target.id === "chip-input") return;
     dirty = true;
@@ -955,12 +1105,22 @@ async function pageProfile() {
       eyebrow: form.eyebrow.value, name: form.name.value, headline: form.headline.value,
       avatar: form.avatar.value, bio: form.bio.value,
       interests, links: links.filter((l) => l.label.trim() || l.url.trim().replace(/^https:\/\/$/, "")),
+      personas: personas.map((r) => ({ ...r, history: r.history.filter((h) => h.when.trim() || h.what.trim()) })),
     };
+    // 이름 없는 카드는 서버가 버리니까, 저장 전에 알려 줘요
+    const noName = personas.findIndex((r) => !r.label.trim());
+    if (noName >= 0) {
+      cur = noName; drawPersonas();
+      $("#persona-edit [data-k=label]").focus();
+      return toast(`${ROMAN[noName]}번 카드의 이름을 입력해 주세요`, "error");
+    }
     try {
       const saved = await call("/api/profile", { method: "PUT", body: JSON.stringify(data) });
       links = saved.links.map((l) => ({ ...l }));
+      personas = copyPersonas(saved.personas);
+      cur = Math.min(cur, Math.max(0, personas.length - 1));
       dirty = false;
-      drawLinks(); drawPreview();
+      drawLinks(); drawPersonas();
       toastDeploy("프로필을 저장했어요! 인터넷(yongbi.cloud)에도 올리려면 배포하기를 눌러 주세요");
     } catch (err) { toast(err.message, "error"); }
   };
@@ -969,7 +1129,7 @@ async function pageProfile() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
   });
 
-  drawAvatar(); drawChips(); drawLinks(); drawPreview();
+  drawAvatar(); drawChips(); drawLinks(); drawPersonas();
 }
 
 // ---------------------------------------------------------
