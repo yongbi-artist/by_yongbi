@@ -1,7 +1,7 @@
 /* Hallmark · checked: 2026-11-29 · genre: editorial (inferred: a personal journal of posts, photographs and a profile)
  * floor: fixed 7a, 10a, 26a, 27, 34, 40, 48, 50, 54, 63, 67, 76 · finish-review: subagent · 4 findings · 4 resolved · reflex: fixed 11, 26b, 29, 38ii · structural: 4 printed (24b, 44c, 77, 78)
  * built: the project · redesign: polish · palette 2026-11-29: near-black and warm off-white with one muted gold accent (was dark chocolate and caramel) · Playfair italic wordmark kept · v2.0.0 */
-/* Hallmark · polish 2026-11-29: magazine home (ticker strip, feature, four section columns) · the feature is left out of the strip and columns so no picture repeats */
+/* Hallmark · polish 2026-11-29: magazine home (ticker strip, feature, category rows of three box cards) · the feature is left out of the strip and columns so no picture repeats */
 /* Hallmark · answered F15 · the profile page's photo and text split is its own composition, set apart from the post grids on purpose */
 
 /* =========================================================
@@ -326,49 +326,88 @@ main { flex: 1; }
   .js .tick:hover .tick-title, .js .tick:focus-visible .tick-title { opacity: 1; transform: none; }
 }
 
-/* 카테고리별 칼럼 — 신문처럼 칸 사이에 세로줄 */
-.columns-wrap { max-width: var(--width-wide); margin: 0 auto; padding: 0 5vw 40px; }
-/* [다듬기] 큰 "Sections" 제목 대신 대표 글과 칼럼 사이에 가는 선 하나 */
-.columns {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px;
-  padding-top: 48px; border-top: 1px solid var(--line);   /* 대표 글과 칼럼 사이 가는 선 */
-}   /* 칸 너비는 모두 똑같이 */
-.column { position: relative; display: flex; flex-direction: column; }
-/* 칸 사이 세로줄: 간격(48px)의 한가운데에 그려요 */
-.column + .column::before {
-  content: ""; position: absolute; top: 0; bottom: 0; left: -24px;
-  border-left: 1px solid var(--line);
+/* 카테고리별 새 글 — 카테고리를 위에서 아래로 쌓고, 줄마다 새 글 3개를 상자로
+   (chilloen.com/blog 카드 참고: 둥근 바탕 상자 · 위 글씨 · 아래 사진이 바닥까지 · 사진 위 작은 알약 태그) */
+.cat-rows {
+  max-width: var(--width); margin: 0 auto; padding: 0 5vw 40px;
 }
-.column-head {
-  font-family: var(--head); font-weight: 600; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em;
-  padding-bottom: 12px; margin-bottom: 20px;
-  border-bottom: 1px solid var(--text);   /* [다듬기] 주황 두꺼운 줄 4개 → 크림색 가는 줄: 주황은 마우스 반응에만 */
+.cat-rows::before {   /* 대표 글과 카테고리 사이 가는 선 */
+  content: ""; display: block; border-top: 1px solid var(--line); margin-bottom: 48px;
 }
-.column-head a:hover { color: var(--accent); }
-.column-lead { display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-.column-lead img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; margin-bottom: 8px; }
-.column-lead strong {
-  font-family: var(--head); font-weight: 600; font-size: 1.1rem; line-height: 1.45;
-  text-wrap: balance; transition: color 0.2s var(--ease);
+.cat-row + .cat-row { margin-top: clamp(56px, 7vw, 88px); }
+.cat-row-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  padding-bottom: 12px; margin-bottom: 24px;
+  border-bottom: 1px solid var(--text);
 }
-.column-lead:hover strong { color: var(--accent); }
-.column time { font-size: 0.8rem; color: var(--text-dim); }
-.column-list { list-style: none; }
-.column-list li { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.column-list a { font-family: var(--head); font-size: 0.98rem; line-height: 1.5; transition: color 0.2s var(--ease); }
-.column-list a:hover { color: var(--accent); }
-.column-more { margin-top: auto; padding-top: 16px; font-size: 0.85rem; color: var(--accent); }   /* [다듬기] 칸마다 글 수가 달라도 "전체 보기"는 같은 높이(맨 아래)에 */
-.column-more:hover { text-decoration: underline; }
-.column-empty { color: var(--text-dim); font-size: 0.9rem; }
+/* 카테고리 이름: 로고(by_yongbi)와 같은 이탤릭 Playfair */
+.cat-row-head h3 { font-family: var(--logo); font-style: italic; font-weight: 500; font-size: 2rem; line-height: 1.1; letter-spacing: 0.01em; }
+.cat-row-head h3 a:hover { color: var(--accent); }
+.cat-row-more { font-size: 0.85rem; color: var(--accent); }
+.cat-row-more:hover { text-decoration: underline; }
+.cat-empty { color: var(--text-dim); font-size: 0.9rem; }
 
-/* 화면이 좁으면 4칸 → 2칸 → 1칸 */
+.cat-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+
+/* 글 상자 (매거진 방식): 3:4 사진 + 아래 제목·태그·날짜
+   - 모서리는 사이트 전체와 같은 2px (흐르는 띠·대표 글 사진과 같은 각진 느낌)
+   - 마우스를 올리면 사진이 어두워지고, 위에서 그라데이션과 함께 설명 글이 내려와요 */
+.box-card { display: block; min-width: 0; }
+.box-img {
+  position: relative; display: block;
+  aspect-ratio: 3 / 4; overflow: hidden;
+  border-radius: 2px; background: var(--bg-soft);
+}
+.box-img img { width: 100%; height: 100%; object-fit: cover; }   /* 사진은 가만히 (움직임은 막과 설명이 맡아요) */
+/* 사진을 어둡게 하는 막 (평소엔 투명) */
+.box-img::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--scrim); opacity: 0;
+  transition: opacity 0.35s var(--ease);
+}
+/* 내려오는 설명: 위쪽이 진하고 아래로 갈수록 투명한 그라데이션 위에 글씨 (판·테두리 없이) */
+.box-reveal {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 1;
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 24px 24px 56px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--scrim) 88%, transparent) 0%, color-mix(in srgb, var(--scrim) 60%, transparent) 60%, transparent 100%);
+  transform: translateY(-100%);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);   /* 처음엔 빠르게, 끝에선 부드럽게 멈추기 */
+}
+.box-excerpt {
+  font-size: 0.95rem; line-height: 1.7; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.box-read { align-self: flex-start; font-size: 0.85rem; color: var(--accent); border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+
+/* 사진 아래: 제목(굵게) → 태그(골드) · 날짜(옅게) */
+.box-meta { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; min-width: 0; }
+.box-meta strong {
+  font-family: var(--head); font-weight: 600; font-size: 1.1rem; line-height: 1.45; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: break-word; text-wrap: pretty;
+  transition: color 0.2s var(--ease);
+}
+.box-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; }
+.box-tag { color: var(--accent); }
+.box-sub time { color: var(--text-dim); }
+
+.box-card:hover .box-meta strong, .box-card:focus-visible .box-meta strong { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .box-card:hover .box-img::after, .box-card:focus-visible .box-img::after { opacity: 0.35; }
+  .box-card:hover .box-reveal, .box-card:focus-visible .box-reveal { transform: none; }
+}
+/* 마우스가 없는 휴대폰: 설명은 숨겨 둬요 (제목·날짜는 사진 아래에 늘 보여요) */
+@media not ((hover: hover) and (pointer: fine)) {
+  .box-reveal { display: none; }
+}
+
+/* 화면이 좁으면 3개 → 2개 → 1개 */
 @media (max-width: 1000px) {
-  .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 48px; }
-  .column:nth-child(odd)::before { display: none; }   /* 줄 맨 앞 칸에는 세로줄 없음 */
+  .cat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  .columns { grid-template-columns: minmax(0, 1fr); }
-  .column::before { display: none; }
+  .cat-cards { grid-template-columns: minmax(0, 1fr); }
   .tick { width: 140px; }
 }
 
@@ -759,6 +798,7 @@ iframe.yt-live { transform: scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) {
   .film span { animation: none; }
+  .box-reveal, .box-img::after { transition: none; }
   .yt-live { transition: none; }
 }
 

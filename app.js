@@ -103,8 +103,8 @@ function renderHome() {
   view.innerHTML = `
     ${ticker(others.slice(0, 10))}
     ${featureSplit(first)}
-    <section class="columns-wrap" aria-label="카테고리별 최신 글">
-      <div class="columns">${HOME_COLUMNS.map((cat) => column(cat, pinFirst(others))).join("")}</div>
+    <section class="cat-rows" aria-label="카테고리별 새 글">
+      ${HOME_COLUMNS.map((cat) => catRow(cat, pinFirst(others))).join("")}
     </section>`;
 }
 
@@ -150,26 +150,36 @@ function ticker(list) {
     </section>`;
 }
 
-// ③-2 카테고리 칼럼 하나: 칼럼 이름 → 맨 위 글(사진 + 제목) → 그다음 글 제목 목록
-function column(cat, pool) {
-  const list = pool.filter((p) => p.category === cat);
-  const [lead, ...rest] = list;
+// ③-2 카테고리 한 줄: 카테고리 이름 → 새 글 3개를 상자(카드)로 (chilloen.com/blog 의 카드 모양 참고)
+//   카테고리는 위에서 아래로 쌓여요. 고정한 글이 있으면 그 글이 먼저 와요
+function catRow(cat, pool) {
+  const list = pool.filter((p) => p.category === cat).slice(0, 3);
   return `
-    <section class="column">
-      <h3 class="column-head"><a href="main/${cat}">${LABELS[cat]}</a></h3>
-      ${lead ? `
-      <a class="column-lead" href="${postHref(lead)}">
-        <img src="${esc(thumbOf(lead))}" alt="" loading="lazy">
-        <strong>${esc(lead.title)}</strong>
-        <time datetime="${lead.date}">${fmt(lead.date)}</time>
-      </a>
-      <ul class="column-list">
-        ${rest.slice(0, 3).map((p) => `
-        <li><a href="${postHref(p)}">${esc(p.title)}</a>
-            <time datetime="${p.date}">${fmt(p.date)}</time></li>`).join("")}
-      </ul>
-      <a class="column-more" href="main/${cat}">${LABELS[cat]} 전체 보기</a>` : `<p class="column-empty">아직 글이 없어요.</p>`}
+    <section class="cat-row">
+      <div class="cat-row-head">
+        <h3><a href="main/${cat}">${LABELS[cat]}</a></h3>
+        <a class="cat-row-more" href="main/${cat}">${LABELS[cat]} 전체 보기</a>
+      </div>
+      ${list.length ? `<div class="cat-cards">${list.map(boxCard).join("")}</div>` : `<p class="cat-empty">아직 글이 없어요.</p>`}
     </section>`;
+}
+
+// 글 상자 하나 (매거진 방식): 3:4 사진 → 아래에 제목 · 태그 · 날짜
+//   마우스를 올리면 사진이 어두워지고, 위에서 그라데이션과 함께 설명 글이 내려와요
+//   (설명은 덤이에요 — 제목은 늘 보이니 마우스가 없는 휴대폰에서도 어떤 글인지 알 수 있어요)
+function boxCard(p) {
+  const tag = (p.tags || [])[0];
+  return `
+    <a class="box-card" href="${postHref(p)}">
+      <span class="box-img">
+        <img src="${esc(thumbOf(p))}" alt="" loading="lazy">
+        ${p.excerpt ? `<span class="box-reveal"><span class="box-excerpt">${esc(p.excerpt)}</span><span class="box-read">글 읽기</span></span>` : ""}
+      </span>
+      <span class="box-meta">
+        <strong>${esc(p.title)}</strong>
+        <span class="box-sub">${tag ? `<span class="box-tag">#${esc(tag)}</span>` : ""}<time datetime="${p.date}">${fmt(p.date)}</time></span>
+      </span>
+    </a>`;
 }
 
 // [사이드바] 왼쪽 빈 곳의 카테고리 메뉴 (상단 메뉴에서 yongbi 만 빼고). 지금 카테고리는 골드로
