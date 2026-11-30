@@ -680,12 +680,19 @@ main { flex: 1; }
 }
 .card h3 a { color: inherit; }
 
-/* 상세 페이지: 글은 읽기 편한 좁은 폭(720px), 맨 위 미디어는 넓게(960px) */
-.post { max-width: 960px; margin: 0 auto; padding: 72px 5vw 40px; }
+/* 상세 페이지: 글은 읽기 편한 폭(760px · 한 줄 한글 약 48자), 영상·큰 사진은 넓게(1024px)
+   비율: 글 760 / 미디어 1024 ≈ 0.74 (예전 720/960 = 0.75 와 같은 느낌)
+   양옆 여백은 최대 48px — 예전 5vw 는 큰 화면에서 150px 넘게 커져서 본문이 오히려 좁아졌어요 */
+.post {
+  --post-text: 760px;
+  --post-pad: clamp(20px, 5vw, 48px);
+  max-width: 1120px; margin: 0 auto; padding: 72px var(--post-pad) 40px;
+  container-type: inline-size;   /* 본문 속 영상이 "글 칸 전체 폭(100cqi)"을 알 수 있게 */
+}
 
-/* [사이드바] 글 상세: 가운데 글(960px) + 왼쪽 빈 곳에 카테고리 메뉴
+/* [사이드바] 글 상세: 가운데 글(1120px) + 왼쪽 빈 곳에 카테고리 메뉴
    칸 3개 = 왼쪽 여백 | 글 | 오른쪽 여백 → 글은 지금처럼 화면 가운데, 메뉴는 왼쪽 여백 칸의 오른쪽 끝에 */
-.post-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 960px) minmax(0, 1fr); }
+.post-layout { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1120px) minmax(220px, 1fr); }   /* 양옆 최소 220px = 사이드바(140) + 화면 끝·본문과의 여백 */
 .post-layout > .post { grid-column: 2; margin: 0; max-width: none; min-width: 0; }
 /* [카테고리 사이드바] 카테고리 페이지는 가운데 칸이 더 넓어요(1180px).
    양옆 칸을 최소 170px(사이드바 140px + 여백)로 잡아서, 화면이 좁으면 가운데 칸이 그만큼 줄어들어요 */
@@ -726,14 +733,15 @@ main { flex: 1; }
 .side-empty { font-size: 0.8rem; color: var(--text-dim); line-height: 1.5; }
 @media (max-width: 1240px) {
   .post-side { display: none; }   /* 화면이 좁으면 왼쪽 빈 곳이 없어서 숨겨요 (상단 메뉴는 그대로) */
-  .post-layout.wide { display: block; }                       /* 사이드바가 숨으면 예전처럼 한 칸으로 */
+  .post-layout, .post-layout.wide { display: block; }          /* 사이드바가 숨으면 예전처럼 한 칸으로 */
+  .post-layout > .post { margin: 0 auto; max-width: 1120px; }
   .post-layout.wide > .page { padding: 64px 5vw 40px; }
 }
-.post-head { max-width: 720px; margin: 0 auto 44px; text-align: center; }
+.post-head { max-width: var(--post-text); margin: 0 auto 44px; text-align: center; }
 .post-head .meta { justify-content: center; }
 .post-head h1 {
   font-family: var(--head); font-weight: 600; letter-spacing: -0.02em;
-  font-size: clamp(1.5rem, 2.4vw, 2.3rem);   /* [본문 제목] 긴 제목도 본문 폭(720px) 안에 한 줄로 */
+  font-size: clamp(1.5rem, 2.4vw, 2.3rem);   /* [본문 제목] 긴 제목도 본문 폭(760px) 안에 한 줄로 */
   line-height: 1.3;
   margin: 14px 0 18px;
   text-wrap: balance; overflow-wrap: break-word; min-width: 0;
@@ -765,7 +773,13 @@ main { flex: 1; }
 .audio-hero audio { width: 100%; margin-top: 6px; }
 
 /* 본문 */
-.post-content { max-width: 720px; margin: 0 auto; font-size: 1.05rem; line-height: 1.95; color: var(--text-body); }
+.post-content { max-width: var(--post-text); margin: 0 auto; font-size: 1.15rem; line-height: 1.9; color: var(--text-body); }
+/* 본문 속 영상(유튜브·비메오·내 영상)·갤러리·"전체" 크기 사진은 글 폭을 넘어 맨 위 영상과 같은 폭으로 */
+.post-content > figure:is(.youtube, .vimeo, .video, .gallery, .size-full) {
+  --wide: min(1024px, 100cqi);
+  width: var(--wide); max-width: none;
+  margin-left: calc((100% - var(--wide)) / 2); margin-right: calc((100% - var(--wide)) / 2);
+}
 .post-content h1, .post-content h2, .post-content h3 {
   font-family: var(--head); font-weight: 600; line-height: 1.4; color: var(--text);
   margin-top: 2em;
@@ -795,7 +809,7 @@ main { flex: 1; }
 
 /* 이전 글 / 다음 글 */
 .post-nav {
-  max-width: 720px; margin: 80px auto 0; padding-top: 32px;
+  max-width: var(--post-text); margin: 80px auto 0; padding-top: 32px;
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
   border-top: 1px solid var(--line);
 }
@@ -814,7 +828,7 @@ main { flex: 1; }
 .nav-card small { display: block; font-family: var(--sans); font-size: 0.8rem; color: var(--accent); margin-bottom: 2px; }
 
 /* [더 읽을거리] 이전/다음 글 아래: 같은 모양의 박스가 한 줄에 하나씩 (폭 = 이전 글 + 다음 글 두 칸을 합친 만큼) */
-.post-more { max-width: 720px; margin: 16px auto 0; display: grid; gap: 16px; }
+.post-more { max-width: var(--post-text); margin: 16px auto 0; display: grid; gap: 16px; }
 
 /* 사진 크게 보기 (라이트박스) */
 .lightbox {
@@ -851,7 +865,7 @@ main { flex: 1; }
 }
 
 /* [편집기 업그레이드] 글 아래 태그 */
-.post-tags { max-width: 720px; margin: 40px auto 0; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+.post-tags { max-width: var(--post-text); margin: 40px auto 0; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
 .post-tags a {
   display: inline-block; padding: 4px 14px;
   border: 1px solid var(--line); border-radius: 999px;
