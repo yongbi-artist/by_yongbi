@@ -35,7 +35,7 @@
   - `stop-admin.cmd`: 보이지 않게 켜진 서버와 터널까지 꺼요. `start-admin.cmd`는 창이 보이게 켜는 예전 방법이에요.
   - 자동 실행을 그만두려면 시작프로그램 폴더의 그 바로가기를 지우면 돼요(지우기 전에 사용자 승인).
   - 컴퓨터 안에서는 http://localhost:3000/admin/ 으로 열 수 있어요.
-- 디자인은 **골드 + 블랙**이에요(2026-11-29에 다크 초콜릿에서 바꿈). 글꼴은 한글 Pretendard, 영어 제목 Space Grotesk, 로고만 이탤릭 Playfair예요. **로고 글자는 "yongbi.cloud"** (2026-11-30에 "by_yongbi"에서 바꿈: 머리말·꼬리말 로고, © 줄, 브라우저 탭 제목, `deploy.js`가 만드는 페이지 제목. 글꼴·크기는 그대로). 관리자 페이지 로고와 GitHub 저장소 이름 `by_yongbi`는 그대로예요.
+- 디자인은 **골드 + 블랙**이에요(2026-11-29에 다크 초콜릿에서 바꿈). 글꼴은 한글 Pretendard, 영어 제목 Space Grotesk, 로고만 이탤릭 Playfair예요. **로고 글자는 "yongbi.cloud"** (2026-11-30에 "by_yongbi"에서 바꿈: 머리말·꼬리말 로고, © 줄, 브라우저 탭 제목, `deploy.js`가 만드는 페이지 제목. 글꼴·크기는 그대로). 관리자 페이지 로고·탭 제목도 "yongbi.cloud"(`admin/index.html`). GitHub 저장소 이름 `by_yongbi`, 브라우저 저장 칸 이름(`by_yongbi:autosave…`, 블록 복사 칸)은 그대로 둬요(바꾸면 배포·임시 저장이 끊겨요).
   - 관리자 페이지(`admin/admin.css`)도 같은 골드 + 블랙이에요.
   - 메뉴는 yongbi / music / blog / review / video / youtube / 검색이에요.
   - **youtube** (2026-11-30): 영상 포트폴리오 목록 페이지(`main/youtube`, 10개씩 `main/youtube/2` …). 왼쪽 16:9 썸네일 + 오른쪽 제목·설명(글의 "요약"), 사이에 흘러가는 필름 구분선. 썸네일에 마우스를 올리면 소리 없이 자동 재생, 누르면 글 본문으로 가요.
