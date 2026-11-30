@@ -19,6 +19,19 @@ const POSTS = [
     "id": "mx37u9pydda910"
   },
   {
+    "title": "테스트2",
+    "category": "youtube",
+    "date": "2026-11-30",
+    "image": "",
+    "media": "https://youtu.be/tm6357hlyHg?si=cELw-y8V_wM-WgDg",
+    "excerpt": "테스트중입니다",
+    "content": "",
+    "html": "<p>올ㅋ&nbsp;</p><figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/tm6357hlyHg\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
+    "tags": [],
+    "pinned": 0,
+    "id": "mx3cfixo30355a"
+  },
+  {
     "title": "20261128 FC서울 VS 대전 하나 시티즌 손정범",
     "category": "blog",
     "date": "2026-11-29",
