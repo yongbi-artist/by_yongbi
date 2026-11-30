@@ -172,14 +172,36 @@ function column(cat, pool) {
     </section>`;
 }
 
+// [사이드바] 왼쪽 빈 곳의 카테고리 메뉴 (상단 메뉴에서 yongbi 만 빼고). 지금 카테고리는 골드로
+//   글 본문 페이지와 카테고리 페이지(music·blog·review·video·youtube)가 같이 써요
+function sideBar(active) {
+  const links = Object.keys(LABELS).map((c) =>
+    `<a href="main/${c}"${c === active ? ' class="active" aria-current="true"' : ""}>${c}</a>`).join("");
+  return `
+    <aside class="post-side">
+      <nav aria-label="카테고리">${links}</nav>
+      ${SEARCH_TAGS_ON ? `<section class="side-box" aria-label="많이 검색된 태그">
+        <h2>많이 검색된 태그</h2>
+        <ul class="side-tags"><li class="side-empty">불러오는 중…</li></ul>
+      </section>` : ""}
+    </aside>`;
+}
+// 카테고리 페이지 = 사이드바 + 넓은 본문 칸(.page)
+function withSide(active, pageHTML) {
+  view.innerHTML = `<div class="post-layout wide">${sideBar(active)}${pageHTML}</div>`;
+  alignSide();
+  document.fonts.ready.then(alignSide);
+  if (SEARCH_TAGS_ON) fillSearchedTags();
+}
+
 // ④ 카테고리 페이지 (music / blog / review / video)
 function renderCategory(cat) {
   const list = pinFirst(sorted.filter((p) => p.category === cat));
-  view.innerHTML = `
+  withSide(cat, `
     <section class="page">
       <div class="section-head"><h2>${LABELS[cat]}</h2><p>${list.length}개의 글</p></div>
       <div class="grid-3">${list.map((p) => card(p)).join("") || "<p>아직 글이 없어요.</p>"}</div>
-    </section>`;
+    </section>`);
 }
 
 // ④-2 youtube 페이지: 영상 포트폴리오 (목록형)
@@ -216,12 +238,12 @@ function renderYoutube(n) {
         ? `<span aria-current="page">${i}</span>` : `<a href="${pageHref(i)}">${i}</a>`).join("")}
       ${n < pages ? `<a href="${pageHref(n + 1)}">다음</a>` : ""}
     </nav>`;
-  view.innerHTML = `
+  withSide("youtube", `
     <section class="page yt-page">
       <div class="section-head"><h2>YouTube</h2><p>영상 ${list.length}편${pages > 1 ? ` · ${n} / ${pages} 페이지` : ""}</p></div>
       ${items.length ? `<div class="yt-list">${FILM}${items.map(ytItem).join(FILM)}${FILM}</div>` : "<p>아직 영상이 없어요.</p>"}
       ${pager}
-    </section>`;
+    </section>`);
 }
 
 // [youtube] 썸네일에 마우스를 올리면 그 자리에서 영상이 소리 없이 자동 재생돼요. 마우스를 떼면 멈추고 썸네일로 돌아가요
@@ -346,18 +368,9 @@ function renderPost(id) {
   const older = sorted[i + 1];   // 더 예전 글
   document.title = `${post.title} · by_yongbi`;
 
-  // [사이드바] 왼쪽 빈 곳에 카테고리 메뉴 (상단 메뉴에서 yongbi 만 빼고). 지금 글의 카테고리는 골드로
-  const side = Object.keys(LABELS).map((c) =>
-    `<a href="main/${c}"${c === post.category ? ' class="active" aria-current="true"' : ""}>${c}</a>`).join("");
   view.innerHTML = `
     <div class="post-layout">
-    <aside class="post-side">
-      <nav aria-label="카테고리">${side}</nav>
-      ${SEARCH_TAGS_ON ? `<section class="side-box" aria-label="많이 검색된 태그">
-        <h2>많이 검색된 태그</h2>
-        <ul class="side-tags"><li class="side-empty">불러오는 중…</li></ul>
-      </section>` : ""}
-    </aside>
+    ${sideBar(post.category)}
     <article class="post">
       <header class="post-head">
         <p class="meta"><a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
@@ -389,10 +402,11 @@ function renderPost(id) {
 
 // [사이드바] 시작 위치를 본문(첫 사진·플레이어 또는 첫 문단)의 맨 윗단에 맞추기
 //   제목·요약 길이에 따라 본문 시작 높이가 달라서, 그려진 뒤 실제 위치를 재서 맞춰요
+// 사이드바 첫 메뉴 윗선을 본문 첫 내용(글: 대표 사진·본문 / 카테고리: 첫 카드·첫 필름 줄) 윗선에 맞춰요
 function alignSide() {
   const side = view.querySelector(".post-side");
-  const post = view.querySelector(".post");
-  const body = view.querySelector(".post-hero, .post-content");   // 화면 순서상 먼저 나오는 것
+  const post = view.querySelector(".post, .page");
+  const body = view.querySelector(".post-hero, .post-content, .grid-3, .yt-list");   // 화면 순서상 먼저 나오는 것
   if (!side || !post || !body) return;
   side.style.marginTop = Math.round(body.getBoundingClientRect().top - post.getBoundingClientRect().top) + "px";
 }

@@ -497,3 +497,9 @@ UI/UX 진단 도구로 살펴보니 갈색이 문제가 아니라 **채도가 �
 - **색:** 글자색(흰색)을 `color-mix`로 16~50%만 섞어 옅게 → 토큰 `--film-line`, `--film-hole`, `--film-frame`.
 - **양 끝 사라지기:** `mask-image: linear-gradient(90deg, transparent, 검정 14%, 검정 86%, transparent)` — 가려 줄 모양에서 검정인 곳만 보여요.
 - **속도:** 9초에 72px. 구멍(18px)과 눈금(72px) 간격이 모두 72px로 나누어떨어져서 끊김 없이 돌아요.
+
+## 카테고리 페이지에도 사이드바
+- **함수로 묶기:** 글 본문에만 있던 사이드바 HTML을 `sideBar(active)` 함수로 빼서, 글 본문과 카테고리 페이지(music·blog·review·video·youtube)가 같이 써요. yongbi(소개)와 메인에는 없어요.
+- **넓은 칸:** 카테고리 페이지는 가운데가 1180px로 넓어요. `grid-template-columns: minmax(170px, 1fr) minmax(0, 1180px) minmax(170px, 1fr)` → 양옆 칸이 최소 170px(사이드바 자리)라서, 화면이 좁으면 가운데 칸이 줄어들어요.
+- **윗선 맞추기:** `alignSide()`가 사이드바 첫 메뉴의 윗선을 첫 카드(또는 첫 필름 줄) 윗선에 맞춰요.
+- **좁은 화면(1240px 이하):** 사이드바를 숨기고 예전처럼 한 칸으로 보여 줘요.
