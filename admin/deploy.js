@@ -92,7 +92,10 @@ function writeRoutes() {
   write("main/index.html", page());
   write("404.html", page());
   write("main/yongbi.html", page("yongbi"));
-  for (const c of ["music", "blog", "review", "video"]) write(`main/${c}.html`, page(c));
+  for (const c of ["music", "blog", "review", "video", "youtube"]) write(`main/${c}.html`, page(c));
+  // youtube 는 10개씩 페이지를 나눠요 → main/youtube/2.html, 3.html …
+  const ytPages = Math.ceil(POSTS.filter((p) => p.category === "youtube").length / 10);
+  for (let i = 2; i <= ytPages; i++) write(`main/youtube/${i}.html`, page(`youtube ${i}페이지`));
   const slugs = Slug.map(POSTS);
   for (const p of POSTS) write(`main/post/${slugs[p.id]}.html`, page(p.title, p.excerpt));
   const tags = new Set(POSTS.flatMap((p) => p.tags || []));

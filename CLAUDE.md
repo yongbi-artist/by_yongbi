@@ -28,7 +28,10 @@
   - 컴퓨터 안에서는 http://localhost:3000/admin/ 으로 열 수 있어요.
 - 디자인은 **골드 + 블랙**이에요(2026-11-29에 다크 초콜릿에서 바꿈). 글꼴은 한글 Pretendard, 영어 제목 Space Grotesk, 로고만 이탤릭 Playfair "by_yongbi"예요.
   - 관리자 페이지(`admin/admin.css`)도 같은 골드 + 블랙이에요.
-  - 메뉴는 yongbi / music / blog / review / video / 검색이에요.
+  - 메뉴는 yongbi / music / blog / review / video / youtube / 검색이에요.
+  - **youtube** (2026-11-30): 영상 포트폴리오 목록 페이지(`main/youtube`, 10개씩 `main/youtube/2` …). 왼쪽 16:9 썸네일 + 오른쪽 제목·설명(글의 "요약"), 사이에 흘러가는 필름 구분선. 썸네일에 마우스를 올리면 소리 없이 자동 재생, 누르면 글 본문으로 가요.
+    - 관리자 글쓰기에서 카테고리 youtube + 대표 영상에 유튜브 주소. 대표 이미지를 안 고르면 유튜브 썸네일을 자동으로 써요(`app.js`의 `thumbOf`).
+    - 메인 칼럼 4칸에는 youtube를 넣지 않아요(`HOME_COLUMNS`). 흐르는 띠·대표 글에는 나올 수 있어요.
   - 메인 화면에는 최신 글, 또는 고정한 글이 대표로 나와요.
 
 ## 주요 파일

@@ -9,7 +9,7 @@
 // ---------------------------------------------------------
 const $ = (sel, el = document) => el.querySelector(sel);
 const page = $("#page");
-const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video" };
+const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video", youtube: "YouTube" };
 
 // "블로그 보기" 링크가 갈 곳
 //   인터넷(admin.yongbi.cloud)에서 열었으면 → 인터넷 블로그 https://yongbi.cloud/ (배포된 내용)
@@ -414,7 +414,11 @@ async function pageEdit(id) {
 
   // --- 대표 이미지 ---
   const drawCover = () => {
-    $("#cover").innerHTML = form.image.value ? `<img src="../${esc(form.image.value)}" alt="">` : `<span>＋<br>이미지 고르기</span>`;
+    // 대표 이미지가 없고 유튜브 주소가 있으면 → 유튜브 썸네일을 자동으로 써요 (블로그에서도 똑같이)
+    const yt = MD.youtubeId(form.media.value.trim());
+    $("#cover").innerHTML = form.image.value ? `<img src="../${esc(form.image.value)}" alt="">`
+      : yt ? `<img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt=""><span class="cover-note">유튜브 썸네일 자동 사용 · 눌러서 직접 고르기</span>`
+      : `<span>＋<br>이미지 고르기</span>`;
   };
   drawCover();
   const pickCover = async () => {
@@ -436,6 +440,7 @@ async function pageEdit(id) {
     else if (["mp3", "wav", "ogg"].includes(ext)) html = `<audio controls preload="none" src="../${esc(v)}"></audio>`;
     else if (v) html = '<span class="error small">유튜브 주소나 내 영상·음악 파일이 아니에요</span>';
     $("#media-slot").innerHTML = html;
+    drawCover();   // 유튜브 주소가 바뀌면 자동 썸네일도 바꿔 보여 줘요
   };
   drawMedia();
   form.media.addEventListener("input", drawMedia);

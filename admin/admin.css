@@ -240,6 +240,12 @@ textarea { resize: vertical; line-height: 1.7; }
 }
 .cover:hover { border-color: var(--accent); }
 .cover img { width: 100%; height: 100%; object-fit: cover; }
+/* 유튜브 썸네일을 자동으로 쓸 때: 사진 아래쪽에 작은 안내 */
+.cover { position: relative; }
+.cover-note {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 8px;
+  background: var(--scrim); color: var(--text); font-size: 0.72rem; line-height: 1.4;
+}
 .row-buttons { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 
 /* 미리보기 / 블로그 본문 공통 마크다운 모양 */

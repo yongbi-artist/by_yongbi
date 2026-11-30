@@ -31,7 +31,7 @@ const ALLOWED = [`localhost:${PORT}`, `127.0.0.1:${PORT}`, ADMIN_HOST];
 const isRemote = (req) => req.headers.host === ADMIN_HOST;          // 인터넷(터널)으로 들어온 접속인지
 // 요청을 보낸 페이지 주소(Origin)가 "지금 이 주소"와 같은지 → 다른 사이트가 몰래 보내는 요청 차단
 const originOk = (req) => req.headers.origin === (isRemote(req) ? `https://${ADMIN_HOST}` : `http://${req.headers.host}`);
-const CATEGORIES = ["music", "blog", "review", "video"];
+const CATEGORIES = ["music", "blog", "review", "video", "youtube"];   // youtube: 영상 포트폴리오 (목록형 페이지)
 const SESSION_HOURS = 8;                                    // 로그인 유지 시간
 
 // 확장자 → 미디어 종류
@@ -144,7 +144,9 @@ function cleanPost(b) {
   if (post.media && !isYouTube(post.media) &&
       !listMedia().some((m) => m.path === post.media && (m.kind === "video" || m.kind === "audio")))
     return { error: "대표 영상·음악은 미디어 라이브러리의 영상·음악 파일이나 유튜브 주소만 넣을 수 있어요" };
-  if (post.status !== "draft" && !post.image) return { error: "발행하려면 대표 이미지를 골라 주세요" };
+  // 유튜브 주소가 있으면 대표 이미지가 없어도 돼요 → 블로그가 유튜브 썸네일을 자동으로 써요
+  if (post.status !== "draft" && !post.image && !isYouTube(post.media))
+    return { error: "발행하려면 대표 이미지를 고르거나, 대표 영상에 유튜브 주소를 넣어 주세요" };
   return { post };
 }
 

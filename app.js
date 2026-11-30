@@ -18,7 +18,17 @@ const view = document.querySelector("#view");
 const searchInput = document.querySelector("#search");
 
 // 카테고리 영어 이름 → 화면에 보일 이름
-const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video" };
+const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video", youtube: "YouTube" };
+// 메인 화면 칼럼 4칸에 나오는 카테고리 (youtube 는 자기 페이지에서 목록으로 보여 줘요)
+const HOME_COLUMNS = ["music", "blog", "review", "video"];
+
+// 글의 썸네일: 직접 올린 대표 이미지 → 없으면 유튜브 썸네일 자동 사용
+//   (hqdefault: 모든 유튜브 영상에 꼭 있는 썸네일 크기. 4:3이라 위아래 검은 띠가 있는데, 16:9 칸에 꽉 채우면 잘려 나가요)
+function thumbOf(p) {
+  if (p.image) return p.image;
+  const yt = MD.youtubeId(p.media || "");
+  return yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : "";
+}
 
 // "2026-11-27" → "2026. 11. 27"
 const fmt = (d) => d.replaceAll("-", ". ");
@@ -45,7 +55,7 @@ function card(post, size = "") {
   return `
     <article class="card ${size}" data-id="${esc(post.id)}">
       <div class="card-img">
-        <img src="${esc(post.image)}" alt="${esc(post.title)}">
+        <img src="${esc(thumbOf(post))}" alt="${esc(post.title)}">
         ${badge ? `<span class="play-badge" aria-label="${kind === "audio" ? "음악" : "영상"} 있음">${badge}</span>` : ""}
       </div>
       <div class="card-body">
@@ -69,7 +79,7 @@ function renderHome() {
     ${ticker(others.slice(0, 10))}
     ${featureSplit(first)}
     <section class="columns-wrap" aria-label="카테고리별 최신 글">
-      <div class="columns">${Object.keys(LABELS).map((cat) => column(cat, others)).join("")}</div>
+      <div class="columns">${HOME_COLUMNS.map((cat) => column(cat, others)).join("")}</div>
     </section>`;
 }
 
@@ -79,7 +89,7 @@ function featureSplit(post) {
   return `
     <section class="feature-split" aria-label="대표 글">
       <a class="feature-photo" href="${link}" tabindex="-1" aria-hidden="true">
-        <img src="${esc(post.image)}" alt="">
+        <img src="${esc(thumbOf(post))}" alt="">
       </a>
       <div class="feature-text">
         <a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
@@ -101,7 +111,7 @@ function ticker(list) {
   const one = (p, copy) => `
     <li${copy ? ' aria-hidden="true"' : ""}>
       <a class="tick" href="${postHref(p)}"${copy ? ' tabindex="-1"' : ""}>
-        <img src="${esc(p.image)}" alt="" loading="lazy">
+        <img src="${esc(thumbOf(p))}" alt="" loading="lazy">
         <span class="tick-title">${esc(p.title)}</span>
       </a>
     </li>`;
@@ -124,7 +134,7 @@ function column(cat, pool) {
       <h3 class="column-head"><a href="main/${cat}">${LABELS[cat]}</a></h3>
       ${lead ? `
       <a class="column-lead" href="${postHref(lead)}">
-        <img src="${esc(lead.image)}" alt="" loading="lazy">
+        <img src="${esc(thumbOf(lead))}" alt="" loading="lazy">
         <strong>${esc(lead.title)}</strong>
         <time datetime="${lead.date}">${fmt(lead.date)}</time>
       </a>
@@ -146,6 +156,95 @@ function renderCategory(cat) {
       <div class="grid-3">${list.map((p) => card(p)).join("") || "<p>아직 글이 없어요.</p>"}</div>
     </section>`;
 }
+
+// ④-2 youtube 페이지: 영상 포트폴리오 (목록형)
+//   한 줄에 영상 하나: 왼쪽 16:9 썸네일 + 오른쪽 제목(굵고 크게)·설명(작고 얇게)
+//   영상 사이에는 천천히 흘러가는 필름 모양 구분선, 한 페이지에 10개씩 (main/youtube, main/youtube/2 …)
+const YT_PER_PAGE = 10;
+const FILM = `<div class="film" aria-hidden="true"><span></span></div>`;
+
+function ytItem(p) {
+  const href = postHref(p);
+  return `
+    <article class="yt-item" data-id="${esc(p.id)}">
+      <a class="yt-thumb" href="${href}" data-media="${esc(p.media || "")}" tabindex="-1" aria-hidden="true">
+        <img src="${esc(thumbOf(p))}" alt="" loading="lazy">
+      </a>
+      <div class="yt-text">
+        <h3><a href="${href}">${esc(p.title)}</a></h3>
+        ${p.excerpt ? `<p class="yt-desc">${esc(p.excerpt)}</p>` : ""}
+        <time datetime="${p.date}">${fmt(p.date)}</time>
+      </div>
+    </article>`;
+}
+
+function renderYoutube(n) {
+  const list = sorted.filter((p) => p.category === "youtube");
+  const pages = Math.max(1, Math.ceil(list.length / YT_PER_PAGE));
+  n = Math.min(Math.max(1, n || 1), pages);
+  const items = list.slice((n - 1) * YT_PER_PAGE, n * YT_PER_PAGE);
+  const pageHref = (i) => i === 1 ? "main/youtube" : `main/youtube/${i}`;
+  const pager = pages < 2 ? "" : `
+    <nav class="pager" aria-label="페이지">
+      ${n > 1 ? `<a href="${pageHref(n - 1)}">이전</a>` : ""}
+      ${Array.from({ length: pages }, (_, i) => i + 1).map((i) => i === n
+        ? `<span aria-current="page">${i}</span>` : `<a href="${pageHref(i)}">${i}</a>`).join("")}
+      ${n < pages ? `<a href="${pageHref(n + 1)}">다음</a>` : ""}
+    </nav>`;
+  view.innerHTML = `
+    <section class="page yt-page">
+      <div class="section-head"><h2>YouTube</h2><p>영상 ${list.length}편${pages > 1 ? ` · ${n} / ${pages} 페이지` : ""}</p></div>
+      ${items.length ? `<div class="yt-list">${FILM}${items.map(ytItem).join(FILM)}${FILM}</div>` : "<p>아직 영상이 없어요.</p>"}
+      ${pager}
+    </section>`;
+}
+
+// [youtube] 썸네일에 마우스를 올리면 그 자리에서 영상이 소리 없이 자동 재생돼요. 마우스를 떼면 멈추고 썸네일로 돌아가요
+//   - 유튜브: 보이지 않는 유튜브 플레이어(iframe)를 썸네일 위에 얹고, 재생이 시작될 즈음 서서히 보여 줘요
+//   - 내 영상 파일: <video> 를 얹어서 재생
+//   - 마우스가 없는 휴대폰이나, "움직임 줄이기" 설정을 켠 사람에게는 자동 재생하지 않아요
+const canHoverPlay = () => matchMedia("(hover: hover)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+view.addEventListener("mouseenter", (e) => {
+  const box = e.target.closest?.(".yt-thumb");
+  if (!box || e.target !== box || !canHoverPlay() || box.querySelector(".yt-live")) return;
+  box._timer = setTimeout(() => {   // 스치듯 지나갈 때는 틀지 않게 0.25초 기다려요
+    const src = box.dataset.media;
+    const yt = MD.youtubeId(src);
+    let el;
+    if (yt) {
+      el = document.createElement("iframe");
+      // enablejsapi=1: 유튜브 플레이어가 "지금 재생 중"인지 알려 주게 해요
+      el.src = `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${yt}&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${location.origin}`;
+      el.allow = "autoplay; encrypted-media";
+      el.title = "미리보기";
+      // 재생이 시작돼도 처음 1~2초는 유튜브가 제목·버튼을 띄워요 → 그게 사라질 즈음에 영상을 보여 줘요 (그동안은 썸네일)
+      el.addEventListener("load", () => el.contentWindow.postMessage(JSON.stringify({ event: "listening" }), "*"));
+      el._onPlay = () => { if (!el._shown) { el._shown = true; setTimeout(() => el.classList.add("on"), 1800); } };
+    } else if (mediaKind(src) === "video") {
+      el = document.createElement("video");
+      Object.assign(el, { src, muted: true, loop: true, playsInline: true, autoplay: true });
+      el.addEventListener("playing", () => el.classList.add("on"));
+    } else return;
+    el.className = "yt-live";
+    el.tabIndex = -1;
+    box.append(el);
+  }, 250);
+}, true);
+// 유튜브 플레이어가 보내는 소식: 재생 상태가 1 이면 "재생 중"
+window.addEventListener("message", (e) => {
+  if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
+  let d; try { d = JSON.parse(e.data); } catch { return; }
+  const playing = (d.event === "onStateChange" && d.info === 1) || (d.event === "infoDelivery" && d.info?.playerState === 1);
+  if (!playing) return;
+  const f = [...document.querySelectorAll("iframe.yt-live")].find((x) => x.contentWindow === e.source);
+  f?._onPlay();
+});
+view.addEventListener("mouseleave", (e) => {
+  const box = e.target.closest?.(".yt-thumb");
+  if (!box || e.target !== box) return;
+  clearTimeout(box._timer);
+  box.querySelector(".yt-live")?.remove();
+}, true);
 
 // ⑤ 소개 페이지 (yongbi)
 //    내용은 profile.js (관리자 페이지 > 프로필 에서 수정)
@@ -381,7 +480,7 @@ function moreLists(post, shown = []) {   // shown = 바로 위 이전/다음 글
 function navCard(p, label, cls = "") {
   return `
     <a class="nav-card ${cls}" href="${postHref(p)}">
-      <img src="${esc(p.image)}" alt="">
+      <img src="${esc(thumbOf(p))}" alt="">
       <span><small>${label}</small>${esc(p.title)}</span>
     </a>`;
 }
@@ -412,6 +511,7 @@ function route() {
     if (post && SLUGS[post.id] !== page.slice(5)) history.replaceState(null, "", postHref(post));
   }
   else if (page.startsWith("tag/")) renderTag(page.slice(4));
+  else if (/^youtube(\/\d+)?$/.test(page)) { renderYoutube(Number(page.split("/")[1]) || 1); active = "youtube"; }
   else if (LABELS[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
   else if (page === "") {
@@ -455,7 +555,7 @@ if (location.hash.length > 1 && !location.hash.startsWith("#/")) {
 
 // [3단계] 카드 아무 곳이나 눌러도 그 글로 이동 (카테고리 링크는 원래대로)
 view.addEventListener("click", (e) => {
-  const c = e.target.closest(".card[data-id]");
+  const c = e.target.closest(".card[data-id], .yt-item[data-id]");
   if (c && !e.target.closest("a")) go(postHref(findPost(c.dataset.id)));
 });
 
