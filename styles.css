@@ -501,6 +501,10 @@ main { flex: 1; }
    칸 3개 = 왼쪽 여백 | 글 | 오른쪽 여백 → 글은 지금처럼 화면 가운데, 메뉴는 왼쪽 여백 칸의 오른쪽 끝에 */
 .post-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 960px) minmax(0, 1fr); }
 .post-layout > .post { grid-column: 2; margin: 0; max-width: none; min-width: 0; }
+/* [카테고리 사이드바] 카테고리 페이지는 가운데 칸이 더 넓어요(1180px).
+   양옆 칸을 최소 170px(사이드바 140px + 여백)로 잡아서, 화면이 좁으면 가운데 칸이 그만큼 줄어들어요 */
+.post-layout.wide { grid-template-columns: minmax(170px, 1fr) minmax(0, var(--width)) minmax(170px, 1fr); }
+.post-layout.wide > .page { grid-column: 2; grid-row: 1; margin: 0; max-width: none; min-width: 0; padding-left: 0; padding-right: 0; }
 .post-side {
   grid-column: 1; grid-row: 1;
   justify-self: end; align-self: start;
@@ -536,6 +540,8 @@ main { flex: 1; }
 .side-empty { font-size: 0.8rem; color: var(--text-dim); line-height: 1.5; }
 @media (max-width: 1240px) {
   .post-side { display: none; }   /* 화면이 좁으면 왼쪽 빈 곳이 없어서 숨겨요 (상단 메뉴는 그대로) */
+  .post-layout.wide { display: block; }                       /* 사이드바가 숨으면 예전처럼 한 칸으로 */
+  .post-layout.wide > .page { padding: 64px 5vw 40px; }
 }
 .post-head { max-width: 720px; margin: 0 auto 44px; text-align: center; }
 .post-head .meta { justify-content: center; }
