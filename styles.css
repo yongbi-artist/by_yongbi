@@ -515,7 +515,7 @@ main { flex: 1; }
 .post-side nav { display: grid; gap: 4px; }
 .post-side nav a {
   padding: 8px 0;
-  font-family: var(--head); font-size: 1.05rem; color: var(--text-dim);
+  font-family: var(--sans); font-size: 0.95rem; color: var(--text-dim);   /* 상단 메뉴(.nav a)와 같은 글꼴·크기 */
   border-bottom: 1px solid var(--line);
   transition: color 0.2s var(--ease);
 }
