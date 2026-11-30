@@ -123,7 +123,11 @@
 .badge.scheduled { color: var(--accent); }
 
 /* 오른쪽 사이드바가 화면보다 길어도 끝까지 내려볼 수 있게: 화면 높이만큼만 차지하고 안에서 스크롤 */
-.edit-side { max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* 오른쪽 칸이 화면보다 길면 칸 안에서 스크롤 (마우스 휠).
+   스크롤바는 숨겨요 → 스크롤바 자리(약 10px)+여백만큼 상자들이 안쪽으로 밀려서
+   위의 "발행하기" 버튼과 오른쪽 끝이 어긋나 보였거든요. 이제 상자 오른쪽 끝 = 버튼 오른쪽 끝 */
+.edit-side { max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.edit-side::-webkit-scrollbar { display: none; }
 @media (max-width: 1000px) { .edit-side { max-height: none; overflow: visible; } }
 
 /* [영상·음악] 링크로 넣기 창: 붙여넣은 주소의 플레이어 미리보기 */
