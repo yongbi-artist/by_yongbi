@@ -340,7 +340,8 @@ main { flex: 1; }
   padding-bottom: 12px; margin-bottom: 24px;
   border-bottom: 1px solid var(--text);
 }
-.cat-row-head h3 { font-family: var(--head); font-weight: 600; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em; }
+/* 카테고리 이름: 로고(by_yongbi)와 같은 이탤릭 Playfair */
+.cat-row-head h3 { font-family: var(--logo); font-style: italic; font-weight: 500; font-size: 2rem; line-height: 1.1; letter-spacing: 0.01em; }
 .cat-row-head h3 a:hover { color: var(--accent); }
 .cat-row-more { font-size: 0.85rem; color: var(--accent); }
 .cat-row-more:hover { text-decoration: underline; }
