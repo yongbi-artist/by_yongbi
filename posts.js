@@ -6,6 +6,19 @@
 
 const POSTS = [
   {
+    "title": "루프세터 대구편",
+    "category": "youtube",
+    "date": "2026-11-30",
+    "image": "",
+    "media": "https://youtu.be/JtrvXmEAx2g?si=jX3o_Iv2DHo5SRdz",
+    "excerpt": "비오는 날 트라이벌하우스는 잘 어울렸나?",
+    "content": "",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JtrvXmEAx2g\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p><a class=\"link-card\" href=\"https://www.youtube.com/watch?si=jX3o_Iv2DHo5SRdz&amp;v=JtrvXmEAx2g&amp;feature=youtu.be\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lc-text\"><span class=\"lc-title\">비오는날 카페에서 듣는 트라이벌 하우스 l Tribal House, Electronica DJ mix &amp; playlist l LIGHT UP ON STAGE V</span><span class=\"lc-desc\">LIGHT UP ON STAGE V | YONGBILive DJ Set at HOW R U COFFEE, Nam-gu, Daegu, South Korea.House / Tribal House / Electronic MusicProduced by LIGHT UP ON STAGE, L...</span><span class=\"lc-site\">YouTube</span></span><img src=\"https://i.ytimg.com/vi/JtrvXmEAx2g/hqdefault.jpg\" alt=\"\" loading=\"lazy\"></a></p><p><br></p><p>네 정말 잘 어울렸습니다.</p>",
+    "tags": [],
+    "pinned": 1796042953649,
+    "id": "mx37u9pydda910"
+  },
+  {
     "title": "20261128 FC서울 VS 대전 하나 시티즌 손정범",
     "category": "blog",
     "date": "2026-11-29",

@@ -442,7 +442,11 @@
     function selectBlock(el) {
       body.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
       selectedBlock = el;
-      if (el) el.classList.add("is-selected");
+      if (el) {
+        el.classList.add("is-selected");
+        // 블록을 고르면 키보드(Ctrl+X 등)가 편집기로 오게
+        if (document.activeElement !== body) body.focus({ preventScroll: true });
+      }
       showContext();
     }
 
@@ -454,7 +458,9 @@
       const callout = at && at.closest(".callout");
       const toggle = at && at.closest("details.toggle");
       let html = "";
-      const move = cbtn("up", "위로") + cbtn("down", "아래로") + `<span class="sep"></span>` + cbtn("remove", "블록 빼기");
+      const move = cbtn("up", "위로") + cbtn("down", "아래로") + `<span class="sep"></span>` +
+        cbtn("cut", "잘라내기") + cbtn("copy", "복사") + cbtn("remove", "블록 빼기") +
+        `<span class="hint-keys">Ctrl+X · Ctrl+C · Ctrl+V · Alt+↑↓</span>`;
       if (b && b.matches("figure.img")) {
         const size = ["s", "m", "l", "full"].find((x) => b.classList.contains("size-" + x)) || "l";
         const align = ["left", "center", "right"].find((x) => b.classList.contains("align-" + x)) || "center";
@@ -498,9 +504,11 @@
         const list = await opts.pick("image", true);
         (list || []).forEach((m) => block.querySelector(".gallery-grid").insertAdjacentHTML("beforeend", `<img src="${esc(rootPath(m.path))}" alt="" loading="lazy">`));
       }
-      else if (act === "up") { const tb = topBlock(t); tb.previousElementSibling && tb.previousElementSibling.before(tb); }
-      else if (act === "down") { const tb = topBlock(t); tb.nextElementSibling && tb.nextElementSibling.after(tb); }
-      else if (act === "remove") { topBlock(t).remove(); selectedBlock = null; }
+      else if (act === "cut") { copyBlock(block); removeBlock(block); return; }
+      else if (act === "copy") { copyBlock(block); return; }
+      else if (act === "up") { snapshot(); const tb = topBlock(t); tb.previousElementSibling && tb.previousElementSibling.before(tb); }
+      else if (act === "down") { snapshot(); const tb = topBlock(t); tb.nextElementSibling && tb.nextElementSibling.after(tb); }
+      else if (act === "remove") { removeBlock(t); return; }
       else if (act.startsWith("callout-")) { t.classList.remove("tip", "warn"); if (act !== "callout-info") t.classList.add(act.slice(8)); }
       else if (act === "unwrap") {
         if (t.matches("details")) t.querySelector("summary")?.replaceWith(Object.assign(document.createElement("p"), { innerHTML: t.querySelector("summary").innerHTML }));
@@ -532,6 +540,78 @@
       }
     }
 
+    // ---------- [블록 잘라내기·복사·붙여넣기] ----------
+    //   사진·영상·링크 카드 같은 블록을 눌러 고른 뒤 Ctrl+X / Ctrl+C → 원하는 자리에서 Ctrl+V
+    //   블록 내용은 따로 기억해 두고, 컴퓨터 클립보드에는 "블록 표시 글자"만 넣어 둬요
+    //   → Ctrl+V 때 클립보드에 그 표시가 그대로 있으면 블록을 붙이고, 그사이 다른 글을 복사했다면 그 글을 붙여요
+    //   블록 내용은 브라우저 저장소(localStorage)에 적어 둬서, 새로고침하거나 다른 글로 옮겨 가서 붙여도 돼요
+    const CLIP_KEY = "by_yongbi-block-clip";
+    const CLIP_MARK = "[by_yongbi 편집기 블록]";
+    const getClip = () => { try { return localStorage.getItem(CLIP_KEY); } catch { return null; } };
+    function blockHTML(el) {
+      const c = topBlock(el).cloneNode(true);
+      c.classList?.remove("is-selected");
+      [c, ...c.querySelectorAll("[contenteditable]")].forEach((x) => x.removeAttribute?.("contenteditable"));
+      return c.outerHTML;
+    }
+    function copyBlock(el, clipboardData) {
+      try { localStorage.setItem(CLIP_KEY, blockHTML(el)); } catch { /* 저장소를 못 쓰면 붙이기 안 됨 */ }
+      if (clipboardData) clipboardData.setData("text/plain", CLIP_MARK);
+      else navigator.clipboard?.writeText(CLIP_MARK).catch(() => {});
+      note("블록을 기억했어요 — 넣을 자리를 누르고 Ctrl+V");
+    }
+    // [블록 되돌리기] 블록을 빼거나 옮기기 직전의 본문을 적어 둬요 → Ctrl+Z 로 되돌려요
+    //   (브라우저의 기본 되돌리기는 블록 빼기·옮기기를 기억하지 못해서 따로 만들었어요)
+    //   글자를 새로 쓰면(input) 그때부터는 브라우저 기본 되돌리기가 맡아요
+    let blockUndo = [];
+    function snapshot() {
+      body.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
+      blockUndo.push(body.innerHTML);
+      if (selectedBlock) selectedBlock.classList.add("is-selected");
+      if (blockUndo.length > 30) blockUndo.shift();
+    }
+    function undoBlock() {
+      body.innerHTML = blockUndo.pop();
+      selectedBlock = null;
+      prepare();
+      changed();
+      showContext();
+      note("되돌렸어요");
+    }
+    body.addEventListener("input", () => { blockUndo = []; });
+
+    function removeBlock(el) {
+      snapshot();
+      topBlock(el).remove();
+      selectedBlock = null;
+      changed();
+      showContext();
+    }
+    function pasteBlock() {
+      // 블록을 고른 상태면 그 블록 바로 뒤에, 아니면 커서 자리에
+      if (selectedBlock && body.contains(selectedBlock)) {
+        const r = document.createRange();
+        r.setStartAfter(topBlock(selectedBlock));
+        r.collapse(true);
+        saved = r;
+        selectBlock(null);
+      } else saveRange();
+      // 저장해 둔 블록도 한 번 더 안전 검사를 거쳐서 넣어요
+      insertBlock(Sanitize.clean(getClip() || ""));
+      note("블록을 붙였어요");
+    }
+    body.addEventListener("copy", (e) => {
+      if (!selectedBlock || e.target.closest?.("figcaption")) return;
+      e.preventDefault();
+      copyBlock(selectedBlock, e.clipboardData);
+    });
+    body.addEventListener("cut", (e) => {
+      if (!selectedBlock || e.target.closest?.("figcaption")) return;
+      e.preventDefault();
+      copyBlock(selectedBlock, e.clipboardData);
+      removeBlock(selectedBlock);
+    });
+
     // ---------- 클릭·키보드 ----------
     body.addEventListener("click", (e) => {
       const b = e.target.closest("figure, a.link-card");
@@ -541,8 +621,24 @@
     });
     body.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); actions.link(); }
+      // Ctrl+Z: 방금 블록을 빼거나 옮겼으면 그걸 되돌려요 (아니면 브라우저 기본 되돌리기)
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && blockUndo.length) {
+        e.preventDefault();
+        undoBlock();
+        return;
+      }
+      // Alt + ↑ / ↓ : 고른 블록을 위·아래로 옮기기
+      if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && selectedBlock && !e.target.closest?.("figcaption")) {
+        e.preventDefault();
+        snapshot();
+        const tb = topBlock(selectedBlock);
+        if (e.key === "ArrowUp") tb.previousElementSibling?.before(tb); else tb.nextElementSibling?.after(tb);
+        tb.scrollIntoView({ block: "nearest" });
+        changed();
+        return;
+      }
       if (e.key === "Delete" || e.key === "Backspace") {
-        if (selectedBlock && !e.target.closest?.("figcaption")) { e.preventDefault(); topBlock(selectedBlock).remove(); selectedBlock = null; changed(); showContext(); }
+        if (selectedBlock && !e.target.closest?.("figcaption")) { e.preventDefault(); removeBlock(selectedBlock); }
       }
     });
     body.addEventListener("input", changed);
@@ -566,6 +662,12 @@
       if (e.target.closest?.("figcaption")) {                       // 설명칸엔 글자만
         e.preventDefault();
         document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+        return;
+      }
+      // 편집기에서 잘라내거나 복사한 블록 붙이기
+      if (e.clipboardData.getData("text/plain").trim() === CLIP_MARK) {
+        e.preventDefault();
+        if (getClip()) pasteBlock(); else note("붙일 블록이 없어요 — 블록을 다시 잘라내거나 복사해 주세요");
         return;
       }
       const files = [...e.clipboardData.files].filter((f) => /^(image|video|audio)\//.test(f.type));
