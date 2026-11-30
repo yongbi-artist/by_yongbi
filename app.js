@@ -313,27 +313,56 @@ const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 // 토성 그림 (SVG). 좌표 단위: 가운데가 (0,0), 가로 1000 · 세로 640 화면 기준
 //   part: "back" = 고리의 뒤쪽 절반(행성 뒤), "planet" = 행성, "front" = 고리의 앞쪽 절반(행성 앞)
 const SAT = { tilt: -12, ringY: 0.27, planetR: 118 };
+// 고리 = 가는 고리 여러 줄(진짜 토성처럼 C·B·A 고리와 카시니 틈). 반지름마다 밝기가 달라요
+//   색은 배경과 미리 섞은 "불투명" 색이라, 앞·뒤 절반이 겹치는 경계에 줄(이음매)이 생기지 않아요
+function ringBright(r) {
+  if (r < 200) return 0;
+  if (r < 242) return 0.16 + 0.12 * (r - 200) / 42;          // C 고리: 흐리게
+  if (r < 300) return 0.72 + 0.28 * Math.sin(((r - 242) / 58) * Math.PI); // B 고리: 가장 밝고 넓게
+  if (r < 312) return 0;                                      // 카시니 틈
+  if (r < 354) return r >= 340 && r < 343 ? 0 : 0.5 + 0.1 * Math.sin(r * 0.21); // A 고리 (+ 가는 엥케 틈)
+  if (r >= 362 && r < 365) return 0.3;                        // F 고리: 실 같은 한 줄
+  return 0;
+}
+const RINGLETS = (() => {
+  const out = [];
+  for (let r = 200; r < 366; r += 2) {
+    const b = ringBright(r);
+    if (!b) continue;
+    const t = Math.max(0, Math.min(1, b + 0.07 * Math.sin(r * 1.7)));   // 아주 미세한 결
+    const tone = `color-mix(in srgb, var(--sat-ring-light) ${Math.round(t * 100)}%, var(--sat-ring-dark))`;
+    out.push(`<circle r="${r}" style="stroke: color-mix(in srgb, ${tone} ${Math.round(18 + 82 * b)}%, var(--bg))"/>`);
+  }
+  return out.join("");
+})();
+
+// 별: 바둑판처럼 줄 서 보이지 않게, 정해진 씨앗으로 흩뿌린 점 (새로고침해도 같은 자리)
+function starsSVG() {
+  let s = 20261130;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+  let dots = "";
+  for (let i = 0; i < 170; i++) {
+    const big = rnd() < 0.06;
+    dots += `<circle cx="${(rnd() * 1600).toFixed(1)}" cy="${(rnd() * 1000).toFixed(1)}" r="${(big ? 1.3 : 0.5 + rnd() * 0.6).toFixed(2)}" opacity="${(big ? 0.7 : 0.15 + rnd() * 0.4).toFixed(2)}"/>`;
+  }
+  return `<svg class="stars" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${dots}</svg>`;
+}
+
 function saturnSVG(part) {
   const ring = `
-    <g transform="rotate(${SAT.tilt})"><g transform="scale(1 ${SAT.ringY})" clip-path="url(#sat-clip-${part})">
-      <circle r="352" fill="none" stroke="url(#sat-ring)" stroke-width="36" opacity="0.5"/>
-      <circle r="300" fill="none" stroke="url(#sat-ring)" stroke-width="46" opacity="0.95"/>
-      <circle r="246" fill="none" stroke="url(#sat-ring)" stroke-width="40" opacity="0.7"/>
-      <circle r="208" fill="none" stroke="url(#sat-ring)" stroke-width="18" opacity="0.3"/>
+    <g transform="rotate(${SAT.tilt})"><g transform="scale(1 ${SAT.ringY})"${part === "front" ? ` clip-path="url(#sat-clip-front)"` : ""}>
+      <g fill="none" stroke-width="2.6">${RINGLETS}</g>
     </g></g>`;
   const defs = `
     <defs>
-      <linearGradient id="sat-ring" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" style="stop-color: var(--sat-ring-dark)"/><stop offset="0.5" style="stop-color: var(--sat-ring-light)"/><stop offset="1" style="stop-color: var(--sat-ring-dark)"/>
-      </linearGradient>
       <linearGradient id="sat-bands" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" style="stop-color: var(--sat-band-3)"/><stop offset="0.18" style="stop-color: var(--sat-band-1)"/>
         <stop offset="0.3" style="stop-color: var(--sat-band-2)"/><stop offset="0.42" style="stop-color: var(--sat-band-1)"/>
         <stop offset="0.55" style="stop-color: var(--sat-band-4)"/><stop offset="0.66" style="stop-color: var(--sat-band-2)"/>
         <stop offset="0.8" style="stop-color: var(--sat-band-1)"/><stop offset="1" style="stop-color: var(--sat-band-3)"/>
       </linearGradient>
-      <radialGradient id="sat-shade" cx="0.36" cy="0.32" r="0.8">
-        <stop offset="0.35" style="stop-color: var(--sat-shade); stop-opacity: 0"/><stop offset="1" style="stop-color: var(--sat-shade); stop-opacity: 0.85"/>
+      <radialGradient id="sat-shade" cx="0.34" cy="0.3" r="0.82">
+        <stop offset="0.42" style="stop-color: var(--sat-shade); stop-opacity: 0"/><stop offset="0.8" style="stop-color: var(--sat-shade); stop-opacity: 0.6"/><stop offset="1" style="stop-color: var(--sat-shade); stop-opacity: 0.94"/>
       </radialGradient>
       <clipPath id="sat-clip-${part}"><rect x="-400" y="${part === "back" ? -400 : 0}" width="800" height="400"/></clipPath>
     </defs>`;
@@ -382,7 +411,7 @@ function renderAbout() {
     <section class="page saturn-page">
       <h2 class="sr-only">${esc(p.name || "yongbi")} 소개</h2>
       <div class="orbit-stage">
-        ${saturnSVG("back")}${saturnSVG("planet")}${saturnSVG("front")}
+        ${starsSVG()}${saturnSVG("back")}${saturnSVG("planet")}${saturnSVG("front")}
         ${list.map(tarotCard).join("")}
         <div class="orbit-panel" role="dialog" aria-modal="false" aria-label="약력" hidden>
           <button type="button" class="orbit-close" aria-label="닫기">닫기</button>
@@ -459,14 +488,21 @@ function renderAbout() {
     const c = cards[i];
     const wide = geo.w > 760;
     const target = wide ? Math.min(geo.h * 0.78, 460) * 0.75 : Math.min(geo.w * 0.5, 220);   // 열린 카드 폭
-    const s = target / geo.cw;
-    const cx = wide ? geo.w * 0.27 : geo.w / 2, cy = wide ? geo.h / 2 : geo.ch * s / 2 + 16;
+    const th = target * 4 / 3;
+    const cx = wide ? geo.w * 0.27 : geo.w / 2, cy = wide ? geo.h / 2 : th / 2 + 16;
+    // 확대(scale) 대신 카드를 진짜 크기로 바꿔요 → 1px 선·글자·사진이 열린 뒤에도 선명해요
+    // 순서: ① 큰 크기로 바꾸되 지금 보이는 모습과 똑같아 보이게 줄여 두고 ② transform 만 움직여 커지게 (FLIP)
+    const o = orbitPos(i);
+    c.classList.remove("flying");
+    c.style.setProperty("--card-w", target + "px");
+    c.style.transform = `translate3d(${o.x - target / 2}px, ${o.y - th / 2}px, 0) scale(${(geo.cw * o.scale) / target})`;
+    void c.offsetWidth;
     c.classList.add("flying", "is-open");
     c.style.zIndex = 20;
     c.style.setProperty("--spin", "0deg");
     c.style.setProperty("--dim", "1");
-    c.style.transform = `translate3d(${cx - geo.cw / 2}px, ${cy - geo.ch / 2}px, 0) scale(${s})`;
-    stage.style.setProperty("--open-h", Math.round(geo.ch * s + 40) + "px");   // 휴대폰: 열린 카드 아래로 약력이 오게
+    c.style.transform = `translate3d(${cx - target / 2}px, ${cy - th / 2}px, 0) scale(1)`;
+    stage.style.setProperty("--open-h", Math.round(th + 40) + "px");   // 휴대폰: 열린 카드 아래로 약력이 오게
     stage.classList.add("opened");
     box.innerHTML = textHTML(list[i]);
     [...box.children].forEach((el, j) => el.style.setProperty("--d", j));
@@ -482,6 +518,13 @@ function renderAbout() {
     stage.classList.remove("opened");
     panel.hidden = true;
     c.classList.remove("is-open");
+    // 닫을 때는 반대로: 원래 크기로 바꾸되 지금 큰 모습 그대로 보이게 → 궤도 자리로 날아가며 작아져요
+    const r = c.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    c.classList.remove("flying");
+    c.style.removeProperty("--card-w");
+    c.style.transform = `translate3d(${r.left - sr.left + r.width / 2 - geo.cw / 2}px, ${r.top - sr.top + r.height / 2 - geo.ch / 2}px, 0) scale(${r.width / geo.cw})`;
+    void c.offsetWidth;
+    c.classList.add("flying");
     place();                                                     // 궤도 자리로 (flying 이라 부드럽게 날아가요)
     setTimeout(() => c.classList.remove("flying"), 900);
     if (!silent) c.focus({ preventScroll: true });

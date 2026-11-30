@@ -26,9 +26,6 @@
   --sat-shade:  #070605;   /* 행성 오른쪽 아래 그림자 */
   --sat-ring-light: #eadbb4;
   --sat-ring-dark:  #7d6440;
-  --sat-glow: color-mix(in srgb, var(--accent) 22%, transparent);
-  --star:     color-mix(in srgb, var(--text) 55%, transparent);
-  --star-dim: color-mix(in srgb, var(--text) 28%, transparent);
   --tarot-line:   color-mix(in srgb, var(--accent) 55%, transparent);
   --tarot-glow:   color-mix(in srgb, var(--accent) 14%, transparent);
   /* [youtube] 필름 구분선: 흰색(글자색)을 옅게 섞어 쓰는 얇은 선 */
@@ -489,19 +486,11 @@ main { flex: 1; }
   isolation: isolate;   /* 안쪽 카드·약력의 z-index 가 무대 안에서만 통하게 → 스크롤해도 위 헤더를 덮지 않아요 */
   height: clamp(520px, calc(100svh - 200px), 820px);
   overflow: hidden;
-  /* 별: 작은 점 세 겹을 서로 다른 간격으로 흩뿌려요 */
-  /* 서로 다른 간격(서로 나누어떨어지지 않는 수)으로 겹쳐서 줄 맞춰 보이지 않게 */
-  background:
-    radial-gradient(1px 1px at 12% 22%, var(--star) 50%, transparent 51%) 0 0 / 233px 191px,
-    radial-gradient(1px 1px at 71% 63%, var(--star-dim) 50%, transparent 51%) 0 0 / 157px 139px,
-    radial-gradient(1px 1px at 37% 81%, var(--star) 50%, transparent 51%) 0 0 / 311px 277px,
-    radial-gradient(1.5px 1.5px at 83% 17%, var(--star) 50%, transparent 51%) 0 0 / 419px 353px,
-    radial-gradient(1px 1px at 54% 44%, var(--star-dim) 50%, transparent 51%) 0 0 / 97px 113px,
-    radial-gradient(2px 2px at 22% 58%, var(--star-dim) 50%, transparent 51%) 0 0 / 563px 487px;
 }
+.stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; fill: var(--text); pointer-events: none; transition: opacity 0.6s var(--ease); }
 .sat { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 0.6s var(--ease); }
 .sat-back { z-index: 1; }
-.sat-planet { z-index: 4; filter: drop-shadow(0 0 40px var(--sat-glow)); }
+.sat-planet { z-index: 4; }
 .sat-front { z-index: 5; }
 
 /* 카드: 위치·크기는 app.js 가 매 순간 transform 으로 정해요. 안쪽(.tarot-in)이 --spin 만큼 자전 */
@@ -518,7 +507,7 @@ main { flex: 1; }
 .tarot-face {
   position: absolute; inset: 0;
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  border-radius: 6px; overflow: hidden;
+  border-radius: 2px; overflow: hidden;
   background: var(--bg-deep);
   border: 1px solid var(--accent);
   box-shadow: inset 0 0 0 4px var(--bg-deep), inset 0 0 0 5px var(--tarot-line);   /* 금색 이중 테두리 (그림자 없이 선으로만) */
@@ -531,7 +520,7 @@ main { flex: 1; }
   font-size: calc(var(--card-w, 130px) * 0.1);
 }
 .tarot-front::before, .tarot-front::after {   /* 위 두 모서리의 작은 마름모 별 */
-  content: ""; position: absolute; top: 7%; width: 5%; aspect-ratio: 1;
+  content: ""; position: absolute; top: 7.5%; width: 3.6%; aspect-ratio: 1;
   background: var(--accent); transform: rotate(45deg);
 }
 .tarot-front::before { left: 9%; }
@@ -540,7 +529,7 @@ main { flex: 1; }
 .tarot-window {
   width: 100%; height: 100%; overflow: hidden;
   border: 1px solid var(--tarot-line);
-  border-radius: 999px 999px 3px 3px / 46% 46% 3px 3px;   /* 위가 둥근 아치 */
+  border-radius: 50% 50% 2px 2px / 34% 34% 2px 2px;   /* 위가 둥근 아치 (999px 를 쓰면 브라우저가 모든 모서리를 같이 줄여서 거의 평평해져요) */
 }
 .tarot-window img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tarot-name { font-family: var(--sans); font-weight: 600; font-size: 0.82em; line-height: 1.2; color: var(--text); white-space: nowrap; }
@@ -560,7 +549,8 @@ main { flex: 1; }
    튀어나오는 느낌: 목표를 살짝 지나쳤다 돌아오는 곡선 cubic-bezier(.34, 1.45, .64, 1) */
 .tarot.flying { transition: transform 0.85s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.5s var(--ease), filter 0.5s var(--ease); }
 .tarot.flying .tarot-in { transition: transform 0.85s cubic-bezier(0.34, 1.3, 0.64, 1); }
-.orbit-stage.opened .sat { opacity: 0.1; }
+.orbit-stage.opened .stars { opacity: 0.35; }
+.orbit-stage.opened .sat { opacity: 0; }   /* 약력 글 뒤로 고리가 비치면 지저분해 보여요 */
 .orbit-stage.opened .tarot:not(.is-open) { opacity: 0; pointer-events: none; }   /* 약력 글 뒤로 다른 카드가 비치지 않게 */
 
 /* 약력 판: 열린 카드 오른쪽 */
