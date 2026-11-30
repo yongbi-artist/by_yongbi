@@ -468,10 +468,20 @@ async function pageEdit(id) {
     drawCover();   // 유튜브 주소가 바뀌면 자동 썸네일도 바꿔 보여 줘요
   };
   drawMedia();
-  form.media.addEventListener("input", drawMedia);
+  // 대표 영상을 넣거나 바꾸면 본문 편집기에도 플레이어가 들어가요 (본문 안에서 위치를 옮길 수 있게)
+  //   "빼기"를 눌러도 본문에 들어간 플레이어는 그대로 둬요 (필요 없으면 본문에서 그 블록을 지우면 돼요)
+  let syncedMedia = form.media.value.trim();
+  let syncTimer = null;
+  const syncMedia = () => {
+    const v = form.media.value.trim();
+    if (!v || v === syncedMedia) return;
+    if (ed.syncFeatured(v, syncedMedia)) ed.note("대표 영상을 본문에도 넣었어요 · 블록을 골라 Alt+↑↓ 로 옮길 수 있어요");
+    syncedMedia = v;
+  };
+  form.media.addEventListener("input", () => { drawMedia(); clearTimeout(syncTimer); syncTimer = setTimeout(syncMedia, 600); });
   $("#pick-media").addEventListener("click", async () => {
     const m = await openPicker("av");
-    if (m) { form.media.value = m.path; drawMedia(); dirty = true; autosave(); }
+    if (m) { form.media.value = m.path; drawMedia(); syncMedia(); dirty = true; autosave(); }
   });
   $("#clear-media").addEventListener("click", () => { form.media.value = ""; drawMedia(); dirty = true; autosave(); });
 
@@ -519,6 +529,7 @@ async function pageEdit(id) {
           tags = [...(d.tags || [])];
           ed.setHTML(d.html);
           drawTags(); drawCover(); drawMedia(); drawPrimary();
+          syncedMedia = form.media.value.trim();   // 불러온 본문 그대로 (영상을 다시 넣지 않아요)
           dirty = true;
           toast("저장하지 않았던 내용을 불러왔어요");
         } else {

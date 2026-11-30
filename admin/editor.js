@@ -716,9 +716,43 @@
         .trim();
     }
 
+    // ---------- 대표 영상을 본문에도 넣기 ----------
+    // 관리자 글쓰기의 "대표 영상·음악" 칸과 본문을 이어 줘요. 본문에 들어간 플레이어는 다른 블록처럼
+    // Alt+↑↓ 나 잘라내기·붙여넣기로 자리를 옮길 수 있고, 블로그는 본문에 같은 영상이 있으면 맨 위 플레이어를 빼요.
+    //   - 새 영상이 이미 본문에 있으면 → 그대로
+    //   - 예전 대표 영상이 본문에 있으면 → 그 자리에서 새 영상으로 바꿔요 (옮겨 둔 위치 유지)
+    //   - 둘 다 없으면 → 본문 맨 위에 넣어요
+    function featuredBlock(url) {
+      url = String(url || "").trim();
+      const e = parseEmbed(url);
+      if (e && (e.kind === "youtube" || e.kind === "vimeo")) return { html: embedHTML(e), find: () => body.querySelector(`iframe[src="${CSS.escape(e.src)}"]`)?.closest("figure") };
+      const ext = url.split(".").pop().toLowerCase();
+      const kind = ["mp4", "webm"].includes(ext) ? "video" : ["mp3", "wav", "ogg"].includes(ext) ? "audio" : "";
+      if (!kind || /^https?:/.test(url)) return null;
+      const src = rootPath(url);
+      return { html: mediaHTML({ kind, path: url }), find: () => body.querySelector(`${kind}[src="${CSS.escape(src)}"]`)?.closest("figure") };
+    }
+    function syncFeatured(newUrl, oldUrl = "") {
+      const now = featuredBlock(newUrl);
+      if (!now || now.find()) return false;
+      const t = document.createElement("template");
+      t.innerHTML = now.html;
+      const fig = t.content.firstElementChild;
+      const before = featuredBlock(oldUrl)?.find();
+      if (before) before.replaceWith(fig);
+      else {
+        // 본문이 비어 있으면 빈 줄을 하나 남겨서 영상 아래에 바로 글을 쓸 수 있게
+        body.prepend(fig);
+        if (!fig.nextElementSibling) fig.after(Object.assign(document.createElement("p"), { innerHTML: "<br>" }));
+      }
+      prepare();
+      changed();
+      return true;
+    }
+
     try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch {}
     setHTML(opts.html || "");
-    return { getHTML, setHTML, stats, focus: () => body.focus(), note, element: body };
+    return { getHTML, setHTML, stats, syncFeatured, focus: () => body.focus(), note, element: body };
   }
 
   window.RichEditor = { create, parseEmbed };
