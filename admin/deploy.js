@@ -73,7 +73,12 @@ function usedUploads() {
 // 페이지마다 <title> 과 설명을 그 글 내용으로 바꿔 두면 검색엔진·카톡 링크 미리보기에 제목이 제대로 나와요
 function writeRoutes() {
   const Slug = require(path.join(ROOT, "slug.js"));
-  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  // [디자인 파일 새로 받기] 브라우저는 styles.css 같은 파일을 기억해 두고 다시 써요(GitHub Pages 는 10분).
+  //   그러면 배포해도 한동안 예전 디자인이 보여요 → 배포할 때마다 주소 끝에 ?v=배포번호 를 붙여서
+  //   "새 파일"로 알아보게 해요. (같은 배포 안에서는 번호가 같아서, 페이지를 옮겨 다닐 땐 기억해 둔 걸 그대로 써요)
+  const ver = Date.now().toString(36);
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8")
+    .replace(/href="(styles|content)\.css"/g, `href="$1.css?v=${ver}"`);
   const POSTS = require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "posts.js"), "utf8") + ";POSTS");
   const escHtml = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const page = (title, desc) => html
@@ -88,6 +93,7 @@ function writeRoutes() {
     n++;
   };
 
+  write("index.html", page());          // yongbi.cloud/ 도 같은 번호를 붙인 화면으로 (복사해 둔 원본을 덮어써요)
   write("main.html", page());
   write("main/index.html", page());
   write("404.html", page());
