@@ -6,7 +6,7 @@
    - 허락한 태그만 남기고 나머지는 껍데기만 벗겨요 (안의 글자는 살림)
    - <script>, <style>, onclick 같은 위험한 것은 통째로 지워요
    - 스타일은 글자색·형광펜·정렬·글자 크기만 허락해요
-   - <iframe>(다른 사이트 화면)은 유튜브·스포티파이·인스타그램 주소만 허락해요
+   - <iframe>(다른 사이트 화면)은 유튜브·사운드클라우드·스포티파이·비메오·인스타그램 주소만 허락해요
    ========================================================= */
 (function () {
   // 태그 → 그 태그에 허락한 속성들
@@ -47,6 +47,8 @@
     /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}(\?[\w=&;-]*)?$/,
     /^https:\/\/open\.spotify\.com\/embed\/(track|album|playlist|episode|show|artist)\/[A-Za-z0-9]+(\?[\w=&;-]*)?$/,
     /^https:\/\/www\.instagram\.com\/(p|reel)\/[\w-]+\/embed\/?$/,
+    /^https:\/\/w\.soundcloud\.com\/player\/\?url=https%3A%2F%2F(on\.)?soundcloud\.com%2F[\w~%.&=;-]*$/,
+    /^https:\/\/player\.vimeo\.com\/video\/\d+(\?[\w=&;-]*)?$/,
   ];
 
   const badUrl = (u) => /^\s*(javascript|data|vbscript|file):/i.test(u);
