@@ -617,7 +617,7 @@ function renderPost(id) {
   const j = same.indexOf(post);
   const newer = same[j - 1];   // 같은 카테고리의 더 최근 글
   const older = same[j + 1];   // 같은 카테고리의 더 예전 글
-  document.title = `${post.title} · by_yongbi`;
+  document.title = `${post.title} · yongbi.cloud`;
   const body = bodyHTML(post);
 
   view.innerHTML = `
@@ -796,7 +796,7 @@ const findPost = (key) => sorted.find((p) => SLUGS[p.id] === key) || sorted.find
 function route() {
   const page = currentPage() ?? "";
   searchInput.value = "";
-  document.title = "by_yongbi";
+  document.title = "yongbi.cloud";
   let active = page;
   if (page.startsWith("post/")) {
     const post = findPost(page.slice(5));

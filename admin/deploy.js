@@ -82,7 +82,7 @@ function writeRoutes() {
   const POSTS = require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "posts.js"), "utf8") + ";POSTS");
   const escHtml = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const page = (title, desc) => html
-    .replace("<title>by_yongbi</title>", `<title>${escHtml(title ? title + " · by_yongbi" : "by_yongbi")}</title>`)
+    .replace("<title>yongbi.cloud</title>", `<title>${escHtml(title ? title + " · yongbi.cloud" : "yongbi.cloud")}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (m, a) => desc ? a + escHtml(desc) : m);
   const safeName = (n) => n && !/[\\/:*?"<>|]/.test(n) && !/^\.+$/.test(n);   // 윈도우·주소에서 문제없는 이름만
   let n = 0;
