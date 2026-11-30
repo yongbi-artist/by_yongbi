@@ -42,7 +42,7 @@
 | `index.html`, `app.js`, `styles.css` | 블로그 화면 |
 | `content.css` | 글 본문 모양. 블로그와 편집기가 같이 써요 |
 | `slug.js` | 글 제목 → 주소 이름 (블로그와 배포가 같이 써요) |
-| `sanitize.js` | 글 HTML 안전 검사기. 허락한 태그, 스타일, iframe만 남겨요 |
+| `sanitize.js` | 글 HTML 안전 검사기. 허락한 태그, 스타일, iframe(유튜브·사운드클라우드·스포티파이·비메오·인스타그램)만 남겨요 |
 | `md.js` | 예전 마크다운 글 보여 주기 |
 | `posts.js`, `profile.js` | 관리자 서버가 만드는 공개용 데이터 |
 | `admin/server.js` | 관리자 서버. 로그인, API, 예약 발행, 링크 미리보기, 터널 실행을 맡아요 |

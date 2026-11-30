@@ -60,6 +60,16 @@
     if (m) return { kind: "spotify", tall: !["track", "episode"].includes(m[1]), src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, title: "Spotify" };
     m = url.match(/^https?:\/\/(?:www\.)?instagram\.com\/(p|reel)\/([\w-]+)/);
     if (m) return { kind: "instagram", src: `https://www.instagram.com/${m[1]}/${m[2]}/embed/`, title: "Instagram 게시물" };
+    // 사운드클라우드: 곡 주소(soundcloud.com/아티스트/곡) 또는 짧은 주소(on.soundcloud.com/…). 앨범·플레이리스트(/sets/)는 크게
+    m = url.match(/^https?:\/\/(?:www\.|m\.)?((?:on\.)?soundcloud\.com\/[\w~%.-]+(?:\/[\w~%.-]+)*)\/?(?:[?#].*)?$/);
+    if (m) {
+      const page = "https://" + m[1].replace(/^m\./, "");
+      return { kind: "soundcloud", tall: /\/sets\//.test(page), title: "SoundCloud",
+        src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(page)}&color=%23c8a04e&auto_play=false&hide_related=true&show_comments=false&show_reposts=false&visual=false` };
+    }
+    // 비메오: vimeo.com/숫자
+    m = url.match(/^https?:\/\/(?:www\.)?vimeo\.com\/(?:video\/)?(\d+)/);
+    if (m) return { kind: "vimeo", src: `https://player.vimeo.com/video/${m[1]}`, title: "Vimeo 영상" };
     return null;
   }
 
@@ -128,6 +138,46 @@
     });
   }
 
+  // [영상·음악] 링크로 넣기 창: 유튜브·사운드클라우드·스포티파이·비메오 주소를 붙여넣으면 플레이어를 미리 보여 줘요
+  //   돌려주는 값: { url } 링크 넣기 / { pick: true } 내 파일에서 고르기 / null 취소
+  function askMedia() {
+    return new Promise((resolve) => {
+      const d = document.createElement("dialog");
+      d.className = "picker ask";
+      d.innerHTML = `
+        <form method="dialog" class="ask-body">
+          <h2>영상·음악 넣기</h2>
+          <p class="muted small">유튜브, 사운드클라우드, 스포티파이, 비메오 주소를 붙여넣으면 본문에 플레이어가 들어가요.</p>
+          <input name="v" autocomplete="off" placeholder="https://" aria-label="영상·음악 주소">
+          <p class="error small" data-err></p>
+          <div class="ask-preview" data-preview></div>
+          <div class="row-buttons ask-foot">
+            <button type="button" class="btn ghost" data-pick>내 영상·음악 파일에서 고르기</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn" data-cancel>취소</button>
+            <button class="btn primary" value="ok" disabled>넣기</button>
+          </div>
+        </form>`;
+      document.body.append(d);
+      const input = d.querySelector("input");
+      const ok = d.querySelector("button[value=ok]");
+      let result = null;
+      input.addEventListener("input", () => {
+        const v = input.value.trim();
+        const e = parseEmbed(v);
+        ok.disabled = !e;
+        d.querySelector("[data-err]").textContent = v && !e ? "유튜브·사운드클라우드·스포티파이·비메오 주소가 아니에요" : "";
+        d.querySelector("[data-preview]").innerHTML = e ? embedHTML(e) : "";
+      });
+      d.querySelector("form").addEventListener("submit", () => { result = { url: input.value.trim() }; });
+      d.querySelector("[data-pick]").addEventListener("click", () => { result = { pick: true }; d.close(); });
+      d.querySelector("[data-cancel]").addEventListener("click", () => d.close());
+      d.addEventListener("close", () => { d.remove(); resolve(result); });
+      d.showModal();
+      input.focus();
+    });
+  }
+
   // =========================================================
   function create(root, opts = {}) {
     root.classList.add("re");
@@ -163,8 +213,8 @@
         <div class="re-group re-insert">
           ${btn("image", "사진", ICON.image + "<span>사진</span>")}
           ${btn("gallery", "사진 여러 장", ICON.gallery + "<span>갤러리</span>")}
-          ${btn("media", "영상·음악 파일", ICON.media + "<span>영상·음악</span>")}
-          ${btn("embed", "유튜브·스포티파이·인스타그램", ICON.embed + "<span>임베드</span>")}
+          ${btn("media", "영상·음악 (링크 또는 내 파일)", ICON.media + "<span>영상·음악</span>")}
+          ${btn("embed", "유튜브·사운드클라우드·스포티파이·비메오·인스타그램", ICON.embed + "<span>임베드</span>")}
           ${btn("card", "링크 미리보기 카드", ICON.card + "<span>링크 카드</span>")}
           ${btn("table", "표", ICON.table + "<span>표</span>")}
           ${btn("callout", "강조 상자", ICON.callout + "<span>강조 상자</span>")}
@@ -335,13 +385,18 @@
       },
       media: async () => {
         saveRange();
-        const m = await opts.pick("av");
-        if (m) insertBlock(mediaHTML(m));
+        const how = await askMedia();
+        if (how?.url) { insertBlock(embedHTML(parseEmbed(how.url))); return; }
+        if (how?.pick) {
+          const m = await opts.pick("av");
+          if (m) { insertBlock(mediaHTML(m)); return; }
+        }
+        restoreRange();
       },
       embed: async () => {
         saveRange();
-        const url = await ask({ title: "다른 사이트 화면 넣기", hint: "유튜브, 스포티파이(곡·앨범·플레이리스트), 인스타그램 게시물 주소를 붙여넣으세요.",
-          placeholder: "https://", check: (v) => (parseEmbed(v) ? "" : "유튜브·스포티파이·인스타그램 주소가 아니에요") });
+        const url = await ask({ title: "다른 사이트 화면 넣기", hint: "유튜브, 사운드클라우드, 스포티파이(곡·앨범·플레이리스트), 비메오, 인스타그램 게시물 주소를 붙여넣으세요.",
+          placeholder: "https://", check: (v) => (parseEmbed(v) ? "" : "유튜브·사운드클라우드·스포티파이·비메오·인스타그램 주소가 아니에요") });
         if (url) insertBlock(embedHTML(parseEmbed(url)));
         else restoreRange();
       },

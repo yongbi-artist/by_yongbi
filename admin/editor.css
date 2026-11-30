@@ -123,3 +123,15 @@
 /* 오른쪽 사이드바가 화면보다 길어도 끝까지 내려볼 수 있게: 화면 높이만큼만 차지하고 안에서 스크롤 */
 .edit-side { max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 @media (max-width: 1000px) { .edit-side { max-height: none; overflow: visible; } }
+
+/* [영상·음악] 링크로 넣기 창: 붙여넣은 주소의 플레이어 미리보기 */
+.picker.ask:has(.ask-preview) { width: min(640px, 94vw); }
+.ask-preview:empty { display: none; }
+.ask-preview figure { margin: 0; }
+.ask-preview iframe { display: block; width: 100%; border: 0; border-radius: 8px; height: 166px; }
+.ask-preview .youtube iframe, .ask-preview .vimeo iframe { aspect-ratio: 16 / 9; height: auto; }
+.ask-preview .spotify iframe { height: 152px; }
+.ask-preview .tall iframe { height: 380px; }
+.ask-preview .instagram iframe { height: 420px; }
+.ask-foot { display: flex; align-items: center; gap: 6px; }
+.ask-foot .spacer { flex: 1; }
