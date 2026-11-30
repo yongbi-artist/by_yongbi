@@ -45,6 +45,7 @@
     - 데이터: `profile.js`의 `PROFILE.personas` = [{ label(직장인·DJ·퍼커셔니스트), photo, headline, bio, history: [{ when, what }] }]. 화면에 "페르소나"라는 말은 쓰지 않아요(사용자 요청).
     - 코드: `app.js`의 `renderAbout`, `saturnSVG`(토성 SVG), `tarotCard`. 공전은 `requestAnimationFrame`으로 타원 위치 계산. CSS는 `styles.css`의 "⑥-2 [약력]" 부분, 색은 `--sat-*`, `--tarot-*`, `--star*` 토큰.
     - (2026-11-30 밤티 점검 후) 고리 = 가는 고리 여러 줄(`RINGLETS`, `ringBright`: C·B·A 고리 + 카시니 틈), 배경과 미리 섞은 불투명 색이라 앞·뒤 이음매 없음. 별 = 씨앗 고정 SVG(`starsSVG`). 행성 빛 번짐 없앰. 카드 모서리 2px, 아치 창 `50% 50% / 34% 34%`. 열린 카드는 scale로 늘리지 않고 `--card-w` 자체를 키움(FLIP, transform만 애니메이션).
+    - **역할 이름 글꼴 확정 (2026-11-30, 사용자 확정):** `--display` = 영어 Playfair Display 이탤릭 + 한글 **나눔명조 Bold**(반듯하게, `font-synthesis: none`). `.role-name`(큰 제목)·`.tarot-name`(카드 아래 이름)에 써요.
     - 관리자 서버는 `personas`를 받아서 검사·저장하고, 안 보내면 원래 것을 그대로 둬요(`server.js` PUT /api/profile). **관리자 프로필 화면에는 아직 약력 편집 칸이 없어요** → 지금은 `profile.js`를 직접 고쳐요.
   - **메인 아래쪽** (2026-11-30): 카테고리(Music·Blog·Review·Video)를 위에서 아래로 쌓고 줄마다 새 글 3개. 상자 = 3:4 사진 + 아래 제목·태그·날짜, 마우스를 올리면 사진이 어두워지고 설명이 위에서 그라데이션과 함께 내려와요(`catRow`, `boxCard`). 카테고리 제목은 로고와 같은 Playfair 이탤릭.
   - **카테고리 페이지 사이드바** (2026-11-30): 글 본문처럼 music·blog·review·video·youtube 페이지에도 왼쪽 사이드바(`sideBar`, `withSide`). 사이드바 글꼴 = 상단 메뉴와 같은 Pretendard 0.95rem.

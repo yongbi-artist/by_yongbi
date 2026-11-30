@@ -3,7 +3,7 @@
  * built: the project · redesign: polish · palette 2026-11-29: near-black and warm off-white with one muted gold accent (was dark chocolate and caramel) · Playfair italic wordmark kept · v2.0.0 */
 /* Hallmark · polish 2026-11-29: magazine home (ticker strip, feature, category rows of three box cards) · the feature is left out of the strip and columns so no picture repeats */
 /* Hallmark · answered F15 · the profile page's photo and text split is its own composition, set apart from the post grids on purpose */
-/* Hallmark · waive 38ii · whole heading italic, the same Playfair italic face as the by_yongbi wordmark · the owner asked for the home category names to echo the logo */
+/* Hallmark · waive 38ii · whole heading italic, the same Playfair italic face as the by_yongbi wordmark · the owner asked for the home category names, and the yongbi role names (.role-name, .tarot-name; Hangul falls back to upright Nanum Myeongjo), to echo the logo */
 
 /* =========================================================
    by_yongbi — 골드 + 블랙 테마 (2026-11-29, 예전: 다크 초콜릿)
@@ -47,6 +47,8 @@
   --emboss-press: inset 0 2px 4px #000000b3;   /* 누르면 쏙 들어간 듯 */
 
   --logo:  "Playfair Display", serif;   /* 이탤릭 로고 "by_yongbi" 에만 (브랜드) */
+  /* 약력 이름(DJ·직장인…): 영어는 Playfair 이탤릭, 한글은 Playfair 에 없어서 자동으로 나눔명조(Nanum Myeongjo)가 맡아요 */
+  --display: "Playfair Display", "Nanum Myeongjo", serif;
   /* [폰트 교체] 명조 → 디자인·예술 블로그에 어울리는 현대적인 글꼴
      --head: 제목·라벨. 영어는 Space Grotesk, 한글은 Pretendard 가 자동으로 맡아요
      --sans: 본문. Pretendard (요즘 디자인 사이트에서 가장 많이 쓰는 한글 글꼴) */
@@ -532,7 +534,7 @@ main { flex: 1; }
   border-radius: 50% 50% 2px 2px / 34% 34% 2px 2px;   /* 위가 둥근 아치 (999px 를 쓰면 브라우저가 모든 모서리를 같이 줄여서 거의 평평해져요) */
 }
 .tarot-window img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tarot-name { font-family: var(--sans); font-weight: 600; font-size: 0.82em; line-height: 1.2; color: var(--text); white-space: nowrap; }
+.tarot-name { font-family: var(--display); font-style: italic; font-synthesis: none; font-weight: 700; font-size: 0.95em; line-height: 1.2; color: var(--text); white-space: nowrap; }
 /* 뒷면: 금색 별·토성 문양 */
 .tarot-back {
   transform: rotateY(180deg);
@@ -573,8 +575,9 @@ main { flex: 1; }
 /* 약력 글 */
 .role-name {
   overflow: hidden;
-  font-family: var(--head); font-weight: 700;
-  font-size: clamp(2.6rem, 4.6vw, 4.6rem); line-height: 1.05; letter-spacing: -0.03em;
+  font-family: var(--display); font-weight: 700; font-style: italic;
+  font-synthesis: none;   /* 한글 명조에는 이탤릭 글꼴이 없어요 → 억지로 눕히지 않고 반듯하게 (눕힌 한글은 싸 보여요) */
+  font-size: clamp(2.8rem, 5vw, 5rem); line-height: 1.1; letter-spacing: -0.01em;
   color: var(--text);
 }
 .role-name span { display: block; padding-bottom: 0.06em; }
