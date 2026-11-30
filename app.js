@@ -595,10 +595,6 @@ function bodyHTML(post) {
   return post.html ? Sanitize.clean(post.html) : post.content ? MD.render(post.content) : "";
 }
 // 읽는 시간: 한국어는 1분에 약 500자
-function readMinutes(post) {
-  const text = post.html ? Sanitize.text(post.html) : post.content || post.excerpt || "";
-  return Math.max(1, Math.round(text.replace(/\s/g, "").length / 500));
-}
 // 태그 페이지 (main/tag/여행)
 function renderTag(tag) {
   const list = sorted.filter((p) => (p.tags || []).includes(tag));
@@ -630,8 +626,7 @@ function renderPost(id) {
     <article class="post">
       <header class="post-head">
         <p class="meta"><a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
-           <time datetime="${post.date}">${fmt(post.date)}</time>
-           <span>${readMinutes(post)}분 읽기</span></p>
+           <time datetime="${post.date}">${fmt(post.date)}</time></p>
         <h1>${esc(post.title)}</h1>
         ${post.excerpt ? `<p class="post-lead">${esc(post.excerpt)}</p>` : ""}
       </header>
