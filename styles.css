@@ -747,3 +747,8 @@ iframe.yt-live { transform: scale(1.04); }
   .film span { animation: none; }
   .yt-live { transition: none; }
 }
+
+/* [유튜브 썸네일] 4:3 썸네일의 위아래 검은 띠(각 12.5%)를 세로 칸에서 잘라 내기
+   ① clip-path 로 사진의 가운데 75%만 남기고(띠 부분이 잘려요) → ② 1 ÷ 0.75 배 확대해서 원래 칸 크기에 딱 맞춰요
+   (확대만 하면 사진이 칸 밖으로 넘쳐서, 먼저 잘라 두는 거예요) */
+img.yt-lb { clip-path: inset(12.5%); scale: 1.3334; }

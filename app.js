@@ -29,12 +29,31 @@ const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video",
 const HOME_COLUMNS = ["music", "blog", "review", "video"];
 
 // 글의 썸네일: 직접 올린 대표 이미지 → 없으면 유튜브 썸네일 자동 사용
-//   (hqdefault: 모든 유튜브 영상에 꼭 있는 썸네일 크기. 4:3이라 위아래 검은 띠가 있는데, 16:9 칸에 꽉 채우면 잘려 나가요)
+//   유튜브 썸네일은 크기별로 이름이 달라요. 큰 것부터 차례로 시도해요
+//   maxresdefault 1280×720 (720p 이상으로 올린 영상만 있음) → sddefault 640×480 → hqdefault 480×360 (늘 있음)
+//   sd·hq 는 4:3 이라 위아래에 검은 띠가 있어요 → 아래 ytThumbCheck 가 띠를 잘라 내요
+const YT_SIZES = ["maxresdefault", "sddefault", "hqdefault"];
 function thumbOf(p) {
   if (p.image) return p.image;
   const yt = MD.youtubeId(p.media || "");
-  return yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : "";
+  return yt ? `https://i.ytimg.com/vi/${yt}/${YT_SIZES[0]}.jpg` : "";
 }
+// 유튜브 썸네일이 없으면(404 → 회색 120×90 그림이 오거나 오류) 한 단계 작은 크기로 바꿔요
+function ytThumbCheck(e) {
+  const img = e.target;
+  if (img.tagName !== "IMG") return;
+  const m = img.src.match(/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\/(\w+)\.jpg$/);
+  if (!m) return;
+  const missing = e.type === "error" || img.naturalWidth <= 120;
+  const next = YT_SIZES[YT_SIZES.indexOf(m[2]) + 1];
+  if (missing && next) { img.src = `https://i.ytimg.com/vi/${m[1]}/${next}.jpg`; return; }
+  // 4:3 썸네일(sd·hq)의 검은 띠 자르기: 칸이 16:9 보다 세로로 길면(메인의 3:4 칸 등) 띠가 보여서 살짝 확대해요
+  //   (16:9 칸에서는 object-fit: cover 가 이미 띠를 정확히 잘라 내요)
+  const letterbox = m[2] !== "maxresdefault";
+  img.classList.toggle("yt-lb", letterbox && img.clientWidth / img.clientHeight < 1.7);
+}
+document.addEventListener("load", ytThumbCheck, true);    // true: 사진마다의 load·error 를 문서 전체에서 한 번에 받기
+document.addEventListener("error", ytThumbCheck, true);
 
 // "2026-11-27" → "2026. 11. 27"
 const fmt = (d) => d.replaceAll("-", ". ");
