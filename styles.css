@@ -17,7 +17,10 @@
   --bg:         #121110;   /* 거의 검정 (메인 배경) — 아주 살짝 따뜻하게 */
   --bg-soft:    #1c1a18;   /* 카드·버튼 바탕 */
   --bg-deep:    #0a0908;   /* 푸터·영상 바탕 — 배경보다 한 단계 진하게 */
-  --film-hole:  #3a352f;   /* [youtube] 필름 구분선의 구멍 색 */
+  /* [youtube] 필름 구분선: 흰색(글자색)을 옅게 섞어 쓰는 얇은 선 */
+  --film-line:  color-mix(in srgb, var(--text) 30%, transparent);   /* 위아래 머리카락 선 */
+  --film-hole:  color-mix(in srgb, var(--text) 50%, transparent);   /* 구멍 줄 */
+  --film-frame: color-mix(in srgb, var(--text) 16%, transparent);   /* 가운데 프레임 눈금 */
   --line:       #2e2a26;   /* 구분선 */
   --field-edge: #6b645c;   /* 입력칸 테두리 (배경과 3:1 이상 대비) */
   --text:       #f5f2ec;   /* 오프화이트 글씨 */
@@ -709,25 +712,30 @@ iframe.yt-live { transform: scale(1.04); }
 }
 .yt-text time { display: block; margin-top: 16px; font-size: 0.85rem; color: var(--text-dim); }
 
-/* 필름 모양 구분선: 위아래 구멍 줄 + 가운데 필름 칸, 오른쪽에서 왼쪽으로 천천히 흘러가요
-   끊김 없이 도는 방법: 무늬 한 칸(96px)만큼 왼쪽으로 옮긴 뒤 처음으로 → 무늬가 똑같아서 되돌아가는 게 안 보여요 */
+/* 필름 모양 구분선 (얇은 흰색 선으로 그린 필름)
+   위아래 1px 선 + 그 안쪽의 작은 구멍 줄 + 가운데 아주 옅은 프레임 눈금. 양 끝은 서서히 사라져요
+   끊김 없이 도는 방법: 무늬가 반복되는 한 칸(72px)만큼 왼쪽으로 옮긴 뒤 처음으로 → 무늬가 똑같아서 되돌아가는 게 안 보여요
+   (구멍 18px · 눈금 72px 간격이 모두 72px 안에 딱 맞아떨어져요) */
 .film {
   position: relative; overflow: hidden;
-  height: 52px;
-  margin: clamp(40px, 5vw, 64px) 0;
-  background: var(--bg-deep);
+  height: 22px;
+  margin: clamp(48px, 6vw, 80px) 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, var(--mask) 14%, var(--mask) 86%, transparent);
+          mask-image: linear-gradient(90deg, transparent, var(--mask) 14%, var(--mask) 86%, transparent);
 }
 .film span {
   position: absolute; top: 0; bottom: 0; left: 0;
-  width: calc(100% + 96px);
+  width: calc(100% + 72px);
   background:
-    repeating-linear-gradient(90deg, var(--film-hole) 0 10px, transparent 10px 24px) 0 6px / 100% 6px no-repeat,
-    repeating-linear-gradient(90deg, var(--film-hole) 0 10px, transparent 10px 24px) 0 calc(100% - 6px) / 100% 6px no-repeat,
-    repeating-linear-gradient(90deg, var(--bg-deep) 0 3px, var(--bg-soft) 3px 96px) 0 50% / 100% 22px no-repeat;
-  animation: film-roll 4s linear infinite;
+    linear-gradient(var(--film-line), var(--film-line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--film-line), var(--film-line)) 0 100% / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--film-hole) 0 6px, transparent 6px 18px) 0 4px / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, var(--film-hole) 0 6px, transparent 6px 18px) 0 calc(100% - 4px) / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, var(--film-frame) 0 1px, transparent 1px 72px) 0 50% / 100% 6px no-repeat;
+  animation: film-roll 9s linear infinite;
 }
 .yt-list > .film:first-child { margin-top: 0; }
-@keyframes film-roll { to { transform: translateX(-96px); } }
+@keyframes film-roll { to { transform: translateX(-72px); } }
 
 /* 페이지 번호 */
 .pager { display: flex; justify-content: center; gap: 8px; margin-top: 56px; }
@@ -747,3 +755,8 @@ iframe.yt-live { transform: scale(1.04); }
   .film span { animation: none; }
   .yt-live { transition: none; }
 }
+
+/* [유튜브 썸네일] 4:3 썸네일의 위아래 검은 띠(각 12.5%)를 세로 칸에서 잘라 내기
+   ① clip-path 로 사진의 가운데 75%만 남기고(띠 부분이 잘려요) → ② 1 ÷ 0.75 배 확대해서 원래 칸 크기에 딱 맞춰요
+   (확대만 하면 사진이 칸 밖으로 넘쳐서, 먼저 잘라 두는 거예요) */
+img.yt-lb { clip-path: inset(12.5%); scale: 1.3334; }
