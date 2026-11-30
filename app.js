@@ -595,10 +595,6 @@ function bodyHTML(post) {
   return post.html ? Sanitize.clean(post.html) : post.content ? MD.render(post.content) : "";
 }
 // 읽는 시간: 한국어는 1분에 약 500자
-function readMinutes(post) {
-  const text = post.html ? Sanitize.text(post.html) : post.content || post.excerpt || "";
-  return Math.max(1, Math.round(text.replace(/\s/g, "").length / 500));
-}
 // 태그 페이지 (main/tag/여행)
 function renderTag(tag) {
   const list = sorted.filter((p) => (p.tags || []).includes(tag));
@@ -616,9 +612,12 @@ function renderPost(id) {
     return;
   }
   const post = sorted[i];
-  const newer = sorted[i - 1];   // 더 최근 글
-  const older = sorted[i + 1];   // 더 예전 글
-  document.title = `${post.title} · by_yongbi`;
+  // 이전·다음·추천·최신 글은 모두 같은 카테고리 안에서만 골라요 (youtube 글 아래에 blog 글이 나오지 않게)
+  const same = sorted.filter((p) => p.category === post.category);
+  const j = same.indexOf(post);
+  const newer = same[j - 1];   // 같은 카테고리의 더 최근 글
+  const older = same[j + 1];   // 같은 카테고리의 더 예전 글
+  document.title = `${post.title} · yongbi.cloud`;
   const body = bodyHTML(post);
 
   view.innerHTML = `
@@ -627,8 +626,7 @@ function renderPost(id) {
     <article class="post">
       <header class="post-head">
         <p class="meta"><a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
-           <time datetime="${post.date}">${fmt(post.date)}</time>
-           <span>${readMinutes(post)}분 읽기</span></p>
+           <time datetime="${post.date}">${fmt(post.date)}</time></p>
         <h1>${esc(post.title)}</h1>
         ${post.excerpt ? `<p class="post-lead">${esc(post.excerpt)}</p>` : ""}
       </header>
@@ -641,11 +639,12 @@ function renderPost(id) {
       ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>
         `<li><a href="main/tag/${encodeURIComponent(t)}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
 
-      <nav class="post-nav" aria-label="다른 글">
+      ${older || newer ? `
+      <nav class="post-nav" aria-label="같은 카테고리의 다른 글">
         ${older ? navCard(older, "이전 글") : "<span></span>"}
         ${newer ? navCard(newer, "다음 글", "next") : "<span></span>"}
-      </nav>
-      ${moreLists(post, [older, newer])}
+      </nav>` : ""}
+      ${moreLists(post, [older, newer], same)}
     </article>
     </div>`;
   alignSide();
@@ -757,10 +756,11 @@ function heroMedia(post, body = "") {
 //   최신 글: 지금 글·이전/다음 글을 뺀 것 중 가장 최근 글 1개
 //   추천하는 글: 겹치는 태그(하나당 2점) + 같은 카테고리(1점) 점수가 가장 높은 글 1개 (같으면 최근 글)
 //   → 한 화면에 같은 글이 두 번 안 나와요
-function moreLists(post, shown = []) {   // shown = 바로 위 이전/다음 글
+// 추천하는 글 · 최신 글 — pool = 같은 카테고리 글들 (최신순)
+function moreLists(post, shown = [], pool = sorted) {   // shown = 바로 위 이전/다음 글
   const tags = post.tags || [];
-  const score = (p) => (p.tags || []).filter((t) => tags.includes(t)).length * 2 + (p.category === post.category ? 1 : 0);
-  const others = sorted.filter((p) => p !== post && !shown.includes(p));
+  const score = (p) => (p.tags || []).filter((t) => tags.includes(t)).length;   // 태그가 많이 겹칠수록 추천
+  const others = pool.filter((p) => p !== post && !shown.includes(p));
   const latest = others[0];   // sorted 는 이미 최신순
   const pick = others.filter((p) => p !== latest)
     .sort((a, b) => score(b) - score(a) || b.date.localeCompare(a.date))[0];
@@ -796,7 +796,7 @@ const findPost = (key) => sorted.find((p) => SLUGS[p.id] === key) || sorted.find
 function route() {
   const page = currentPage() ?? "";
   searchInput.value = "";
-  document.title = "by_yongbi";
+  document.title = "yongbi.cloud";
   let active = page;
   if (page.startsWith("post/")) {
     const post = findPost(page.slice(5));
