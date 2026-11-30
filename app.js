@@ -303,11 +303,96 @@ view.addEventListener("mouseleave", (e) => {
   box.querySelector(".yt-live")?.remove();
 }, true);
 
-// ⑤ 소개 페이지 (yongbi)
-//    내용은 profile.js (관리자 페이지 > 프로필 에서 수정)
+// ⑤ 소개 페이지 (yongbi) — 약력
+//    내용은 profile.js (관리자 페이지 > 프로필). personas = 역할별 소개 (예: 직장인 · DJ · 퍼커셔니스트)
+//    왼쪽: 3:4 사진 카드가 겹쳐 쌓여 있어요. 맨 앞 사진을 누르면 그 카드는 옆으로 빠져 맨 뒤로 가고, 다음 사진이 앞으로 와요
+//    오른쪽: 사진이 바뀌면 소개 글과 약력이 아래에서 위로 한 줄씩 다시 떠올라요
 function renderAbout() {
   const p = PROFILE;
-  // 왼쪽: 사진 전체(자르지 않음) + 이름 캡션 / 오른쪽: 소개 글
+  const list = (p.personas || []).filter((r) => r.label);
+  if (!list.length) return renderAboutSimple();
+  let cur = 0;
+
+  const textHTML = (r) => `
+    <p class="role-label">${esc(r.label)}</p>
+    <h2>${esc(r.headline || p.headline)}</h2>
+    <span class="about-rule" aria-hidden="true"></span>
+    ${r.bio ? `<div class="bio md">${MD.render(r.bio)}</div>` : ""}
+    ${(r.history || []).length ? `
+    <h3>약력</h3>
+    <ol class="history">${r.history.map((h) => `<li><span class="when">${esc(h.when)}</span><span class="what">${esc(h.what)}</span></li>`).join("")}</ol>` : ""}`;
+
+  view.innerHTML = `
+    <section class="page about roles">
+      <div class="deck-wrap">
+        <div class="deck" style="--n: ${list.length}">
+          ${list.map((r, i) => `
+          <button type="button" class="deck-card" data-i="${i}" aria-label="${esc(r.label)} 사진 — 누르면 다음 소개로">
+            ${r.photo ? `<img src="${esc(r.photo)}" alt="">` : `<span class="deck-empty">${esc(r.label)}</span>`}
+          </button>`).join("")}
+        </div>
+        <div class="role-tabs" role="tablist" aria-label="소개 고르기">
+          ${list.map((r, i) => `<button type="button" role="tab" data-i="${i}">${esc(r.label)}</button>`).join("")}
+        </div>
+      </div>
+      <div class="about-text" aria-live="polite">
+        <div class="role-text"></div>
+        ${p.interests.length ? `
+        <h3>관심사</h3>
+        <ul class="interests">${p.interests.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+        ${p.links.length ? `
+        <h3>링크</h3>
+        <div class="profile-links">${p.links.map((l) =>
+          `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</div>` : ""}
+      </div>
+    </section>`;
+
+  const deck = view.querySelector(".deck");
+  const cards = [...deck.querySelectorAll(".deck-card")];
+  const tabs = [...view.querySelectorAll(".role-tabs button")];
+  const box = view.querySelector(".role-text");
+
+  // 카드 자리 정하기: 지금 보여 줄 카드가 0번(맨 앞), 그다음이 1번 … (CSS 의 --pos 로 위치·기울기가 정해져요)
+  function place() {
+    cards.forEach((c, i) => {
+      const pos = (i - cur + list.length) % list.length;
+      c.style.setProperty("--pos", pos);
+      c.tabIndex = pos === 0 ? 0 : -1;
+      c.setAttribute("aria-hidden", pos === 0 ? "false" : "true");
+    });
+    tabs.forEach((t, i) => t.setAttribute("aria-selected", String(i === cur)));
+  }
+  // 글 바꾸기: 기존 글은 살짝 사라지고 → 새 글이 줄마다 조금씩 늦게 떠올라요 (.role-text.in 의 animation)
+  function showText(animate) {
+    box.innerHTML = textHTML(list[cur]);
+    [...box.children].forEach((el, i) => el.style.setProperty("--d", i));
+    if (animate) { box.classList.remove("in"); void box.offsetWidth; box.classList.add("in"); }
+  }
+  function go(next) {
+    if (next === cur) return;
+    const leaving = cards[cur];
+    // 맨 앞 카드가 옆으로 빠졌다가 맨 뒤로 들어가는 움직임 (.deck-card.out 의 animation)
+    leaving.classList.remove("out"); void leaving.offsetWidth; leaving.classList.add("out");
+    cur = next;
+    place();
+    showText(true);
+  }
+  deck.addEventListener("click", (e) => {
+    const c = e.target.closest(".deck-card");
+    if (c && c.style.getPropertyValue("--pos").trim() === "0") go((cur + 1) % list.length);
+  });
+  view.querySelector(".role-tabs").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-i]");
+    if (t) go(Number(t.dataset.i));
+  });
+  cards.forEach((c) => c.addEventListener("animationend", () => c.classList.remove("out")));
+  place();
+  showText(false);
+}
+
+// (약력이 없을 때) 예전 모양: 사진 한 장 + 소개 글
+function renderAboutSimple() {
+  const p = PROFILE;
   view.innerHTML = `
     <section class="page about ${p.avatar ? "" : "no-photo"}">
       ${p.avatar ? `
@@ -330,7 +415,6 @@ function renderAbout() {
     </section>`;
 }
 
-// 글자 안의 < > 같은 기호를 안전하게 바꿈
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }

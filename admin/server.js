@@ -214,6 +214,22 @@ function cleanProfile(b) {
       .filter((l) => l.label || l.url)
       .slice(0, 8),
   };
+  // [약력] yongbi 페이지의 역할별 소개 (직장인 · DJ · 퍼커셔니스트 …): 사진 · 이름 · 한 줄 소개 · 설명 · 약력 줄들
+  if (Array.isArray(b.personas)) {
+    profile.personas = b.personas.slice(0, 6).map((r) => ({
+      label: text(r?.label, 20),
+      photo: text(r?.photo, 200),
+      headline: text(r?.headline, 80),
+      bio: String(r?.bio ?? "").slice(0, 3000),
+      history: (Array.isArray(r?.history) ? r.history : [])
+        .map((h) => ({ when: text(h?.when, 20), what: text(h?.what, 160) }))
+        .filter((h) => h.when || h.what)
+        .slice(0, 30),
+    })).filter((r) => r.label);
+    for (const r of profile.personas)
+      if (r.photo && !listMedia().some((m) => m.path === r.photo && m.kind === "image"))
+        return { error: `사진을 찾을 수 없어요 (${r.label})` };
+  }
   if (!profile.headline) return { error: "인사말(큰 제목)을 입력해 주세요" };
   if (profile.avatar && !listMedia().some((m) => m.path === profile.avatar && m.kind === "image"))
     return { error: "프로필 사진을 찾을 수 없어요" };
@@ -464,6 +480,8 @@ async function api(req, res, url) {
   if (method === "PUT" && pathname === "/api/profile") {
     const { profile, error } = cleanProfile(await readJson(req));
     if (error) return send(res, 400, { error });
+    // 관리자 화면이 약력(personas)을 보내지 않았으면 원래 있던 약력을 그대로 둬요 (저장하다 지워지지 않게)
+    if (!profile.personas) { const old = loadProfile().personas; if (old) profile.personas = old; }
     saveProfile(profile);
     console.log("  👤 프로필 저장");
     return send(res, 200, profile);
