@@ -164,19 +164,20 @@ function catRow(cat, pool) {
     </section>`;
 }
 
-// 글 상자 하나: 위쪽 = 날짜 · 제목 · 짧은 설명 / 아래쪽 = 사진(바닥까지 꽉) + 사진 위 작은 태그
+// 글 상자 하나 (매거진 방식): 3:4 사진 → 아래에 제목 · 태그 · 날짜
+//   마우스를 올리면 사진이 어두워지고, 위에서 그라데이션과 함께 설명 글이 내려와요
+//   (설명은 덤이에요 — 제목은 늘 보이니 마우스가 없는 휴대폰에서도 어떤 글인지 알 수 있어요)
 function boxCard(p) {
   const tag = (p.tags || [])[0];
   return `
     <a class="box-card" href="${postHref(p)}">
-      <span class="box-text">
-        <time datetime="${p.date}">${fmt(p.date)}</time>
-        <strong>${esc(p.title)}</strong>
-        <span class="box-excerpt">${esc(p.excerpt || "")}</span>
-      </span>
       <span class="box-img">
         <img src="${esc(thumbOf(p))}" alt="" loading="lazy">
-        ${tag ? `<span class="box-tag">#${esc(tag)}</span>` : ""}
+        ${p.excerpt ? `<span class="box-reveal"><span class="box-excerpt">${esc(p.excerpt)}</span><span class="box-read">글 읽기</span></span>` : ""}
+      </span>
+      <span class="box-meta">
+        <strong>${esc(p.title)}</strong>
+        <span class="box-sub">${tag ? `<span class="box-tag">#${esc(tag)}</span>` : ""}<time datetime="${p.date}">${fmt(p.date)}</time></span>
       </span>
     </a>`;
 }
