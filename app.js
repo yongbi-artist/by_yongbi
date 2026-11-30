@@ -619,6 +619,7 @@ function renderPost(id) {
   const newer = sorted[i - 1];   // 더 최근 글
   const older = sorted[i + 1];   // 더 예전 글
   document.title = `${post.title} · by_yongbi`;
+  const body = bodyHTML(post);
 
   view.innerHTML = `
     <div class="post-layout">
@@ -632,10 +633,10 @@ function renderPost(id) {
         ${post.excerpt ? `<p class="post-lead">${esc(post.excerpt)}</p>` : ""}
       </header>
 
-      ${heroMedia(post)}
+      ${heroMedia(post, body)}
 
       <div class="post-content md rich">
-        ${bodyHTML(post) || `<p class="muted">${esc(post.excerpt)}</p>`}
+        ${body || `<p class="muted">${esc(post.excerpt)}</p>`}
       </div>
       ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>
         `<li><a href="main/tag/${encodeURIComponent(t)}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
@@ -729,9 +730,12 @@ function logSearch(q) {
 // 상세 페이지 맨 위 미디어
 // [썸네일 숨기기] 대표 사진(썸네일)은 목록·메인에서만 쓰고, 글 본문 위에는 보여 주지 않아요
 //   → 사진만 있는 글: 맨 위에 아무것도 안 나와요 / 영상·음악·유튜브 글: 플레이어만 나와요
-function heroMedia(post) {
+// [중복 막기] 대표 영상과 같은 영상을 본문에도 넣었으면, 맨 위 플레이어는 빼고 본문에 넣은 것만 보여 줘요
+function heroMedia(post, body = "") {
   const kind = mediaKind(post.media);
   const src = esc(post.media);
+  if (kind === "youtube" && body.includes(MD.youtubeId(post.media))) return "";
+  if ((kind === "video" || kind === "audio") && body.includes(src)) return "";
   if (kind === "youtube")
     return `<div class="post-hero">${MD.youtubeEmbed(MD.youtubeId(post.media))}</div>`;
   if (kind === "video")
