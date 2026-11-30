@@ -98,9 +98,13 @@ function exportPublic(posts) {
 const isYouTube = (u) =>
   /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:\S*?&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)[\w-]{11}(?:[?&#]\S*)?$/i.test(u);
 
-// 메인 대표 글 고정은 한 개만: 이 글을 고정하면 다른 글의 고정은 풀어요
-function keepOnePin(posts, post) {
-  if (post.pinned) posts.forEach((p) => { if (p.id !== post.id) p.pinned = false; });
+// [글 고정] 여러 글을 고정할 수 있고, 고정 버튼을 누른 순서대로 맨 위에 와요
+//   pinned 에는 "고정한 시각(숫자)"을 적어요. 0 이면 고정 안 함. 숫자가 작을수록(먼저 고정할수록) 위에 와요
+//   (예전 방식 pinned: true 는 가장 먼저 고정한 글로 봐요 → 1)
+const pinValue = (p) => (p && p.pinned === true ? 1 : Number(p && p.pinned) || 0);
+// 글을 저장할 때: 이미 고정된 글이면 원래 순서를 그대로, 새로 고정하면 지금 시각으로
+function setPin(post, prev) {
+  post.pinned = post.pinned ? (pinValue(prev) || Date.now()) : 0;
 }
 
 // 본문 HTML 1차 청소 (서버엔 화면이 없어서 위험한 것만 거칠게 지우고,
@@ -126,7 +130,7 @@ function cleanPost(b) {
     content: String(b.content || ""),
     html: roughClean(b.html),                               // 보이는 그대로 편집기로 쓴 본문
     tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => String(t).replace(/[#,]/g, "").trim().slice(0, 20)).filter(Boolean))].slice(0, 10),
-    pinned: !!b.pinned,                                     // 메인 대표 글로 고정
+    pinned: !!b.pinned,                                     // 맨 위 고정 (저장할 때 setPin 이 순서 숫자로 바꿔요)
     status: ["published", "scheduled"].includes(b.status) ? b.status : "draft",
     publishAt: "",                                          // 예약 발행 시각
   };
@@ -361,8 +365,8 @@ async function api(req, res, url) {
     if (error) return send(res, 400, { error });
     Object.assign(post, { id: newId(), updatedAt: now() });
     const posts = loadPosts();
+    setPin(post, null);
     posts.push(post);
-    keepOnePin(posts, post);
     savePosts(posts);
     console.log(`  ✏️  새 글 (${post.status === "published" ? "발행" : "임시저장"}): ${post.title}`);
     return send(res, 201, post);
@@ -375,11 +379,24 @@ async function api(req, res, url) {
     if (i < 0) return send(res, 404, { error: "글을 찾을 수 없어요" });
     const { post, error } = cleanPost(await readJson(req));
     if (error) return send(res, 400, { error });
+    setPin(post, posts[i]);
     posts[i] = { ...post, id: posts[i].id, updatedAt: now() };
-    keepOnePin(posts, posts[i]);
     savePosts(posts);
     console.log(`  📝 글 수정 (${post.status === "published" ? "발행" : "임시저장"}): ${post.title}`);
     return send(res, 200, posts[i]);
+  }
+
+  // [글 고정] 글 목록의 고정 버튼: { pinned: true } 고정 / { pinned: false } 풀기
+  const pinMatch = pathname.match(/^\/api\/posts\/([a-z0-9]+)\/pin$/);
+  if (method === "PUT" && pinMatch) {
+    const posts = loadPosts();
+    const post = posts.find((p) => p.id === pinMatch[1]);
+    if (!post) return send(res, 404, { error: "글을 찾을 수 없어요" });
+    const { pinned } = await readJson(req);
+    post.pinned = pinned ? (pinValue(post) || Date.now()) : 0;   // 이미 고정된 글은 순서 유지
+    savePosts(posts);
+    console.log(`  📌 ${pinned ? "고정" : "고정 해제"}: ${post.title}`);
+    return send(res, 200, post);
   }
 
   // 글 삭제

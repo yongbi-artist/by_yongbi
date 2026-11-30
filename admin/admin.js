@@ -177,13 +177,19 @@ function route() {
 // ---------------------------------------------------------
 // ④ 글 목록
 // ---------------------------------------------------------
+// [글 고정] 고정 순서 숫자 (server.js 의 pinValue 와 같은 규칙). 0 = 고정 안 함, 작을수록 위
+const pinValue = (p) => (p.pinned === true ? 1 : Number(p.pinned) || 0);
+// 고정한 글이 먼저(고정한 순서대로), 나머지는 날짜 최신순
+const byPin = (a, b) => (pinValue(a) || Infinity) - (pinValue(b) || Infinity) || b.date.localeCompare(a.date);
+
 async function pagePosts() {
-  const posts = await call("/api/posts");
+  let posts = (await call("/api/posts")).sort(byPin);
   const published = posts.filter((p) => p.status === "published").length;
   page.innerHTML = `
     <header class="page-head">
       <div>
         <h1>글 목록</h1>
+        <p class="muted small">마음에 드는 글은 <b>고정</b>을 눌러 블로그 맨 위에 올려 두세요. 여러 개면 누른 순서대로 ①②③… 위에서부터 놓여요.</p>
         <p class="muted">전체 ${posts.length}개 · 발행 ${published}개 · 예약 ${posts.filter((p) => p.status === "scheduled").length}개 · 임시저장 ${posts.filter((p) => p.status === "draft").length}개</p>
       </div>
       <a class="btn primary" href="#/posts/new">＋ 새 글 쓰기</a>
@@ -214,17 +220,22 @@ async function pagePosts() {
   const draw = () => {
     const q = $("#q").value.trim().toLowerCase();
     const cat = $("#fcat").value;
+    // 고정 순서 번호: 고정한 글들 중 몇 번째인지 (1, 2, 3 …)
+    const pinNo = new Map(posts.filter(pinValue).map((p, i) => [p.id, i + 1]));
     const list = posts.filter((p) =>
       (!status || p.status === status) && (!cat || p.category === cat) && p.title.toLowerCase().includes(q));
     $("#rows").innerHTML = list.map((p) => `
-      <tr data-id="${esc(p.id)}">
-        <td>${p.image ? `<img class="row-thumb" src="../${esc(p.image)}" alt="">` : '<span class="row-thumb empty"></span>'}</td>
+      <tr data-id="${esc(p.id)}"${pinNo.has(p.id) ? ' class="pinned-row"' : ""}>
+        <td>${p.image ? `<img class="row-thumb" src="../${esc(p.image)}" alt="">`
+          : MD.youtubeId(p.media || "") ? `<img class="row-thumb" src="https://i.ytimg.com/vi/${MD.youtubeId(p.media)}/hqdefault.jpg" alt="">`
+          : '<span class="row-thumb empty"></span>'}</td>
         <td class="row-title">${esc(p.title)}</td>
         <td><span class="cat">${esc(p.category)}</span></td>
         <td>${esc(p.date)}</td>
-        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${p.pinned ? ' <span class="badge published">고정</span>' : ""}</td>
+        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin">고정 ${pinNo.get(p.id)}</span>` : ""}</td>
         <td class="muted small">${p.updatedAt ? fmtTime(p.updatedAt) : "-"}</td>
         <td class="row-actions">
+          <button type="button" class="btn small${pinNo.has(p.id) ? " pin-on" : ""}" data-pin aria-pressed="${pinNo.has(p.id)}">${pinNo.has(p.id) ? "고정 해제" : "고정"}</button>
           <a class="btn small" href="#/posts/${esc(p.id)}">수정</a>
           <button type="button" class="btn small danger" data-delete>삭제</button>
         </td>
@@ -243,7 +254,18 @@ async function pagePosts() {
   $("#rows").addEventListener("click", async (e) => {
     const row = e.target.closest("tr[data-id]");
     if (!row) return;
-    if (e.target.closest("[data-delete]")) {
+    if (e.target.closest("[data-pin]")) {
+      // [글 고정] 고정 ↔ 해제. 새로 고정한 글은 고정 목록의 맨 뒤(= 지금까지 고정한 글들 다음)에 붙어요
+      const post = posts.find((p) => p.id === row.dataset.id);
+      try {
+        const saved = await call(`/api/posts/${post.id}/pin`, { method: "PUT", body: JSON.stringify({ pinned: !pinValue(post) }) });
+        post.pinned = saved.pinned;
+        posts.sort(byPin);
+        draw();
+        toast(saved.pinned ? `"${post.title}" 고정했어요` : "고정을 풀었어요");
+        refreshDeployBadge();
+      } catch (err) { toast(err.message, "error"); }
+    } else if (e.target.closest("[data-delete]")) {
       const post = posts.find((p) => p.id === row.dataset.id);
       if (!confirm(`"${post.title}" 글을 삭제할까요? 되돌릴 수 없어요.`)) return;
       try {
@@ -315,7 +337,7 @@ async function pageEdit(id) {
             <label class="field">날짜 <span class="hint">최신 날짜 글이 메인 대표가 돼요</span>
               <input type="date" name="date">
             </label>
-            <label class="check-row"><input type="checkbox" name="pinned"> 메인 대표 글로 고정</label>
+            <label class="check-row"><input type="checkbox" name="pinned"> 맨 위에 고정 <span class="hint">글 목록의 고정 버튼과 같아요</span></label>
           </section>
 
           <section class="panel">
@@ -422,8 +444,11 @@ async function pageEdit(id) {
   };
   drawCover();
   const pickCover = async () => {
-    const m = await openPicker("image");
-    if (m) { form.image.value = m.path; drawCover(); dirty = true; autosave(); }
+    // 고르기 창 맨 앞 칸은 늘 "자동 사용"(유튜브 썸네일). 그 칸을 고르면 대표 이미지를 비워 둬요
+    const yt = MD.youtubeId(form.media.value.trim());
+    const m = await openPicker("image", { auto: { thumb: yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : "", on: !form.image.value } });
+    if (m?.auto) { form.image.value = ""; drawCover(); dirty = true; autosave(); }
+    else if (m) { form.image.value = m.path; drawCover(); dirty = true; autosave(); }
   };
   $("#cover").addEventListener("click", pickCover);
   $("#pick-cover").addEventListener("click", pickCover);
@@ -512,7 +537,10 @@ async function pageEdit(id) {
     data.publishAt = data.status === "scheduled" ? when.toISOString() : "";
     data.content = "";                                     // 이제 본문은 html 에 저장해요
     if (!data.title.trim()) { toast("제목을 입력해 주세요", "error"); form.title.focus(); return; }
-    if (data.status !== "draft" && !data.image) { toast("발행하려면 대표 이미지를 골라 주세요", "error"); return; }
+    // 대표 이미지가 없어도 유튜브 주소가 있으면 발행 OK → 유튜브 썸네일을 자동으로 써요 (server.js 와 같은 규칙)
+    if (data.status !== "draft" && !data.image && !MD.youtubeId(data.media.trim())) {
+      toast("발행하려면 대표 이미지를 고르거나, 대표 영상에 유튜브 주소를 넣어 주세요", "error"); return;
+    }
     try {
       const saved = isNew
         ? await call("/api/posts", { method: "POST", body: JSON.stringify(data) })
@@ -649,7 +677,8 @@ const PICKER = {
   av: { title: "영상·음악 고르기", accept: "video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg", ok: (m) => m.kind !== "image" },
 };
 
-function openPicker(onlyKind = "all", { multiple = false } = {}) {
+// auto: 대표 이미지 고르기 때만 { thumb: 유튜브 썸네일 주소 또는 "", on: 지금 자동 사용 중인지 } → 맨 앞에 "자동 사용" 칸
+function openPicker(onlyKind = "all", { multiple = false, auto = null } = {}) {
   const opt = PICKER[onlyKind];
   const chosen = [];                                     // 여러 장 고르기: 고른 순서대로
   return new Promise(async (resolve) => {
@@ -668,7 +697,12 @@ function openPicker(onlyKind = "all", { multiple = false } = {}) {
     let items = [];
     const draw = async () => {
       items = (await call("/api/media")).filter(opt.ok);
-      $(".picker-grid", dialog).innerHTML = items.map((m) => `
+      const autoCard = !auto ? "" : `
+        <button type="button" class="media-card pick auto-pick${auto.on ? " picked" : ""}" data-auto aria-pressed="${auto.on}">
+          <div class="media-thumb">${auto.thumb ? `<img src="${auto.thumb}" alt="">` : '<span class="auto-empty">유튜브 주소를 넣으면<br>그 썸네일이 들어가요</span>'}<span class="auto-label">자동</span></div>
+          <span class="small">자동 사용 (유튜브 썸네일)</span>
+        </button>`;
+      $(".picker-grid", dialog).innerHTML = autoCard + items.map((m) => `
         <button type="button" class="media-card pick${chosen.includes(m.path) ? " picked" : ""}" data-path="${esc(m.path)}" aria-pressed="${chosen.includes(m.path)}">
           <div class="media-thumb">${thumb(m)}${chosen.includes(m.path) ? `<span class="pick-no">${chosen.indexOf(m.path) + 1}</span>` : ""}</div>
           <span class="small">${esc(m.name)}</span>
@@ -676,6 +710,7 @@ function openPicker(onlyKind = "all", { multiple = false } = {}) {
     };
 
     dialog.addEventListener("click", (e) => {
+      if (e.target.closest("[data-auto]")) { resolve({ auto: true }); dialog.close(); return; }
       const pick = e.target.closest("[data-path]");
       if (pick && multiple) {
         const p = pick.dataset.path;

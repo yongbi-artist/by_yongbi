@@ -9,6 +9,12 @@ document.documentElement.classList.add("js");
 // ① 글을 최신 날짜순으로 정렬 (b와 a를 비교 → 큰 날짜가 앞으로)
 const sorted = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
 
+// [글 고정] 관리자 글 목록에서 "고정"한 글은 맨 위에, 고정한 순서대로 (pinned = 고정한 시각, 작을수록 먼저)
+//   쓰는 곳: 메인 대표 글(1번 고정 글), 메인 칼럼, 카테고리 페이지, youtube 목록
+const pinValue = (p) => (p.pinned === true ? 1 : Number(p.pinned) || 0);
+const pinFirst = (list) => [...list].sort((a, b) =>
+  (pinValue(a) || Number.MAX_SAFE_INTEGER) - (pinValue(b) || Number.MAX_SAFE_INTEGER) || b.date.localeCompare(a.date));
+
 // [주소] 글 주소는 제목으로 만들어요: main/post/글-제목 (규칙은 slug.js)
 const SLUGS = Slug.map(POSTS);
 const postHref = (p) => "main/post/" + encodeURIComponent(SLUGS[p.id]);
@@ -72,14 +78,14 @@ function card(post, size = "") {
 //    위: 최신 글이 오른쪽에서 왼쪽으로 흘러가는 띠 → 가운데: 대표 글 1개 → 아래: 카테고리별 칼럼
 function renderHome() {
   // [편집기 업그레이드] "메인 대표 글로 고정" 한 글이 있으면 그 글이 대표, 없으면 최신 글
-  const first = sorted.find((p) => p.pinned) || sorted[0];
+  const first = pinFirst(sorted)[0];   // 고정 글이 있으면 1번 고정 글, 없으면 최신 글
   // [다듬기] 대표 글은 띠와 칼럼에서 빼요 → 같은 사진이 한 화면에 여러 번 나오지 않게
   const others = sorted.filter((p) => p !== first);
   view.innerHTML = `
     ${ticker(others.slice(0, 10))}
     ${featureSplit(first)}
     <section class="columns-wrap" aria-label="카테고리별 최신 글">
-      <div class="columns">${HOME_COLUMNS.map((cat) => column(cat, others)).join("")}</div>
+      <div class="columns">${HOME_COLUMNS.map((cat) => column(cat, pinFirst(others))).join("")}</div>
     </section>`;
 }
 
@@ -149,7 +155,7 @@ function column(cat, pool) {
 
 // ④ 카테고리 페이지 (music / blog / review / video)
 function renderCategory(cat) {
-  const list = sorted.filter((p) => p.category === cat);
+  const list = pinFirst(sorted.filter((p) => p.category === cat));
   view.innerHTML = `
     <section class="page">
       <div class="section-head"><h2>${LABELS[cat]}</h2><p>${list.length}개의 글</p></div>
@@ -179,7 +185,7 @@ function ytItem(p) {
 }
 
 function renderYoutube(n) {
-  const list = sorted.filter((p) => p.category === "youtube");
+  const list = pinFirst(sorted.filter((p) => p.category === "youtube"));
   const pages = Math.max(1, Math.ceil(list.length / YT_PER_PAGE));
   n = Math.min(Math.max(1, n || 1), pages);
   const items = list.slice((n - 1) * YT_PER_PAGE, n * YT_PER_PAGE);

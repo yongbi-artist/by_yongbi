@@ -186,6 +186,11 @@ textarea { resize: vertical; line-height: 1.7; }
 }
 .badge.published { color: var(--green); }
 .badge.draft { color: var(--text-dim); }
+/* [글 고정] 고정 순서 배지, 고정된 줄은 골드 띠, 고정 버튼 켜짐 */
+.badge.pin { color: var(--accent); }
+.pinned-row td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.pinned-row { background: var(--accent-soft); }
+.btn.pin-on { border-color: var(--accent); color: var(--accent); }
 
 /* ---------- 글 편집기 ---------- */
 .edit-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 28px; flex-wrap: wrap; }
