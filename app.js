@@ -205,12 +205,17 @@ function withSide(active, pageHTML) {
 }
 
 // ④ 카테고리 페이지 (music / blog / review / video)
+//   메인의 카테고리 줄과 같은 모양: 이탤릭 카테고리 이름 + 흰 밑줄 → 3:4 사진 상자(boxCard)를 3개씩 여러 줄로
+//   (youtube·yongbi 는 자기 모양이 따로 있어요)
 function renderCategory(cat) {
   const list = pinFirst(sorted.filter((p) => p.category === cat));
   withSide(cat, `
-    <section class="page">
-      <div class="section-head"><h2>${LABELS[cat]}</h2><p>${list.length}개의 글</p></div>
-      <div class="grid-3">${list.map((p) => card(p)).join("") || "<p>아직 글이 없어요.</p>"}</div>
+    <section class="page cat-page">
+      <div class="cat-row-head">
+        <h2>${LABELS[cat]}</h2>
+        <span class="cat-count">${list.length}개의 글</span>
+      </div>
+      ${list.length ? `<div class="cat-cards">${list.map(boxCard).join("")}</div>` : `<p class="cat-empty">아직 글이 없어요.</p>`}
     </section>`);
 }
 
@@ -658,7 +663,7 @@ function renderPost(id) {
 function alignSide() {
   const side = view.querySelector(".post-side");
   const post = view.querySelector(".post, .page");
-  const body = view.querySelector(".post-hero, .post-content, .grid-3, .yt-list");   // 화면 순서상 먼저 나오는 것
+  const body = view.querySelector(".post-hero, .post-content, .grid-3, .cat-cards, .yt-list");   // 화면 순서상 먼저 나오는 것
   if (!side || !post || !body) return;
   side.style.marginTop = Math.round(body.getBoundingClientRect().top - post.getBoundingClientRect().top) + "px";
 }
@@ -796,7 +801,10 @@ const findPost = (key) => sorted.find((p) => SLUGS[p.id] === key) || sorted.find
 function route() {
   const page = currentPage() ?? "";
   searchInput.value = "";
-  document.title = "yongbi.cloud";
+  // 탭 제목: 배포 때 만든 페이지 제목과 같게 (검색엔진이 자바스크립트를 실행한 뒤의 제목도 읽어요)
+  //   글은 renderPost 가 "글 제목 · yongbi.cloud" 로 따로 정해요
+  const section = page.startsWith("tag/") ? "#" + page.slice(4) : page.split("/")[0];
+  document.title = section && !page.startsWith("post/") ? `${section}${/^youtube\/\d+$/.test(page) ? ` ${page.split("/")[1]}페이지` : ""} · yongbi.cloud` : "yongbi.cloud";
   let active = page;
   if (page.startsWith("post/")) {
     const post = findPost(page.slice(5));

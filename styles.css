@@ -353,9 +353,13 @@ main { flex: 1; }
   padding-bottom: 12px; margin-bottom: 24px;
   border-bottom: 1px solid var(--text);
 }
-/* 카테고리 이름: 로고(by_yongbi)와 같은 이탤릭 Playfair */
-.cat-row-head h3 { font-family: var(--logo); font-style: italic; font-weight: 500; font-size: 2rem; line-height: 1.1; letter-spacing: 0.01em; font-synthesis: none; }   /* font-synthesis: none — 진짜 이탤릭 글꼴만 쓰고 가짜로 기울이지 않기 */
+/* 카테고리 이름: 로고(yongbi.cloud)와 같은 이탤릭 Playfair (메인 h3 · 카테고리 페이지 h2) */
+.cat-row-head :is(h2, h3) { font-family: var(--logo); font-style: italic; font-weight: 500; font-size: 2rem; line-height: 1.1; letter-spacing: 0.01em; font-synthesis: none; }   /* font-synthesis: none — 진짜 이탤릭 글꼴만 쓰고 가짜로 기울이지 않기 */
 .cat-row-head h3 a:hover { color: var(--accent); }
+/* 카테고리 페이지: 같은 머리 + 오른쪽에 글 개수, 상자 줄 사이는 넉넉하게 (메인과 같은 상자, 여러 줄) */
+.cat-page .cat-row-head h2 { font-size: 2.5rem; }
+.cat-count { font-size: 0.85rem; color: var(--text-dim); }
+.cat-page .cat-cards { row-gap: 56px; }
 .cat-row-more { font-size: 0.85rem; color: var(--accent); }
 .cat-row-more:hover { text-decoration: underline; }
 .cat-empty { color: var(--text-dim); font-size: 0.9rem; }
@@ -423,6 +427,22 @@ main { flex: 1; }
   .cat-cards { grid-template-columns: minmax(0, 1fr); }
   .tick { width: 140px; }
 }
+
+/* [카테고리 페이지] 한 줄에 5개 (메인은 3개 그대로). 사진은 같은 3:4, 상자가 작아진 만큼 글씨·간격도 한 단계 작게
+   상자 폭이 약 200px 아래로 내려가지 않게 화면에 따라 5 → 4 → 3 → 2개 */
+.cat-page .cat-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 20px; row-gap: 48px; }
+.cat-page .box-meta { gap: 6px; padding-top: 12px; }
+.cat-page .box-meta strong { font-size: 0.98rem; line-height: 1.45; }
+.cat-page .box-sub { font-size: 0.78rem; gap: 2px 10px; }
+.cat-page .box-reveal { gap: 12px; padding: 16px 16px 40px; }
+.cat-page .box-excerpt { font-size: 0.85rem; line-height: 1.65; }
+.cat-page .box-read { font-size: 0.8rem; }
+@media (min-width: 1241px) and (max-width: 1400px) {   /* 사이드바가 있어서 가운데 칸이 좁은 화면 */
+  .cat-page .cat-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) { .cat-page .cat-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 860px)  { .cat-page .cat-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px)  { .cat-page .cat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 32px; } }
 
 /* "움직임 줄이기"를 켠 사람: 저절로 흐르지 않고, 손가락·마우스로 옆으로 밀어서 봐요 */
 @media (prefers-reduced-motion: reduce) {

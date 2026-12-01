@@ -6,7 +6,7 @@
     <!-- base: 주소가 /main/music 처럼 깊어져도 styles.css, 사진 같은 파일은 늘 사이트 맨 위(/)에서 찾게 해요 -->
     <base href="/">
     <title>yongbi · yongbi.cloud</title>
-    <meta name="description" content="용비가 쓰는 글, 곡, 리뷰, 영상의 기록.">
+    <meta name="description" content="직장인 · DJ · 퍼커셔니스트">
 
     <!-- 웹폰트: 로고·약력 이름용 이탤릭(Playfair Display) + 약력 한글 이름용 나눔명조(Nanum Myeongjo) + 영어 제목용 Space Grotesk + 한글 Pretendard -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,8 +15,21 @@
     <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
-    <link rel="stylesheet" href="styles.css?v=mx3d7n7t">
-    <link rel="stylesheet" href="content.css?v=mx3d7n7t">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <link rel="stylesheet" href="styles.css?v=mx4supy1">
+    <link rel="stylesheet" href="content.css?v=mx4supy1">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <!-- [검색엔진] 배포할 때 글 본문을 HTML 안(.prerender)에 미리 넣어 둬요 → 네이버처럼 자바스크립트를 잘 안 읽는 검색 로봇도 글을 읽어요.
+         방문자 화면은 app.js 가 그리니까, 자바스크립트가 켜져 있으면 미리 넣은 글은 숨겨요 (같은 내용이 두 번 보이거나 깜빡이지 않게) -->
+    <script>document.documentElement.classList.add("js");</script>
+    <style>.js .prerender { display: none; }</style>
+    <link rel="canonical" href="https://yongbi.cloud/main/yongbi">
+    <meta property="og:site_name" content="yongbi.cloud">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="yongbi">
+    <meta property="og:url" content="https://yongbi.cloud/main/yongbi">
+    <meta property="og:description" content="직장인 · DJ · 퍼커셔니스트">
+    <meta property="og:image" content="https://yongbi.cloud/assets/uploads/1795860076900-%EA%B9%80%EC%98%81%ED%95%84.jpg">
+    <meta name="twitter:card" content="summary_large_image">
   </head>
 
   <body>
@@ -41,7 +54,33 @@
     </header>
 
     <!-- ② 본문: 비워두면 app.js가 글 데이터를 읽어서 여기에 채워 넣어요 -->
-    <main id="view"></main>
+    <main id="view"><div class="prerender">
+<h1>yongbi 소개</h1>
+<section>
+<h2>직장인</h2>
+<img src="https://yongbi.cloud/assets/uploads/1795860076900-%EA%B9%80%EC%98%81%ED%95%84.jpg" alt="yongbi — 직장인" loading="lazy">
+<p>평일 낮에는 일하는 사람</p>
+<p>낮에는 회사에서 일합니다. 흩어진 일을 정리하고, 사람들과 함께 하나씩 만들어 가는 과정을 좋아해요.</p>
+<ol><li>현재 — 회사에서 기획과 운영 업무를 맡고 있어요</li><li>이전 — 콘텐츠를 만들고 커뮤니티를 운영했어요</li><li>학교 — 전공 공부와 동아리 밴드 활동</li></ol>
+</section>
+<section>
+<h2>DJ</h2>
+<img src="https://yongbi.cloud/assets/images/vinyl.jpg" alt="yongbi — DJ" loading="lazy">
+<p>밤에는 음악을 트는 사람</p>
+<p>하우스와 트라이벌 하우스, 일렉트로니카를 오가며 공간에 어울리는 흐름을 만듭니다. 카페와 작은 무대에서 주로 플레이해요.</p>
+<ol><li>2026 — LIGHT UP ON STAGE V 라이브 DJ 셋, HOW R U COFFEE 대구</li><li>그동안 — 카페와 작은 파티에서 하우스 셋</li><li>시작 — 바이닐을 모으다 디제잉을 시작했어요</li></ol>
+</section>
+<section>
+<h2>퍼커셔니스트</h2>
+<img src="https://yongbi.cloud/assets/images/night-forest.jpg" alt="yongbi — 퍼커셔니스트" loading="lazy">
+<p>손으로 리듬을 만드는 사람</p>
+<p>카혼과 젬베, 핸드 퍼커션으로 밴드와 합주합니다. 노래 뒤에서 박자를 단단하게 받쳐 주는 일을 좋아해요.</p>
+<ol><li>현재 — 밴드 퍼커션 세션 (카혼, 젬베)</li><li>공연 — 작은 공연과 버스킹에 함께해요</li><li>시작 — 핸드 퍼커션을 혼자 익히며 시작했어요</li></ol>
+</section>
+<h2>관심사</h2>
+<ul><li>음악</li><li>유적지</li><li>여자배구</li><li>흥국생명 핑크스파이더스</li></ul>
+<nav><ul><li><a href="https://yongbi.cloud/main/music">Music</a></li><li><a href="https://yongbi.cloud/main/blog">Blog</a></li><li><a href="https://yongbi.cloud/main/review">Review</a></li><li><a href="https://yongbi.cloud/main/video">Video</a></li><li><a href="https://yongbi.cloud/main/youtube">YouTube</a></li><li><a href="https://yongbi.cloud/main/yongbi">yongbi</a></li></ul></nav>
+</div></main>
 
     <!-- [3단계] 사진 크게 보기 창. <dialog>는 화면 위에 뜨는 창을 만드는 태그예요 -->
     <dialog id="lightbox" class="lightbox" aria-label="사진 크게 보기">
