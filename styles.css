@@ -353,9 +353,13 @@ main { flex: 1; }
   padding-bottom: 12px; margin-bottom: 24px;
   border-bottom: 1px solid var(--text);
 }
-/* 카테고리 이름: 로고(by_yongbi)와 같은 이탤릭 Playfair */
-.cat-row-head h3 { font-family: var(--logo); font-style: italic; font-weight: 500; font-size: 2rem; line-height: 1.1; letter-spacing: 0.01em; font-synthesis: none; }   /* font-synthesis: none — 진짜 이탤릭 글꼴만 쓰고 가짜로 기울이지 않기 */
+/* 카테고리 이름: 로고(yongbi.cloud)와 같은 이탤릭 Playfair (메인 h3 · 카테고리 페이지 h2) */
+.cat-row-head :is(h2, h3) { font-family: var(--logo); font-style: italic; font-weight: 500; font-size: 2rem; line-height: 1.1; letter-spacing: 0.01em; font-synthesis: none; }   /* font-synthesis: none — 진짜 이탤릭 글꼴만 쓰고 가짜로 기울이지 않기 */
 .cat-row-head h3 a:hover { color: var(--accent); }
+/* 카테고리 페이지: 같은 머리 + 오른쪽에 글 개수, 상자 줄 사이는 넉넉하게 (메인과 같은 상자, 여러 줄) */
+.cat-page .cat-row-head h2 { font-size: 2.5rem; }
+.cat-count { font-size: 0.85rem; color: var(--text-dim); }
+.cat-page .cat-cards { row-gap: 56px; }
 .cat-row-more { font-size: 0.85rem; color: var(--accent); }
 .cat-row-more:hover { text-decoration: underline; }
 .cat-empty { color: var(--text-dim); font-size: 0.9rem; }
