@@ -631,6 +631,15 @@ http.createServer(async (req, res) => {
     res.writeHead(301, { Location: `https://${ADMIN_HOST}${req.url}` });
     return res.end();
   }
+  // [검색엔진] admin.yongbi.cloud 는 검색에 나오면 안 돼요
+  //   - 모든 응답에 "검색하지 마세요" 표시 (X-Robots-Tag)
+  //   - robots.txt = 전부 금지
+  //   - 블로그 주소(/main…)로 들어오면 진짜 블로그(yongbi.cloud)로 보내요 → 같은 글이 두 주소에 있는 "중복"이 안 생겨요
+  if (isRemote(req)) {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (url.pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("User-agent: *\nDisallow: /\n"); }
+    if (url.pathname === "/main" || url.pathname.startsWith("/main/")) { res.writeHead(301, { Location: `https://yongbi.cloud${req.url}` }); return res.end(); }
+  }
   try {
     if (url.pathname.startsWith("/api/")) return await api(req, res, url);
     if (url.pathname === "/admin") { res.writeHead(301, { Location: "/admin/" }); return res.end(); }

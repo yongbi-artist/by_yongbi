@@ -79,11 +79,30 @@ function writeRoutes() {
   const ver = Date.now().toString(36);
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8")
     .replace(/href="(styles|content)\.css"/g, `href="$1.css?v=${ver}"`);
-  const POSTS = require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "posts.js"), "utf8") + ";POSTS");
+  const vm = require("vm");
+  const POSTS = vm.runInNewContext(fs.readFileSync(path.join(ROOT, "posts.js"), "utf8") + ";POSTS");
+  const PROFILE = vm.runInNewContext(fs.readFileSync(path.join(ROOT, "profile.js"), "utf8") + ";PROFILE");
+  const SEO = require("./seo.js");
   const escHtml = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const page = (title, desc) => html
-    .replace("<title>yongbi.cloud</title>", `<title>${escHtml(title ? title + " · yongbi.cloud" : "yongbi.cloud")}</title>`)
-    .replace(/(<meta name="description" content=")[^"]*/, (m, a) => desc ? a + escHtml(desc) : m);
+  const slugs = Slug.map(POSTS);
+  const B = SEO.bodies(POSTS, PROFILE, slugs);
+  // 링크 미리보기 기본 사진: 프로필 사진 → 첫 약력 카드 사진
+  const siteImage = PROFILE.avatar ? SEO.assetUrl(PROFILE.avatar)
+    : (PROFILE.personas || []).find((r) => r.photo) ? SEO.assetUrl(PROFILE.personas.find((r) => r.photo).photo) : "";
+  const SITE_DESC = "용비가 쓰는 글, 곡, 리뷰, 영상의 기록.";
+
+  // 한 주소의 HTML: 탭 제목 · 설명 · 머리말 표시(대표 주소·미리보기) · 검색엔진용 본문
+  //   o = { title, desc, url(사이트 안 주소), body, image, type, post, noindex }
+  const page = (o = {}) => {
+    const desc = o.desc || SITE_DESC;
+    const full = o.title ? o.title + " · yongbi.cloud" : "yongbi.cloud";
+    return html
+      .replace("<title>yongbi.cloud</title>", () => `<title>${escHtml(full)}</title>`)   // () => : 글에 $ 가 있어도 그대로
+      .replace(/(<meta name="description" content=")[^"]*/, (m, a) => a + escHtml(desc))
+      .replace("  </head>", () => SEO.headTags({ url: SEO.abs(o.url || "main"), title: o.title || "yongbi.cloud", desc,
+        image: o.image || siteImage, type: o.type, post: o.post, noindex: o.noindex }) + "\n  </head>")
+      .replace('<main id="view"></main>', () => `<main id="view">${o.body ? `<div class="prerender">\n${o.body}\n</div>` : ""}</main>`);
+  };
   const safeName = (n) => n && !/[\\/:*?"<>|]/.test(n) && !/^\.+$/.test(n);   // 윈도우·주소에서 문제없는 이름만
   let n = 0;
   const write = (rel, content) => {
@@ -93,19 +112,28 @@ function writeRoutes() {
     n++;
   };
 
-  write("index.html", page());          // yongbi.cloud/ 도 같은 번호를 붙인 화면으로 (복사해 둔 원본을 덮어써요)
-  write("main.html", page());
-  write("main/index.html", page());
-  write("404.html", page());
-  write("main/yongbi.html", page("yongbi"));
-  for (const c of ["music", "blog", "review", "video", "youtube"]) write(`main/${c}.html`, page(c));
-  // youtube 는 10개씩 페이지를 나눠요 → main/youtube/2.html, 3.html …
+  // yongbi.cloud/ 와 /main 은 같은 화면 → 대표 주소는 /main 하나로
+  write("index.html", page({ url: "main", body: B.main }));
+  write("main.html", page({ url: "main", body: B.main }));
+  write("main/index.html", page({ url: "main", body: B.main }));
+  write("404.html", page({ noindex: true }));           // 없는 주소는 검색에 넣지 않아요
+  write("main/yongbi.html", page({ title: "yongbi", url: "main/yongbi", body: B.yongbi,
+    desc: (PROFILE.personas || []).map((r) => r.label).filter(Boolean).join(" · ") || PROFILE.headline }));
+  for (const c of ["music", "blog", "review", "video", "youtube"])
+    write(`main/${c}.html`, page({ title: c, url: "main/" + c, body: B[c] }));
+  // youtube 는 10개씩 페이지를 나눠요 → main/youtube/2.html, 3.html … (내용은 첫 페이지와 겹쳐서 대표 주소는 첫 페이지)
   const ytPages = Math.ceil(POSTS.filter((p) => p.category === "youtube").length / 10);
-  for (let i = 2; i <= ytPages; i++) write(`main/youtube/${i}.html`, page(`youtube ${i}페이지`));
-  const slugs = Slug.map(POSTS);
-  for (const p of POSTS) write(`main/post/${slugs[p.id]}.html`, page(p.title, p.excerpt));
+  for (let i = 2; i <= ytPages; i++) write(`main/youtube/${i}.html`, page({ title: `youtube ${i}페이지`, url: "main/youtube" }));
+  for (const p of POSTS)
+    write(`main/post/${slugs[p.id]}.html`, page({ title: p.title, desc: p.excerpt, url: "main/post/" + slugs[p.id],
+      body: B.post(p), image: SEO.thumbOf(p), type: "article", post: p }));
   const tags = new Set(POSTS.flatMap((p) => p.tags || []));
-  for (const t of tags) if (safeName(t)) write(`main/tag/${t}.html`, page("#" + t));
+  // 태그 페이지는 글 목록뿐이라 검색 결과에는 넣지 않아요(noindex), 링크는 따라가게 둬요
+  for (const t of tags) if (safeName(t)) write(`main/tag/${t}.html`, page({ title: "#" + t, url: "main/tag/" + t, body: B.tag(t), noindex: true }));
+
+  // 검색 로봇용: 사이트 글 목록표 + 안내문
+  write("sitemap.xml", SEO.sitemap(POSTS, slugs));
+  write("robots.txt", SEO.robots());
   return n;
 }
 

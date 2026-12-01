@@ -50,6 +50,13 @@
   - **대표 영상 ↔ 본문** (2026-11-30): 관리자에서 대표 영상을 넣거나 바꾸면 편집기 본문 맨 위에 플레이어가 자동으로 들어가요(`editor.js`의 `syncFeatured`, `admin.js`의 `syncMedia`). 옮겨 둔 뒤 영상을 바꾸면 그 자리에서 바뀌고, "빼기"는 본문 플레이어를 건드리지 않아요. 블로그는 본문에 같은 영상이 있으면 맨 위 플레이어를 빼요(`app.js`의 `heroMedia`).
   - **글 본문 크기** (2026-11-30 키움): 글 칸 1120px(`.post`), 글자 폭 `--post-text` 760px·글자 18.4px(한 줄 한글 약 48자), 본문 속 영상·갤러리·"전체" 사진은 1024px(맨 위 영상과 같은 폭, `100cqi`). 양옆 여백 최대 48px(`--post-pad`). 사이드바 칸 최소 220px.
   - **글 아래 이전·다음·추천·최신 글** (2026-11-30): 모두 **같은 카테고리** 안에서만 골라요(`renderPost`의 `same`, `moreLists`의 `pool`). 추천 = 태그가 많이 겹치는 글. 같은 카테고리에 다른 글이 없으면 아무것도 안 나와요.
+  - **검색엔진(SEO) 준비** (2026-12-01, `admin/seo.js` + `deploy.js`의 `writeRoutes`): 배포 때 주소마다 만드는 HTML에
+    - 글 본문 글자를 미리 넣어요(`<div class="prerender">`). 네이버처럼 자바스크립트를 잘 안 읽는 로봇용. 방문자 화면에서는 `index.html` 머리의 `.js .prerender {display:none}`로 숨기고 app.js가 그대로 그려요. 글 HTML은 제목·문단·목록·사진·링크만 글자로 다시 만들어요(`cleanBody`).
+    - 대표 주소(canonical), 링크 미리보기(og·twitter, 대표 사진 = 글 사진 → 유튜브 썸네일 → 프로필 사진), 글 정보(JSON-LD BlogPosting).
+    - `sitemap.xml`(메인·yongbi·카테고리·글), `robots.txt`. 404·태그 페이지는 `noindex`.
+    - app.js `route()`도 탭 제목을 배포 HTML과 같게(`music · yongbi.cloud`, `#태그 · yongbi.cloud`).
+    - 관리자: `admin/index.html`에 noindex, `server.js`는 admin.yongbi.cloud로 오면 X-Robots-Tag noindex·robots.txt 전부 금지·`/main…`은 yongbi.cloud로 301 (중복 사이트 막기).
+    - ⚠ 관리자 서버는 `deploy.js`를 켤 때 한 번만 읽어요 → `server.js`·`deploy.js`를 고치면 서버를 다시 켜야 관리자 🚀 배포하기에 반영돼요.
   - **배포할 때 디자인 파일 번호 붙이기**: `deploy.js`가 `styles.css?v=배포번호`, `content.css?v=…`로 바꿔 써요 → 배포 직후에도 새 디자인이 바로 보여요.
   - **글 고정** (2026-11-30): 관리자 글 목록의 "고정" 버튼(글쓰기의 "맨 위에 고정"과 같음). 여러 개 가능, 누른 순서대로 1, 2, 3…
     - `pinned` 값 = 고정한 시각(숫자), 0이면 고정 안 함. 예전 `true`는 1로 봐요. 다시 저장해도 순서는 그대로(`server.js`의 `setPin`).

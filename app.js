@@ -796,7 +796,10 @@ const findPost = (key) => sorted.find((p) => SLUGS[p.id] === key) || sorted.find
 function route() {
   const page = currentPage() ?? "";
   searchInput.value = "";
-  document.title = "yongbi.cloud";
+  // 탭 제목: 배포 때 만든 페이지 제목과 같게 (검색엔진이 자바스크립트를 실행한 뒤의 제목도 읽어요)
+  //   글은 renderPost 가 "글 제목 · yongbi.cloud" 로 따로 정해요
+  const section = page.startsWith("tag/") ? "#" + page.slice(4) : page.split("/")[0];
+  document.title = section && !page.startsWith("post/") ? `${section}${/^youtube\/\d+$/.test(page) ? ` ${page.split("/")[1]}페이지` : ""} · yongbi.cloud` : "yongbi.cloud";
   let active = page;
   if (page.startsWith("post/")) {
     const post = findPost(page.slice(5));
