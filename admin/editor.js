@@ -116,7 +116,7 @@
   //   받는 모양
   //     ① iframe 탭 코드: <iframe src="https://coupa.ng/코드" width="120" height="240" …></iframe>  → 쿠팡 박스 그대로
   //     ② HTML 탭 코드:   <a href="https://link.coupang.com/a/…"><img src="https://…coupangcdn.com/…" alt="상품" width height></a> → 상품 사진 박스
-  //     ③ 짧은 주소만(link.coupang.com/a/…): 박스를 만들 수 없어서 "코드를 붙여넣어 주세요" 안내
+  //     ③ 짧은 주소만(link.coupang.com/a/…): 박스는 못 만들어요 → 링크 카드 버튼에서 링크 카드로
   function parseCoupang(raw) {
     const v = String(raw || "").trim();
     const num = (re) => (v.match(re) || [])[1];
@@ -130,7 +130,9 @@
     return null;
   }
   const isCoupangConsole = (v) => /^https?:\/\/([\w-]+\.)?partners\.coupang\.com\//i.test(String(v).trim());
-  const COUPANG_NEED_CODE = "쿠팡 박스는 짧은 주소만으로는 만들 수 없어요. 파트너스 \"링크 생성\" 화면의 iframe 탭(또는 HTML 탭) 코드를 복사해서 통째로 붙여넣어 주세요";
+  // 역할 나누기 (2026-12-02 사용자 요청): 쿠팡 코드(iframe·HTML) = 임베드 버튼 → 상품 박스 / 짧은 주소 = 링크 카드 버튼 → 카드
+  const COUPANG_LINK_TO_CARD = "쿠팡 짧은 주소는 \"링크 카드\" 버튼에 넣어 주세요. 여기(다른 사이트 화면 넣기)에는 파트너스 \"링크 생성\" 화면의 iframe 탭(또는 HTML 탭) 코드를 통째로 붙여넣어요";
+  const COUPANG_CODE_TO_EMBED = "쿠팡 iframe·HTML 코드는 \"다른 사이트 화면 넣기\" 버튼에 넣어 주세요. 링크 카드에는 짧은 주소(link.coupang.com/a/…)를 넣어요";
   // 쿠팡 박스 크기: 쿠팡이 준 width·height 숫자대로 (CSS 의 "영상·사진은 꽉 차게" 규칙이 덮어쓰지 않게, 보여 줄 때만 붙여요)
   function sizeCoupang(root) {
     root.querySelectorAll("figure.coupang iframe, figure.coupang img").forEach((f) => {
@@ -322,7 +324,7 @@
           ${btn("image", "사진", ICON.image + "<span>사진</span>")}
           ${btn("gallery", "사진 여러 장", ICON.gallery + "<span>갤러리</span>")}
           ${btn("media", "영상·음악 (링크 또는 내 파일)", ICON.media + "<span>영상·음악</span>")}
-          ${btn("embed", "유튜브·사운드클라우드·스포티파이·비메오·인스타그램", ICON.embed + "<span>임베드</span>")}
+          ${btn("embed", "유튜브·사운드클라우드·스포티파이·비메오·인스타그램·쿠팡 파트너스 코드", ICON.embed + "<span>임베드</span>")}
           ${btn("card", "링크 미리보기 카드", ICON.card + "<span>링크 카드</span>")}
           ${btn("table", "표", ICON.table + "<span>표</span>")}
           ${btn("callout", "강조 상자", ICON.callout + "<span>강조 상자</span>")}
@@ -543,7 +545,7 @@
       embed: async () => {
         saveRange();
         const url = await ask({ title: "다른 사이트 화면 넣기", hint: "유튜브, 사운드클라우드, 스포티파이(곡·앨범·플레이리스트), 비메오, 인스타그램 게시물, 쿠팡 파트너스 iframe·HTML 코드를 붙여넣으세요.",
-          placeholder: "https://", check: (v) => (parseCoupang(v)?.kind === "link" ? COUPANG_NEED_CODE : parseEmbed(v) || parseCoupang(v) ? "" : "유튜브·사운드클라우드·스포티파이·비메오·인스타그램·쿠팡 파트너스 주소가 아니에요") });
+          placeholder: "https://", check: (v) => (parseCoupang(v)?.kind === "link" ? COUPANG_LINK_TO_CARD : parseEmbed(v) || parseCoupang(v) ? "" : "유튜브·사운드클라우드·스포티파이·비메오·인스타그램 주소나 쿠팡 파트너스 코드가 아니에요") });
         if (!url) restoreRange();
         else if (parseCoupang(url)) insertBlock(coupangHTML(parseCoupang(url)));
         else insertBlock(embedHTML(parseEmbed(url)));
@@ -551,16 +553,21 @@
       card: async () => {
         saveRange();
         const url = await ask({ title: "링크 미리보기 카드",
-          hint: "주소를 넣으면 그 페이지의 제목·설명·대표 사진을 가져와 카드로 만들어요.<br>쿠팡은 파트너스 <b>링크 생성</b> 화면의 <b>iframe 탭</b>(또는 HTML 탭) 코드를 통째로 붙여넣으면 쿠팡 기본 상품 박스가 들어가요.",
+          hint: "주소를 넣으면 그 페이지의 제목·설명·대표 사진을 가져와 카드로 만들어요.<br>쿠팡은 파트너스 <b>링크 생성</b>으로 받은 짧은 주소(link.coupang.com/a/…)를 넣으면 링크 카드가 돼요.",
           placeholder: "https://",
-          check: (v) => parseCoupang(v)?.kind === "link" ? COUPANG_NEED_CODE : parseCoupang(v) ? ""
+          check: (v) => parseCoupang(v)?.kind === "link" ? ""
+            : parseCoupang(v) ? COUPANG_CODE_TO_EMBED
             : isCoupangConsole(v) ? "이건 파트너스 관리 화면 주소예요. \"링크 생성\"으로 받은 link.coupang.com/a/… 주소를 넣어 주세요"
             : /^https?:\/\/(www\.)?coupang\.com\//i.test(v) ? "쿠팡은 \"링크 생성\"으로 받은 link.coupang.com/a/… 주소여야 수수료가 쌓여요"
             : /^https?:\/\/\S+$/i.test(v) ? "" : "https:// 로 시작하는 주소를 넣어 주세요" });
         if (!url) return restoreRange();
-        // 쿠팡: 입력 창 없이 쿠팡 기본 상품 박스를 바로
-        const cp = parseCoupang(url);
-        if (cp) { insertBlock(coupangHTML(cp)); note("쿠팡 상품 박스를 넣었어요 · 블로그에 파트너스 안내 문구가 자동으로 붙어요"); return; }
+        // 쿠팡 짧은 주소: 쿠팡은 로봇 접속을 막아서(403) 정보를 못 가져와요 → 바로 직접 만들기 창
+        if (parseCoupang(url)?.kind === "link") {
+          const c = await askCard({ url, site: "쿠팡" }, { pick: opts.pick,
+            note: "쿠팡은 상품 정보를 자동으로 가져올 수 없어요. 상품 이름(과 사진)을 넣어 주세요 · 블로그에 파트너스 안내 문구가 자동으로 붙어요" });
+          if (c) insertBlock(linkCardHTML(c)); else restoreRange();
+          return;
+        }
         note("링크 정보를 가져오는 중…");
         try {
           const info = await opts.linkPreview(url);
