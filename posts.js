@@ -7,7 +7,7 @@
 const POSTS = [
   {
     "title": "mixmix",
-    "category": "blog",
+    "category": "youtube",
     "date": "2026-12-02",
     "image": "",
     "media": "https://www.youtube.com/watch?v=DXimdoG9t5c&list=RDDXimdoG9t5c&start_radio=1",
@@ -15,12 +15,12 @@ const POSTS = [
     "content": "",
     "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/DXimdoG9t5c\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
     "tags": [],
-    "pinned": 0,
+    "pinned": 1796183511575,
     "id": "mx5kyvuq37f422"
   },
   {
     "title": "light up onstage",
-    "category": "blog",
+    "category": "youtube",
     "date": "2026-12-02",
     "image": "",
     "media": "https://youtu.be/ZZVU7lP2QB4?si=MCYP1e3j7_uYEPI7",
@@ -28,8 +28,34 @@ const POSTS = [
     "content": "",
     "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/ZZVU7lP2QB4\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
     "tags": [],
-    "pinned": 0,
+    "pinned": 1796183593136,
     "id": "mx5l0eic14a526"
+  },
+  {
+    "title": "deepscene",
+    "category": "youtube",
+    "date": "2026-12-02",
+    "image": "",
+    "media": "https://youtu.be/JT9geHYfxGk?si=OiunuO6q0DFXbKG5",
+    "excerpt": "노원 라우드",
+    "content": "",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JT9geHYfxGk\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
+    "tags": [],
+    "pinned": 1796183515734,
+    "id": "mx5l36ux92c385"
+  },
+  {
+    "title": "yongbi",
+    "category": "youtube",
+    "date": "2026-12-02",
+    "image": "",
+    "media": "https://youtu.be/a8GAA6TNzWk",
+    "excerpt": "yongbi",
+    "content": "",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/a8GAA6TNzWk\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
+    "tags": [],
+    "pinned": 1796183590466,
+    "id": "mx5lbpg9944405"
   },
   {
     "title": "루프세터 대구편",
