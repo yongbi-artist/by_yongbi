@@ -261,7 +261,7 @@ async function pagePosts() {
         <td>${p.image ? `<img class="row-thumb" src="../${esc(p.image)}" alt="">`
           : MD.youtubeId(p.media || "") ? `<img class="row-thumb" src="https://i.ytimg.com/vi/${MD.youtubeId(p.media)}/hqdefault.jpg" alt="">`
           : '<span class="row-thumb empty"></span>'}</td>
-        <td class="row-title">${esc(p.title)}</td>
+        <td class="row-title"><a class="row-link" href="#/posts/${esc(p.id)}" title="눌러서 글 수정">${esc(p.title)}</a></td>
         <td><span class="cat">${esc(p.category)}</span></td>
         <td>${esc(p.date)}</td>
         <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin">고정 ${pinNo.get(p.id)}</span>` : ""}</td>
@@ -275,21 +275,32 @@ async function pagePosts() {
     drawBulk();
   };
 
-  // --- [여러 글 한 번에] 체크 · 모두 선택 · Shift+클릭 ---
+  // --- [여러 글 한 번에] 체크 칸 · 줄의 빈 곳 클릭 · Shift+클릭 · 모두 선택 ---
+  //   제목 글씨(링크)를 누르면 → 글 수정 화면, 고정·수정·삭제 버튼은 원래 일
+  //   그 밖의 빈 곳이나 체크 칸을 누르면 → 그 글 선택/해제
+  //   Shift 를 누른 채 누르면 → 마지막으로 누른 글부터 지금 글까지 전부 선택 (체크 칸이면 그 칸 상태대로)
+  // Shift+클릭할 때 브라우저가 글자를 파랗게 칠(선택)하지 않게
+  $("#rows").addEventListener("mousedown", (e) => {
+    if (e.shiftKey && e.target.closest("tr[data-id]") && !e.target.closest("a, button, input, select")) e.preventDefault();
+  });
   $("#rows").addEventListener("click", (e) => {
+    const row = e.target.closest("tr[data-id]");
+    if (!row) return;
     const box = e.target.closest("[data-check]");
-    if (!box) return;
+    if (!box && e.target.closest("a, button, input, select")) return;   // 제목 링크 · 버튼은 아래(원래 동작)로
+    if (!box && getSelection().toString()) return;                       // 글자를 끌어서 고르는 중이었다면 선택은 그대로
     e.stopPropagation();
-    const id = box.closest("tr").dataset.id;
+    const id = row.dataset.id;
     const ids = visible.map((p) => p.id);
-    // Shift 를 누른 채 누르면: 마지막으로 누른 글부터 지금 글까지 전부 같은 상태로
-    const range = e.shiftKey && lastClicked && ids.includes(lastClicked)
+    const shiftRange = e.shiftKey && lastClicked && ids.includes(lastClicked);
+    const on = box ? box.checked : shiftRange ? true : !selected.has(id);
+    const range = shiftRange
       ? ids.slice(Math.min(ids.indexOf(lastClicked), ids.indexOf(id)), Math.max(ids.indexOf(lastClicked), ids.indexOf(id)) + 1)
       : [id];
-    for (const x of range) box.checked ? selected.add(x) : selected.delete(x);
+    for (const x of range) on ? selected.add(x) : selected.delete(x);
     lastClicked = id;
     draw();
-  }, true);   // true: 아래의 "줄 누르면 편집하러 가기"보다 먼저 받아요
+  }, true);   // true: 아래의 고정·삭제 버튼 처리보다 먼저 받아요
   $("#check-all").addEventListener("change", (e) => {
     for (const p of visible) e.target.checked ? selected.add(p.id) : selected.delete(p.id);
     draw();
@@ -333,7 +344,7 @@ async function pagePosts() {
   $("#q").addEventListener("input", draw);
   $("#fcat").addEventListener("change", draw);
 
-  // 표 안 클릭: 삭제 버튼이면 삭제, 아니면 그 글 편집하러 가기
+  // 표 안 버튼: 고정 · 삭제
   $("#rows").addEventListener("click", async (e) => {
     const row = e.target.closest("tr[data-id]");
     if (!row) return;
@@ -357,9 +368,7 @@ async function pagePosts() {
         refreshDeployBadge();
         pagePosts();
       } catch (err) { toast(err.message, "error"); }
-    } else if (!e.target.closest("a")) {
-      location.hash = "#/posts/" + row.dataset.id;
-    }
+    }   // 제목을 누르면 링크(#/posts/글번호)로 수정 화면에 가요. 줄의 빈 곳은 위에서 "선택"으로 처리해요
   });
 
   draw();

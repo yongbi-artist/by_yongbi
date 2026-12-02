@@ -195,6 +195,12 @@ textarea { resize: vertical; line-height: 1.7; }
 .check-col { width: 36px; padding-right: 0 !important; }
 .check-col input { width: 18px; height: 18px; padding: 0; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
 .selected-row { background: var(--panel-2); }
+/* 줄의 빈 곳 = 선택, 제목 글씨 = 수정하러 가기 (글씨에만 손가락 모양 · 밑줄) */
+#rows tr[data-id] { cursor: default; }
+#rows tr[data-id]:hover { background: var(--panel); }
+#rows tr.selected-row:hover { background: var(--panel-2); }
+.row-link { color: var(--text); cursor: pointer; text-underline-offset: 3px; }
+.row-link:hover, .row-link:focus-visible { color: var(--accent); text-decoration: underline; }
 .selected-row.pinned-row { background: var(--accent-soft-2); }
 .bulk-bar {
   position: sticky; top: 12px; z-index: 5;
