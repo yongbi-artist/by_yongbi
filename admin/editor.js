@@ -797,6 +797,10 @@
       ctx.hidden = !html;
       // 표는 칸이 아니라 표 전체를 지우도록 (wrap-del), 줄·칸 버튼은 칸(cell)을 그대로 써요
       ctx._target = b || cell || callout || toggle || quote || lay;
+      // 고른 상자의 오른쪽 위 모서리에도 "✕ 삭제" 버튼 (위 버튼 줄은 멀어서 잘 안 보여요 — 2026-12-02 사용자 요청)
+      const box = b ? null : (cell && cell.closest("table")) || callout || toggle || quote || lay;
+      const boxName = !box ? "" : box.matches("table") ? "표" : box.matches(".callout") ? "강조 상자" : box.matches("details") ? "접는 글" : box.matches("blockquote") ? "인용" : "단";
+      placeBlockDel(box, boxName);
       drawHandles(!b && lay);
     }
 
@@ -994,6 +998,45 @@
       });
     }
 
+    // ---------- 상자 통째로 지우기 (표·강조 상자·접는 글·인용·단) ----------
+    function deleteBox(box) {
+      if (!box || !body.contains(box)) return;
+      snapshot();
+      const next = box.nextElementSibling || box.previousElementSibling;
+      box.remove();
+      if (!body.firstElementChild) body.innerHTML = "<p><br></p>";
+      const r = document.createRange();
+      r.selectNodeContents(next && body.contains(next) ? next : body.firstElementChild);
+      r.collapse(true);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+      changed(); showContext();
+      note("지웠어요 · Ctrl+Z 로 되돌릴 수 있어요");
+    }
+    // 고른 상자 모서리의 "✕ 삭제" 버튼 (편집기 밖 레이어에 하나만 두고 자리만 옮겨요 → 글에는 안 섞여요)
+    var blockDel = Object.assign(document.createElement("button"), { type: "button", className: "block-del", hidden: true });   // var: 먼저 불려도 되게
+    root.append(blockDel);
+    var delBox = null;
+    var delHold = false;   // 방금 지웠으면 다음 클릭·키 입력 전까지 버튼을 숨겨요 (두 번 눌러 옆 상자까지 지워지지 않게)
+    function placeBlockDel(box, name) {
+      if (!blockDel) return;
+      if (delBox && delBox !== box) delBox.classList.remove("del-preview");
+      delBox = box && body.contains(box) && !delHold ? box : null;
+      blockDel.hidden = !delBox;
+      if (!delBox) return;
+      blockDel.textContent = `✕ ${name} 삭제`;
+      blockDel.setAttribute("aria-label", `${name} 통째로 삭제 (Ctrl+Z 로 되돌리기)`);
+      const r = delBox.getBoundingClientRect(), rr = root.getBoundingClientRect();
+      blockDel.style.top = r.top - rr.top + "px";
+      blockDel.style.left = r.right - rr.left + "px";
+    }
+    blockDel.addEventListener("mousedown", (e) => e.preventDefault());      // 누를 때 커서가 상자 밖으로 나가지 않게
+    blockDel.addEventListener("click", () => { const b2 = delBox; delHold = true; placeBlockDel(null); deleteBox(b2); });
+    ["mousedown", "keydown"].forEach((ev) => body.addEventListener(ev, () => { if (delHold) { delHold = false; setTimeout(showContext); } }));
+    blockDel.addEventListener("mouseenter", () => delBox?.classList.add("del-preview"));
+    blockDel.addEventListener("mouseleave", () => delBox?.classList.remove("del-preview"));
+    body.addEventListener("input", () => delBox && placeBlockDel(delBox, blockDel.textContent.replace(/^✕ | 삭제$/g, "")));
+    window.addEventListener("resize", () => delBox && placeBlockDel(delBox, blockDel.textContent.replace(/^✕ | 삭제$/g, "")));
+
     ctx.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
     ctx.addEventListener("click", async (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
@@ -1042,21 +1085,7 @@
         t.replaceWith(...kids);
         if (!body.firstElementChild) body.innerHTML = "<p><br></p>";
       }
-      else if (act === "wrap-del") {
-        // 표·강조 상자·접는 글·인용을 안의 글까지 통째로 지워요 (Ctrl+Z 로 되돌리기)
-        const box = t.matches("td, th") ? t.closest("table") : t;
-        snapshot();
-        const next = box.nextElementSibling || box.previousElementSibling;
-        box.remove();
-        if (!body.firstElementChild) body.innerHTML = "<p><br></p>";
-        const r = document.createRange();
-        r.selectNodeContents(next && body.contains(next) ? next : body.firstElementChild);
-        r.collapse(true);
-        getSelection().removeAllRanges(); getSelection().addRange(r);
-        changed(); showContext();
-        note("지웠어요 · Ctrl+Z 로 되돌릴 수 있어요");
-        return;
-      }
+      else if (act === "wrap-del") { deleteBox(t.matches("td, th") ? t.closest("table") : t); return; }
       else if (act.startsWith("callout-")) { t.classList.remove("tip", "warn"); if (act !== "callout-info") t.classList.add(act.slice(8)); }
       else if (act === "unwrap") {
         if (t.matches("blockquote")) t.querySelectorAll(":scope > cite").forEach((c) => c.replaceWith(Object.assign(document.createElement("p"), { innerHTML: c.innerHTML })));
@@ -1329,7 +1358,8 @@
       clone.querySelectorAll("[contenteditable]").forEach((x) => x.removeAttribute("contenteditable"));
       clone.querySelectorAll("[data-placeholder]").forEach((x) => x.removeAttribute("data-placeholder"));
       clone.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
-      clone.querySelectorAll(".col-handle").forEach((x) => x.remove());                  // 단 나누기 금색 선(편집 중에만)
+      clone.querySelectorAll(".col-handle").forEach((x) => x.remove());
+      clone.querySelectorAll(".del-preview").forEach((x) => x.classList.remove("del-preview"));                  // 단 나누기 금색 선(편집 중에만)
       clone.querySelectorAll(".cols").forEach((x) => x.classList.remove("is-active", "is-dragging"));
       clone.querySelectorAll("details.toggle").forEach((d) => d.removeAttribute("open"));
       clone.querySelectorAll("figcaption").forEach((c) => { if (!c.textContent.trim()) c.remove(); });

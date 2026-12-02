@@ -200,3 +200,14 @@
 .lay-input { position: fixed; z-index: 70; transform: translate(-50%, -50%); width: 150px; padding: 6px 12px; border: 2px solid var(--accent); border-radius: 999px;
   background: var(--bg-2); color: var(--text); font: 700 13px/1.2 var(--sans); text-align: center; outline: none; box-shadow: 0 6px 18px rgb(0 0 0 / 0.5); }
 .lay-input.bad { border-color: var(--red); }
+
+/* [상자 삭제 버튼] 고른 표·강조 상자·접는 글·인용·단의 오른쪽 위 모서리 (2026-12-02) */
+.block-del {
+  position: absolute; z-index: 6; transform: translate(-100%, -50%);
+  min-height: 28px; padding: 4px 12px; border: 1px solid var(--red); border-radius: 999px;
+  background: var(--bg-2); color: var(--red); font: 600 0.78rem/1 var(--sans); white-space: nowrap; cursor: pointer;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
+.block-del[hidden] { display: none; }
+.block-del:hover, .block-del:focus-visible { background: var(--red); color: #111; outline: none; }
+.re-body .del-preview { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 2px; }
