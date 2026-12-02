@@ -6,6 +6,17 @@
 // 스크립트가 돌고 있다는 표시 (CSS 에서 .js 로 써요: 흐르는 띠의 제목 숨기기 등)
 document.documentElement.classList.add("js");
 
+// [관리자 미리보기] 관리자 글쓰기의 "미리보기" 버튼이 /index.html?preview=1 을 작은 창(iframe)으로 열어요.
+//   저장하지 않은 글 내용을 브라우저 칸(localStorage)에서 꺼내, 글 목록에 끼워 넣고 그 글 페이지만 그려요.
+const PREVIEW = (() => {
+  if (!new URLSearchParams(location.search).has("preview")) return null;
+  try { return JSON.parse(localStorage.getItem("by_yongbi:preview") || "null"); } catch { return null; }
+})();
+if (PREVIEW) {
+  const i = POSTS.findIndex((p) => p.id === PREVIEW.id);
+  i >= 0 ? POSTS.splice(i, 1, PREVIEW) : POSTS.push(PREVIEW);
+}
+
 // ① 글을 최신 날짜순으로 정렬 (b와 a를 비교 → 큰 날짜가 앞으로)
 const sorted = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -914,4 +925,11 @@ for (const type of ["contextmenu", "copy", "cut", "dragstart", "selectstart"]) {
   document.addEventListener(type, (e) => { if (!isField(e.target)) e.preventDefault(); });
 }
 
-route();  // 처음 페이지가 열릴 때 한 번 실행
+if (PREVIEW) {
+  // 미리보기: 주소는 그대로 두고 그 글만. 블로그 안 링크는 누르지 않게 막아요(바깥 링크·카드는 새 탭으로 그대로)
+  renderPost(PREVIEW.id);
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]");
+    if (a && !a.target) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+} else route();  // 처음 페이지가 열릴 때 한 번 실행

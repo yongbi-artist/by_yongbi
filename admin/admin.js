@@ -410,6 +410,7 @@ async function pageEdit(id) {
         </div>
         <div class="edit-actions">
           <span class="badge ${post.status}" id="status-badge">${esc(statusLabel(post))}</span>
+          <button type="button" class="btn" id="preview-post">미리보기</button>
           <button type="button" class="btn" data-save="draft">임시저장</button>
           <button type="button" class="btn primary" data-save="publish" id="primary-save">발행하기</button>
         </div>
@@ -671,6 +672,27 @@ async function pageEdit(id) {
     }
   }
   page.querySelectorAll("[data-save]").forEach((b) => b.addEventListener("click", () => save(b.dataset.save)));
+
+  // --- 미리보기: 저장하지 않은 지금 내용을 블로그 글 페이지 모양 그대로 (app.js 의 PREVIEW) ---
+  $("#preview-post").addEventListener("click", () => {
+    const data = collect();
+    const preview = { ...post, ...data, id: post.id || "preview", content: "",
+      title: data.title.trim() || "(제목 없음)", date: data.date || today() };
+    try { localStorage.setItem("by_yongbi:preview", JSON.stringify(preview)); }
+    catch { toast("미리보기를 준비할 공간이 부족해요", "error"); return; }
+    const d = document.createElement("dialog");
+    d.className = "post-preview";
+    d.innerHTML = `
+      <div class="post-preview-bar">
+        <span><b>미리보기</b> <span class="muted small">저장하기 전 모습이에요 · 블로그엔 아직 안 보여요</span></span>
+        <button type="button" class="btn small" data-close>닫기 (Esc)</button>
+      </div>
+      <iframe src="/index.html?preview=1&v=${Date.now()}" title="글 미리보기"></iframe>`;
+    document.body.append(d);
+    d.querySelector("[data-close]").addEventListener("click", () => d.close());
+    d.addEventListener("close", () => { d.remove(); localStorage.removeItem("by_yongbi:preview"); });
+    d.showModal();
+  });
 
   // 단축키: Ctrl+S 저장 (지금 상태 그대로)
   form.addEventListener("keydown", (e) => {
