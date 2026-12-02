@@ -795,6 +795,45 @@
       selectedBlock = null;
       changed();
       showContext();
+      note("블록을 지웠어요 · Ctrl+Z 로 되돌릴 수 있어요");
+    }
+    // [키보드로 블록 지우기] (2026-12-02 사용자 요청: 쿠팡 박스가 지워지지 않는다)
+    //   블록(사진·영상·쿠팡 박스·링크 카드)은 글자처럼 고칠 수 없게 막아 둬서, 브라우저 기본 지우기가 건너뛰어요.
+    //   ① 여러 줄을 고르고(Ctrl+A 포함) Delete·Backspace → 고른 범위에 걸친 블록도 함께 지워요
+    //   ② 블록 바로 아래 줄 맨 앞에서 Backspace / 바로 위 줄 끝에서 Delete → 그 블록을 먼저 골라요 (한 번 더 누르면 지워짐)
+    const BLOCK = "figure, a.link-card";
+    function keyDeleteBlocks(e) {
+      const s = getSelection();
+      if (!s.rangeCount || !inBody(s.anchorNode)) return;
+      const r = s.getRangeAt(0);
+      const anc = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentNode;
+      if (anc.closest("figcaption")) return;                           // 사진 설명 칸 안에서는 글자 지우기 그대로
+      if (!r.collapsed) {
+        const blocks = [...body.querySelectorAll(BLOCK)].filter((b) => r.intersectsNode(b)).map(topBlock);
+        if (!blocks.length) return;
+        e.preventDefault();
+        snapshot();
+        blocks.forEach((b) => b.remove());
+        r.deleteContents();
+        [...body.children].forEach((el) => { if (el.matches("p, h2, h3, h4") && !el.textContent && !el.querySelector("img, br")) el.remove(); });
+        if (!body.firstElementChild) body.innerHTML = "<p><br></p>";
+        selectedBlock = null;
+        changed();
+        showContext();
+        note("지웠어요 · Ctrl+Z 로 되돌릴 수 있어요");
+        return;
+      }
+      const line = topBlock(anc);
+      if (!line || line === body || line.matches(BLOCK)) return;
+      const side = document.createRange();
+      side.selectNodeContents(line);
+      if (e.key === "Backspace") side.setEnd(r.startContainer, r.startOffset); else side.setStart(r.endContainer, r.endOffset);
+      if (side.toString() !== "" || side.cloneContents().querySelector("img, iframe")) return;   // 줄 맨 앞·끝이 아니면 그대로
+      const near = e.key === "Backspace" ? line.previousElementSibling : line.nextElementSibling;
+      if (!near?.matches(BLOCK)) return;
+      e.preventDefault();
+      selectBlock(near);
+      note("블록을 골랐어요 · 한 번 더 누르면 지워져요");
     }
     function pasteBlock() {
       // 블록을 고른 상태면 그 블록 바로 뒤에, 아니면 커서 자리에
@@ -847,7 +886,8 @@
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") {
-        if (selectedBlock && !e.target.closest?.("figcaption")) { e.preventDefault(); removeBlock(selectedBlock); }
+        if (selectedBlock && !e.target.closest?.("figcaption")) { e.preventDefault(); removeBlock(selectedBlock); return; }
+        keyDeleteBlocks(e);
       }
     });
     body.addEventListener("input", changed);

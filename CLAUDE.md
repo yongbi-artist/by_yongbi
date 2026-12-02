@@ -78,6 +78,7 @@
     - `sanitize.js`: iframe `coupa.ng/코드` 허락 + width·height(숫자) + 쿠팡 박스는 `referrerpolicy="unsafe-url"`. 쿠팡 글자 링크는 `rel="sponsored nofollow noopener"`.
     - **파트너스 안내 문구 자동**: 쿠팡 링크·박스가 있는 글은 본문 맨 위에 "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."(`app.js` `.aff-note`, 검색엔진용 본문 `seo.js`에도).
     - **편집기 블록 넣기 버그 고침**(`insertBlock`): 글줄 한가운데서 카드를 넣으면 브라우저 기능이 카드를 두 조각(제목/사진·가격)으로 쪼개던 문제 → 문단에서는 직접 넣어요(빈 줄 자리 · 줄 끝 뒤 · 줄 앞 · 한가운데면 줄을 나눠 사이). Ctrl+Z 되돌리기 됨.
+  - **키보드로 블록 지우기** (2026-12-02, `editor.js`의 `keyDeleteBlocks`): 블록(사진·영상·쿠팡 박스·링크 카드)은 `contenteditable=false`라 브라우저 기본 지우기가 건너뛰어서 Ctrl+A+Delete로도 안 지워졌어요. 이제 ① 여러 줄·전체를 고르고 Delete/Backspace → 걸친 블록도 함께 지움 ② 블록 바로 아래 줄 맨 앞 Backspace / 바로 위 줄 끝 Delete → 블록을 먼저 고르고, 한 번 더 누르면 지움. Ctrl+Z 되돌리기 됨. (원래 방법: 블록 클릭 → Delete 또는 위 "블록 빼기")
   - **글쓰기 "미리보기" 버튼** (2026-12-02, 임시저장 왼쪽): 저장 안 한 지금 내용을 화면 가득한 창에서 진짜 블로그 글 페이지 모양으로. `admin.js`가 `collect()` 값을 브라우저 칸 `by_yongbi:preview`에 넣고 iframe으로 `/index.html?preview=1`을 열면, `app.js`의 `PREVIEW`가 그 글을 글 목록에 끼워 넣고 `renderPost`만 그려요(블로그 안 링크는 막음, 창 닫으면 칸 지움). `/index.html`은 admin.yongbi.cloud에서도 열려서 서버 수정 없음.
   - **배포할 때 디자인 파일 번호 붙이기**: `deploy.js`가 `styles.css?v=배포번호`, `content.css?v=…`로 바꿔 써요 → 배포 직후에도 새 디자인이 바로 보여요.
   - **글 여러 개 한 번에** (2026-12-02): 관리자 글 목록에 체크 칸 · "모두 선택"(지금 보이는 글만). **줄의 빈 곳을 누르면 선택/해제, Shift+빈 곳 = 범위 선택, 제목 글씨(링크)를 누르면 수정 화면**(2026-12-02 사용자 요청). 고르면 위에 도구줄: 발행 · 임시저장으로 · 카테고리 이동 · 고정 · 고정 해제 · 삭제 · 선택 해제(발행·내리기·삭제는 확인 창에 제목 목록). 서버 `POST /api/posts/bulk {ids, action, value}` 가 한 번에 처리하고 한 번만 저장해요(`admin.js`의 `pagePosts`, `runBulk`).
