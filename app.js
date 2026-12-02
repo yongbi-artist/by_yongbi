@@ -266,7 +266,10 @@ function renderYoutube(n) {
     </nav>`;
   withSide("youtube", `
     <section class="page yt-page">
-      <div class="section-head"><h2>YouTube</h2><p>영상 ${list.length}편${pages > 1 ? ` · ${n} / ${pages} 페이지` : ""}</p></div>
+      <div class="cat-row-head">
+        <h2>YouTube</h2>
+        <span class="cat-count">영상 ${list.length}편${pages > 1 ? ` · ${n} / ${pages} 페이지` : ""}</span>
+      </div>
       ${items.length ? `<div class="yt-list">${FILM}${items.map(ytItem).join(FILM)}${FILM}</div>` : "<p>아직 영상이 없어요.</p>"}
       ${pager}
     </section>`);
