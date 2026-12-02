@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://yongbi.cloud/main</loc><lastmod>2026-11-30</lastmod><priority>1.0</priority></url>
+  <url><loc>https://yongbi.cloud/main</loc><lastmod>2026-12-02</lastmod><priority>1.0</priority></url>
   <url><loc>https://yongbi.cloud/main/yongbi</loc><priority>0.6</priority></url>
   <url><loc>https://yongbi.cloud/main/music</loc><lastmod>2026-11-27</lastmod><priority>0.7</priority></url>
   <url><loc>https://yongbi.cloud/main/blog</loc><lastmod>2026-11-29</lastmod><priority>0.7</priority></url>
   <url><loc>https://yongbi.cloud/main/review</loc><lastmod>2026-11-15</lastmod><priority>0.7</priority></url>
   <url><loc>https://yongbi.cloud/main/video</loc><lastmod>2026-11-24</lastmod><priority>0.7</priority></url>
-  <url><loc>https://yongbi.cloud/main/youtube</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
+  <url><loc>https://yongbi.cloud/main/youtube</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
+  <url><loc>https://yongbi.cloud/main/post/mixmix</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
+  <url><loc>https://yongbi.cloud/main/post/light-up-onstage</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
+  <url><loc>https://yongbi.cloud/main/post/deepscene</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
+  <url><loc>https://yongbi.cloud/main/post/yongbi</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
   <url><loc>https://yongbi.cloud/main/post/%EB%A3%A8%ED%94%84%EC%84%B8%ED%84%B0-%EB%8C%80%EA%B5%AC%ED%8E%B8</loc><lastmod>2026-11-30</lastmod><priority>0.8</priority></url>
   <url><loc>https://yongbi.cloud/main/post/20261128-FC%EC%84%9C%EC%9A%B8-VS-%EB%8C%80%EC%A0%84-%ED%95%98%EB%82%98-%EC%8B%9C%ED%8B%B0%EC%A6%8C-%EC%86%90%EC%A0%95%EB%B2%94</loc><lastmod>2026-11-29</lastmod><priority>0.8</priority></url>
   <url><loc>https://yongbi.cloud/main/post/%EB%82%98%EB%8A%94-%EA%B9%80%EC%98%81%ED%95%84%EC%9D%B4%EB%8B%A4</loc><lastmod>2026-11-28</lastmod><priority>0.8</priority></url>
