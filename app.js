@@ -624,6 +624,8 @@ function renderPost(id) {
   const older = same[j + 1];   // 같은 카테고리의 더 예전 글
   document.title = `${post.title} · yongbi.cloud`;
   const body = bodyHTML(post);
+  // [쿠팡 파트너스] 쿠팡 수수료 링크가 있는 글은 맨 위에 안내 문구를 꼭 보여 줘요 (쿠팡 약관 · 공정위 표시 규칙)
+  const coupang = /https:\/\/(link\.coupang\.com|coupa\.ng)\//i.test(body);
 
   view.innerHTML = `
     <div class="post-layout">
@@ -639,6 +641,7 @@ function renderPost(id) {
       ${heroMedia(post, body)}
 
       <div class="post-content md rich">
+        ${coupang ? `<p class="aff-note">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>` : ""}
         ${body || `<p class="muted">${esc(post.excerpt)}</p>`}
       </div>
       ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>

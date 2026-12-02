@@ -115,6 +115,8 @@ function bodies(POSTS, PROFILE, slugs) {
     const same = sorted.filter((x) => x.category === p.category && x !== p).slice(0, 10);
     // 대표 사진 · 대표 영상 (본문에 이미 같은 것이 있으면 빼요)
     let body = cleanBody(p);
+    // 쿠팡 파트너스 링크가 있으면 안내 문구도 같이 (검색엔진·방문자 모두 같은 내용)
+    if (/https:\/\/(link\.coupang\.com|coupa\.ng)\//i.test(p.html || p.content || "")) body = "<p>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>\n" + body;
     const yt = youtubeId(p.media);
     if (yt && !body.includes(`v=${yt}`)) body = `<p><a href="https://www.youtube.com/watch?v=${yt}">유튜브 영상 보기</a></p>\n` + body;
     if (p.image && !body.includes(esc(assetUrl(p.image)))) body = `<img src="${esc(assetUrl(p.image))}" alt="${esc(p.title)}" loading="lazy">\n` + body;

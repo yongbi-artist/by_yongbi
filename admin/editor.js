@@ -96,11 +96,41 @@
       .map((m) => `<img src="${esc(rootPath(m.path))}" alt="" loading="lazy">`).join("")}</div><figcaption></figcaption></figure>`;
   }
 
+  // ---------- 링크 카드 ----------
+  //   c = { url, title, description, site, image, salesPrice, originPrice, discountRate }
+  //   쿠팡 파트너스 링크면 class="coupang" + 가격 줄. 광고 표시(rel)는 sanitize.js 가 붙여요
+  const COUPANG_LINK = /^https:\/\/(link\.coupang\.com|coupa\.ng)\//i;
+  const won = (n) => (Number(String(n).replace(/[^\d]/g, "")) || 0).toLocaleString("ko-KR") + "원";
   function linkCardHTML(c) {
     const host = (() => { try { return new URL(c.url).hostname.replace(/^www\./, ""); } catch { return ""; } })();
-    return `<a class="link-card${c.image ? "" : " no-image"}" href="${esc(c.url)}"><span class="lc-text"><span class="lc-title">${esc(c.title || host)}</span>${
-      c.description ? `<span class="lc-desc">${esc(c.description)}</span>` : ""}<span class="lc-site">${esc(c.site || host)}</span></span>${
+    const coupang = COUPANG_LINK.test(c.url || "");
+    const sale = String(c.salesPrice || "").replace(/[^\d]/g, ""), origin = String(c.originPrice || "").replace(/[^\d]/g, "");
+    const rate = String(c.discountRate || "").replace(/[^\d]/g, "");
+    const price = coupang && sale ? `<span class="lc-price">${origin && origin !== sale ? `<del>${won(origin)}</del> ` : ""}<strong>${won(sale)}</strong>${
+      rate && rate !== "0" ? ` <em>${esc(rate)}%</em>` : ""}</span>` : "";
+    return `<a class="link-card${coupang ? " coupang" : ""}${c.image ? "" : " no-image"}" href="${esc(c.url)}"><span class="lc-text"><span class="lc-title">${esc(c.title || host)}</span>${
+      c.description ? `<span class="lc-desc">${esc(c.description)}</span>` : ""}${price}<span class="lc-site">${esc(c.site || (coupang ? "쿠팡" : host))}</span></span>${
       c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : ""}</a>`;
+  }
+  // 본문에 있는 카드 → 다시 c 모양으로 (카드 고치기 창에 채워 넣으려고)
+  function readCard(a) {
+    const t = (sel) => a.querySelector(sel)?.textContent.trim() || "";
+    return { url: a.getAttribute("href") || "", title: t(".lc-title"), description: t(".lc-desc"), site: t(".lc-site"),
+      image: a.querySelector("img")?.getAttribute("src") || "",
+      salesPrice: t(".lc-price strong").replace(/[^\d]/g, ""), originPrice: t(".lc-price del").replace(/[^\d]/g, ""), discountRate: t(".lc-price em").replace(/[^\d]/g, "") };
+  }
+  // 쿠팡 파트너스 "링크 만들기" 화면 주소 → 상품 이름·사진·가격 (주소 안에 들어 있어요. 쿠팡 사이트에 접속하지 않아요)
+  //   예: https://partners.coupang.com/...#affiliate/ws/linkgeneration/PRODUCT/…?product%5Btitle%5D=…&product%5BsalesPrice%5D=…
+  function parseCoupangConsole(raw) {
+    let u;
+    try { u = new URL(String(raw).trim()); } catch { return null; }
+    if (!/(^|\.)partners\.coupang\.com$/i.test(u.hostname)) return null;
+    const q = (u.hash.split("?")[1] || u.search.slice(1));
+    const p = new URLSearchParams(q);
+    const g = (k) => (p.get(`product[${k}]`) || "").trim();
+    if (!g("title")) return null;
+    return { title: g("title"), image: /^https:\/\//.test(g("image")) ? g("image") : "", salesPrice: g("salesPrice"),
+      originPrice: g("originPrice"), discountRate: g("discountRate"), site: "쿠팡" };
   }
 
   // ---------- 작은 입력 창 ----------
@@ -135,6 +165,90 @@
       d.showModal();
       input.focus();
       input.select();
+    });
+  }
+
+  // [링크 카드] 직접 고치기 창: 제목·설명·사진·사이트 이름 (+ 쿠팡이면 가격). 오른쪽에 카드가 바로 보여요
+  //   자동으로 못 가져온 사이트(쿠팡처럼 로봇을 막은 곳)나, 가져온 내용을 고치고 싶을 때 써요
+  //   돌려주는 값: 카드 정보 c 또는 null(취소)
+  function askCard(init, { pick, note = "" } = {}) {
+    return new Promise((resolve) => {
+      const c = { url: "", title: "", description: "", site: "", image: "", salesPrice: "", originPrice: "", discountRate: "", ...init };
+      const d = document.createElement("dialog");
+      d.className = "picker ask card-ask";
+      d.innerHTML = `
+        <form method="dialog" class="ask-body">
+          <h2>링크 카드 ${init.title ? "고치기" : "만들기"}</h2>
+          ${note ? `<p class="small card-note">${esc(note)}</p>` : ""}
+          <div class="card-ask-grid">
+            <div class="card-fields">
+              <label class="field">이동할 주소 <input name="url" placeholder="https://" autocomplete="off"></label>
+              <label class="field coupang-only">쿠팡 파트너스 화면 주소 <span class="hint">(선택) 붙여넣으면 상품 이름·사진·가격이 채워져요</span>
+                <input name="console" placeholder="https://partners.coupang.com/…" autocomplete="off"></label>
+              <label class="field">제목 <input name="title" maxlength="200"></label>
+              <label class="field">설명 <span class="hint">(선택)</span> <textarea name="description" rows="2" maxlength="300"></textarea></label>
+              <label class="field">사이트 이름 <span class="hint">(비우면 주소에서 자동)</span> <input name="site" maxlength="60"></label>
+              <div class="field">사진 <span class="hint">(선택) 사진 주소를 붙여넣거나 내 사진에서 골라요</span>
+                <div class="row-buttons"><input name="image" placeholder="https:// 또는 비워 두기" autocomplete="off">
+                  ${pick ? `<button type="button" class="btn small" data-pick>내 사진</button>` : ""}</div></div>
+              <div class="row-3 coupang-only">
+                <label class="field">판매가 <input name="salesPrice" inputmode="numeric" placeholder="36900"></label>
+                <label class="field">원래 가격 <input name="originPrice" inputmode="numeric" placeholder="37900"></label>
+                <label class="field">할인율 % <input name="discountRate" inputmode="numeric" placeholder="2"></label>
+              </div>
+            </div>
+            <div class="card-preview"><p class="side-label">미리보기</p><div class="rich" data-preview></div></div>
+          </div>
+          <p class="error small" data-err></p>
+          <div class="row-buttons end">
+            <button type="button" class="btn" data-cancel>취소</button>
+            <button class="btn primary" value="ok">${init.title ? "고치기" : "넣기"}</button>
+          </div>
+        </form>`;
+      document.body.append(d);
+      const f = d.querySelector("form");
+      const keys = ["url", "title", "description", "site", "image", "salesPrice", "originPrice", "discountRate"];
+      for (const k of keys) f[k].value = c[k] || "";
+      const read = () => Object.fromEntries(keys.map((k) => [k, f[k].value.trim()]));
+      const draw = () => {
+        const v = read();
+        const isCoupang = COUPANG_LINK.test(v.url) || !!f.console.value.trim() || /쿠팡/.test(v.site);
+        d.querySelectorAll(".coupang-only").forEach((x) => (x.hidden = !isCoupang && !/coupang/i.test(v.url)));
+        d.querySelector("[data-preview]").innerHTML = /^https?:\/\//.test(v.url) || v.title
+          ? Sanitize.clean(linkCardHTML({ ...v, url: v.url || "https://link.coupang.com/a/" }))
+          : '<p class="muted small">주소와 제목을 넣으면 카드가 보여요</p>';
+      };
+      f.addEventListener("input", (e) => {
+        if (e.target.name === "console") {
+          const info = parseCoupangConsole(e.target.value);
+          d.querySelector("[data-err]").textContent = e.target.value.trim() && !info ? "쿠팡 파트너스 상품 화면 주소가 아닌 것 같아요" : "";
+          if (info) for (const [k, v] of Object.entries(info)) if (f[k]) f[k].value = v;
+        }
+        draw();
+      });
+      d.querySelector("[data-pick]")?.addEventListener("click", async () => {
+        const m = await pick("image");
+        if (m) { f.image.value = rootPath(m.path); draw(); }
+      });
+      f.addEventListener("submit", (e) => {
+        const v = read();
+        let err = "";
+        if (parseCoupangConsole(v.url)) err = "이건 파트너스 관리 화면 주소예요. \"링크 생성\"으로 받은 link.coupang.com/a/… 주소를 넣어 주세요 (화면 주소는 아래 칸에)";
+        else if (!/^https?:\/\/\S+$/i.test(v.url)) err = "이동할 주소를 https:// 로 넣어 주세요";
+        else if (/coupang\.com/i.test(v.url) && !COUPANG_LINK.test(v.url)) err = "쿠팡은 \"링크 생성\"으로 받은 link.coupang.com/a/… 주소여야 수수료가 쌓여요";
+        else if (!v.title) err = "제목을 넣어 주세요";
+        else if (v.image && !/^(https:\/\/|\/assets\/)/.test(v.image)) err = "사진 주소는 https:// 로 시작하거나 내 사진에서 골라 주세요";
+        if (err && e.submitter?.value === "ok") { e.preventDefault(); d.querySelector("[data-err]").textContent = err; }
+      });
+      d.querySelector("[data-cancel]").addEventListener("click", () => d.close());
+      d.addEventListener("close", () => {
+        const v = d.returnValue === "ok" ? read() : null;
+        d.remove();
+        resolve(v);
+      });
+      draw();
+      d.showModal();
+      (f.url.value ? f.title : f.url).focus();
     });
   }
 
@@ -262,19 +376,56 @@
     }
 
     // ---------- 블록 끼워 넣기 ----------
+    // 블록(사진·카드·영상·표…)을 커서 자리에 넣기
+    //   브라우저 기본 기능(insertHTML)은 글줄 한가운데에 넣으면 카드 같은 블록을 두 조각으로 쪼개 버려요
+    //   (제목만 한 조각, 사진·가격은 다른 조각). 그래서 문단(p·제목)에서는 직접 넣어요:
+    //   빈 줄이면 그 줄 자리에 · 줄 끝이면 그 줄 뒤에 · 줄 맨 앞이면 그 줄 앞에 · 한가운데면 커서에서 줄을 나눠 사이에
     function insertBlock(html) {
       restoreRange();
-      // 커서가 사진·카드 같은 블록 안이면 그 블록 뒤로
       const s = getSelection();
-      const holder = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode).closest?.("figure, a.link-card");
-      if (holder && body.contains(holder)) {
-        const r = document.createRange();
-        r.setStartAfter(holder);
-        r.collapse(true);
-        s.removeAllRanges();
-        s.addRange(r);
+      const at = s.anchorNode && inBody(s.anchorNode) ? (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode) : null;
+      const holder = at && at.closest("figure, a.link-card");
+      const para = !holder && at && at.closest("p, h2, h3, h4");
+      const inside = para && para.parentElement === body;      // 본문 바로 아래 문단일 때만 (표·강조 상자 안은 기본 기능으로)
+      if (!holder && !inside && at) {
+        document.execCommand("insertHTML", false, html + "<p><br></p>");
+        prepare();
+        changed();
+        return;
       }
-      document.execCommand("insertHTML", false, html + "<p><br></p>");
+      snapshot();                                               // Ctrl+Z 로 되돌릴 수 있게
+      const tpl = document.createElement("template");
+      tpl.innerHTML = html;
+      const nodes = [...tpl.content.childNodes];
+      const next = Object.assign(document.createElement("p"), { innerHTML: "<br>" });   // 블록 아래 이어 쓸 빈 줄
+      if (holder || !at) {
+        const ref = holder ? topBlock(holder) : null;
+        ref ? ref.after(...nodes, next) : body.append(...nodes, next);
+      } else {
+        const r = s.getRangeAt(0);
+        const before = document.createRange(); before.selectNodeContents(para); before.setEnd(r.startContainer, r.startOffset);
+        const after = document.createRange(); after.selectNodeContents(para); after.setStart(r.endContainer, r.endOffset);
+        const empty = (rg) => !rg.toString().trim() && !rg.cloneContents().querySelector?.("img");
+        if (!para.textContent.trim() && !para.querySelector("img")) para.replaceWith(...nodes, next);   // 빈 줄
+        else if (empty(after)) para.after(...nodes, next);                                              // 줄 끝
+        else if (empty(before)) { para.before(...nodes); next.remove(); }                               // 줄 맨 앞
+        else {                                                                                           // 한가운데: 줄 나누기
+          const tail = para.cloneNode(false);
+          tail.append(after.extractContents());
+          para.after(...nodes, tail);
+          next.remove();
+        }
+      }
+      // 커서는 넣은 블록 바로 다음 줄로
+      const land = nodes[nodes.length - 1]?.nextElementSibling;
+      if (land) {
+        const c = document.createRange();
+        c.selectNodeContents(land);
+        c.collapse(true);
+        s.removeAllRanges();
+        s.addRange(c);
+        saveRange();
+      }
       prepare();
       changed();
     }
@@ -402,17 +553,27 @@
       },
       card: async () => {
         saveRange();
-        const url = await ask({ title: "링크 미리보기 카드", hint: "주소를 넣으면 그 페이지의 제목·설명·대표 사진을 가져와 카드로 만들어요.",
+        const url = await ask({ title: "링크 미리보기 카드",
+          hint: "주소를 넣으면 그 페이지의 제목·설명·대표 사진을 가져와 카드로 만들어요.<br>쿠팡은 파트너스 <b>링크 생성</b>으로 받은 <code>link.coupang.com/a/…</code> 주소나, 상품을 고른 <b>파트너스 화면 주소</b>를 넣어 주세요.",
           placeholder: "https://", check: (v) => (/^https?:\/\/\S+$/i.test(v) ? "" : "https:// 로 시작하는 주소를 넣어 주세요") });
         if (!url) return restoreRange();
+        const make = async (init, msg) => {
+          const c = await askCard(init, { pick: opts.pick, note: msg });
+          if (c) insertBlock(linkCardHTML(c)); else restoreRange();
+          note("");
+        };
+        // 쿠팡: 쿠팡 사이트는 로봇 접속을 막아 두어서 자동으로 못 가져와요 → 주소 안의 상품 정보 / 직접 입력
+        const consoleInfo = parseCoupangConsole(url);
+        if (consoleInfo) return make({ ...consoleInfo, url: "" }, "상품 정보를 채웠어요. 위 칸에 \"링크 생성\"으로 받은 link.coupang.com/a/… 주소를 넣어 주세요");
+        if (COUPANG_LINK.test(url)) return make({ url, site: "쿠팡" }, "쿠팡은 자동으로 정보를 못 가져와요. 파트너스 화면 주소를 붙여넣거나 상품 이름·사진·가격을 직접 넣어 주세요");
         note("링크 정보를 가져오는 중…");
         try {
           const info = await opts.linkPreview(url);
+          if (!info.title) throw new Error("이 페이지에는 제목 정보가 없어요. 직접 넣어 주세요");
           insertBlock(linkCardHTML(info));
-          note("");
+          note("카드를 넣었어요 · 카드를 고르고 \"카드 고치기\"로 내용을 바꿀 수 있어요");
         } catch (err) {
-          insertBlock(linkCardHTML({ url }));
-          note("페이지 정보를 못 가져와서 주소만 넣었어요");
+          await make({ url }, err.message || "페이지 정보를 못 가져왔어요. 직접 넣어 주세요");
         }
       },
       table: () => {
@@ -475,7 +636,7 @@
           cbtn("add-images", "사진 더하기") + `<span class="sep"></span>` + move;
       } else if (b) {
         const name = b.matches("a.link-card") ? "링크 카드" : b.matches("figure.embed") ? "임베드" : "영상·음악";
-        html = `<span class="label">${name}</span>` + move;
+        html = `<span class="label">${name}</span>` + (b.matches("a.link-card") ? cbtn("card-edit", "카드 고치기") + `<span class="sep"></span>` : "") + move;
       } else if (cell) {
         html = `<span class="label">표</span>` + cbtn("row-add", "줄 추가") + cbtn("col-add", "칸 추가") +
           cbtn("row-del", "줄 빼기") + cbtn("col-del", "칸 빼기") + `<span class="sep"></span>` + cbtn("table-del", "표 빼기");
@@ -503,6 +664,18 @@
       else if (act === "add-images") {
         const list = await opts.pick("image", true);
         (list || []).forEach((m) => block.querySelector(".gallery-grid").insertAdjacentHTML("beforeend", `<img src="${esc(rootPath(m.path))}" alt="" loading="lazy">`));
+      }
+      else if (act === "card-edit") {
+        const c = await askCard(readCard(block), { pick: opts.pick });
+        if (!c) return;
+        snapshot();
+        const tpl = document.createElement("template");
+        tpl.innerHTML = linkCardHTML(c);
+        const fresh = tpl.content.firstElementChild;
+        block.replaceWith(fresh);
+        prepare();
+        selectedBlock = fresh;
+        fresh.classList.add("is-selected");
       }
       else if (act === "cut") { copyBlock(block); removeBlock(block); return; }
       else if (act === "copy") { copyBlock(block); return; }

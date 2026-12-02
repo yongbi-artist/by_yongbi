@@ -15,7 +15,7 @@
     STRONG: [], B: [], EM: [], I: [], U: [], S: [], DEL: [], STRIKE: [], MARK: [], SUB: [], SUP: [],
     CODE: [], PRE: [], BLOCKQUOTE: [], CITE: [],
     UL: [], OL: [], LI: [],
-    A: ["href", "target", "rel"],
+    A: ["href", "target", "rel", "referrerpolicy"],
     SPAN: [], DIV: [],
     FIGURE: [], FIGCAPTION: [],
     IMG: ["src", "alt", "loading", "width", "height"],
@@ -52,6 +52,8 @@
   ];
 
   const badUrl = (u) => /^\s*(javascript|data|vbscript|file):/i.test(u);
+  // 쿠팡 파트너스 수수료 링크 (링크 생성으로 받은 짧은 주소)
+  const COUPANG = /^https:\/\/(link\.coupang\.com|coupa\.ng)\//i;
 
   function cleanAttrs(el) {
     const tag = el.tagName;
@@ -76,7 +78,14 @@
     // 바깥으로 가는 링크는 새 탭 + 안전 설정
     if (tag === "A" && /^https?:/i.test(el.getAttribute("href") || "")) {
       el.setAttribute("target", "_blank");
-      el.setAttribute("rel", "noopener noreferrer");
+      if (COUPANG.test(el.getAttribute("href"))) {
+        // 쿠팡 파트너스 링크: 광고 링크 표시(sponsored · 검색엔진 규칙) + 쿠팡 안내대로 어디서 왔는지(referrer)를 함께 보내요
+        el.setAttribute("rel", "sponsored nofollow noopener");
+        el.setAttribute("referrerpolicy", "unsafe-url");
+      } else {
+        el.setAttribute("rel", "noopener noreferrer");
+        el.removeAttribute("referrerpolicy");
+      }
     }
     // iframe 은 허락한 주소가 아니면 지움
     if (tag === "IFRAME" && !FRAMES.some((re) => re.test(el.getAttribute("src") || ""))) return false;

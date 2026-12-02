@@ -573,42 +573,62 @@ async function safeUrl(raw) {
   return u;
 }
 
+// 우리가 누구인지 솔직하게 밝혀요 (사이트를 속이는 이름은 쓰지 않아요). 로봇을 막아 둔 사이트(예: 쿠팡)는 직접 입력으로
+const PREVIEW_UA = "Mozilla/5.0 (compatible; yongbi.cloud-link-preview/1.0; +https://yongbi.cloud)";
+// &amp; &#064; &#x2022; 같은 표시를 글자로
+const decodeEntities = (t) => String(t || "")
+  .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(Number(d)))
+  .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+
 async function linkPreview(raw) {
   let u = await safeUrl(raw);
+  // 네이버 블로그: PC 주소는 글이 안쪽 작은 창(iframe)에 있어서 정보가 없어요 → 같은 글의 모바일 주소(공개 페이지)를 읽어요
+  if (/^(www\.)?blog\.naver\.com$/i.test(u.hostname)) u = await safeUrl("https://m.blog.naver.com" + u.pathname + u.search);
   let res;
   for (let hop = 0; hop < 4; hop++) {                       // 다른 주소로 넘어가면 그때마다 다시 검사
     res = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(8000),
-      headers: { "User-Agent": "Mozilla/5.0 (link preview)", "Accept": "text/html" } });
+      headers: { "User-Agent": PREVIEW_UA, "Accept": "text/html", "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.5" } });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       u = await safeUrl(new URL(res.headers.get("location"), u).href);
       continue;
     }
     break;
   }
+  if (res.status === 401 || res.status === 403 || res.status === 429)
+    throw new Error("이 사이트는 자동으로 정보를 가져가는 걸 막아 두었어요. 제목·사진을 직접 넣어 주세요");
   if (!res.ok) throw new Error(`페이지를 열 수 없어요 (${res.status})`);
   // 앞부분 1MB 만 읽기
   const reader = res.body.getReader();
-  let html = "", size = 0;
-  const decoder = new TextDecoder();
+  const chunks = [];
+  let size = 0;
   while (size < 1_000_000) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    html += decoder.decode(value, { stream: true });
+    chunks.push(value);
   }
   reader.cancel().catch(() => {});
+  const buf = Buffer.concat(chunks);
+  // 글자 방식: 응답 머리 → 페이지 안 <meta charset> → 기본 UTF-8 (옛 한국 사이트는 EUC-KR 이 많아요)
+  let charset = ((res.headers.get("content-type") || "").match(/charset=["']?([\w-]+)/i) || [])[1]
+    || (buf.toString("latin1", 0, 4096).match(/<meta[^>]+charset=["']?([\w-]+)/i) || [])[1] || "utf-8";
+  charset = charset.toLowerCase().replace(/^(ks_c_5601-1987|ksc5601|cp949)$/, "euc-kr");
+  let html;
+  try { html = new TextDecoder(charset).decode(buf); } catch { html = new TextDecoder("utf-8").decode(buf); }
   const meta = (key) => {
     const re = new RegExp(`<meta[^>]+(?:property|name)\\s*=\\s*["']${key}["'][^>]*>`, "i");
     const tag = html.match(re)?.[0];
-    const val = tag && tag.match(/content\s*=\s*["']([^"']*)["']/i);
-    return val ? val[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim() : "";
+    const val = tag && (tag.match(/content\s*=\s*"([^"]*)"/i) || tag.match(/content\s*=\s*'([^']*)'/i));
+    return val ? decodeEntities(val[1]).trim() : "";
   };
-  const title = meta("og:title") || meta("twitter:title") || (html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || "").trim();
+  const title = meta("og:title") || meta("twitter:title") || decodeEntities(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || "").trim();
   const description = meta("og:description") || meta("description") || meta("twitter:description");
   let image = meta("og:image") || meta("twitter:image");
   if (image) { try { image = new URL(image, u).href; } catch { image = ""; } }
   if (image && !/^https?:/.test(image)) image = "";
-  return { url: u.href, title: title.slice(0, 200), description: description.slice(0, 300), image, site: meta("og:site_name").slice(0, 60) };
+  // 카드가 가리킬 주소는 사용자가 넣은 원래 주소 (네이버 모바일 주소로 바꿔 읽었어도)
+  return { url: new URL(raw).href, title: title.slice(0, 200), description: description.slice(0, 300), image, site: meta("og:site_name").slice(0, 60) };
 }
 
 // =========================================================

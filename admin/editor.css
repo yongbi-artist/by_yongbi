@@ -132,6 +132,26 @@
 
 /* [영상·음악] 링크로 넣기 창: 붙여넣은 주소의 플레이어 미리보기 */
 .picker.ask:has(.ask-preview) { width: min(640px, 94vw); }
+/* [링크 카드] 직접 고치기 창: 왼쪽 입력 · 오른쪽 미리보기 */
+.picker.ask.card-ask { width: min(920px, 96vw); }
+.card-ask-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.card-fields .field { margin-bottom: 12px; }
+.card-fields .row-buttons { display: flex; gap: 8px; }
+.card-fields .row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.card-fields [hidden] { display: none; }
+.card-preview { position: sticky; top: 0; }
+.card-preview .side-label { margin: 0 0 8px; }
+.card-preview .rich a.link-card { margin: 0; }
+.card-note { color: var(--accent); line-height: 1.6; }
+/* 창이 화면보다 길어도 "넣기·취소" 버튼은 늘 아래에 보이게, 칸 사이는 촘촘하게 */
+.picker.ask.card-ask { max-height: 92vh; }
+.card-ask .ask-body { gap: 10px; }
+.card-ask .ask-body > .row-buttons.end { position: sticky; bottom: -26px; margin: 0 -26px -26px; padding: 12px 26px 18px; background: var(--bg-2); border-top: 1px solid var(--line); }
+.card-fields .field { margin-bottom: 8px; gap: 4px; }
+.card-fields textarea { min-height: 0; }
+.card-fields .row-buttons input { flex: 1; min-width: 0; }
+.card-fields .row-buttons .btn { flex: none; white-space: nowrap; }
+@media (max-width: 760px) { .card-ask-grid { grid-template-columns: minmax(0, 1fr); } }
 .ask-preview:empty { display: none; }
 .ask-preview figure { margin: 0; }
 .ask-preview iframe { display: block; width: 100%; border: 0; border-radius: 8px; height: 166px; }
