@@ -132,6 +132,7 @@
 
 /* [영상·음악] 링크로 넣기 창: 붙여넣은 주소의 플레이어 미리보기 */
 .picker.ask:has(.ask-preview) { width: min(640px, 94vw); }
+.ask-body textarea.code-input { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
 /* [링크 카드] 직접 고치기 창: 왼쪽 입력 · 오른쪽 미리보기 */
 .picker.ask.card-ask { width: min(920px, 96vw); }
 .card-ask-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }

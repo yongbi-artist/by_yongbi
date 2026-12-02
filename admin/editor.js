@@ -56,7 +56,7 @@
     url = String(url || "").trim();
     const yt = window.MD && MD.youtubeId(url);
     if (yt) return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${yt}`, title: "YouTube 영상" };
-    let m = url.match(/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/);
+    let m = url.match(/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/);
     if (m) return { kind: "spotify", tall: !["track", "episode"].includes(m[1]), src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, title: "Spotify" };
     m = url.match(/^https?:\/\/(?:www\.)?instagram\.com\/(p|reel)\/([\w-]+)/);
     if (m) return { kind: "instagram", src: `https://www.instagram.com/${m[1]}/${m[2]}/embed/`, title: "Instagram 게시물" };
@@ -130,9 +130,38 @@
     return null;
   }
   const isCoupangConsole = (v) => /^https?:\/\/([\w-]+\.)?partners\.coupang\.com\//i.test(String(v).trim());
-  // 역할 나누기 (2026-12-02 사용자 요청): 쿠팡 코드(iframe·HTML) = 임베드 버튼 → 상품 박스 / 짧은 주소 = 링크 카드 버튼 → 카드
-  const COUPANG_LINK_TO_CARD = "쿠팡 짧은 주소는 \"링크 카드\" 버튼에 넣어 주세요. 여기(다른 사이트 화면 넣기)에는 파트너스 \"링크 생성\" 화면의 iframe 탭(또는 HTML 탭) 코드를 통째로 붙여넣어요";
-  const COUPANG_CODE_TO_EMBED = "쿠팡 iframe·HTML 코드는 \"다른 사이트 화면 넣기\" 버튼에 넣어 주세요. 링크 카드에는 짧은 주소(link.coupang.com/a/…)를 넣어요";
+  // 버튼 역할 (2026-12-02 사용자 요청)
+  //   HTML 버튼   = HTML 코드만 (쿠팡 iframe·HTML 코드 → 상품 박스, iframe 코드 → 플레이어, 그 밖의 코드 → 안전 검사 후 그대로)
+  //   링크 카드   = 외부 링크만 (플레이어가 되는 주소 → iframe 박스, 그 밖의 주소 → 사진 달린 카드)
+  const LINK_TO_CARD = "주소(링크)는 \"링크 카드\" 버튼에 넣어 주세요. 여기에는 <로 시작하는 HTML 코드를 붙여넣어요";
+  const CODE_TO_HTML = "HTML 코드는 \"HTML\" 버튼에 넣어 주세요. 링크 카드에는 https:// 로 시작하는 주소를 넣어요";
+
+  // HTML 버튼: 붙여넣은 코드 → 본문에 넣을 HTML (안 되면 { err })
+  function htmlCodeBlock(code) {
+    code = String(code || "").trim();
+    if (!/<[a-z][\s\S]*>/i.test(code)) return { err: LINK_TO_CARD };
+    const cp = parseCoupang(code);
+    if (cp && cp.kind !== "link") return { html: coupangHTML(cp), note: "쿠팡 상품 박스를 넣었어요 · 블로그에 파트너스 안내 문구가 자동으로 붙어요" };
+    // iframe 하나짜리 코드(유튜브·스포티파이·사운드클라우드·비메오·인스타그램 "퍼가기" 코드) → 우리 플레이어 박스로
+    const tpl = document.createElement("template");
+    tpl.innerHTML = code;
+    const frames = tpl.content.querySelectorAll("iframe");
+    if (frames.length === 1 && !tpl.content.textContent.trim()) {
+      const src = frames[0].getAttribute("src") || "";
+      const e = parseEmbed(src) || (Sanitize.FRAMES.some((re) => re.test(src)) && { src, title: frames[0].getAttribute("title") || "",
+        kind: (src.match(/(youtube|spotify|instagram|soundcloud|vimeo)/) || [, "frame"])[1], tall: /\/sets\/|spotify\.com\/embed\/(album|playlist|show|artist)/.test(src) });
+      if (e) return { html: embedHTML(e) };
+    }
+    const clean = Sanitize.clean(code).trim();
+    const probe = document.createElement("template");
+    probe.innerHTML = clean;
+    if (!probe.content.textContent.trim() && !probe.content.querySelector("img, iframe, video, audio, hr, table"))
+      return { err: "이 코드에는 블로그에 넣을 수 있는 내용이 없어요 (스크립트·허락 안 된 사이트 화면은 안전을 위해 빠져요)" };
+    const dropped = /<(script|style|form|input|button|svg|object|embed)\b/i.test(code)
+      || frames.length > probe.content.querySelectorAll("iframe").length;
+    return { html: `<div class="html-block">${clean}</div>`,
+      note: dropped ? "HTML을 넣었어요 · 스크립트나 허락 안 된 부분은 안전을 위해 빠졌어요" : "HTML을 넣었어요" };
+  }
   // 쿠팡 박스 크기: 쿠팡이 준 width·height 숫자대로 (CSS 의 "영상·사진은 꽉 차게" 규칙이 덮어쓰지 않게, 보여 줄 때만 붙여요)
   function sizeCoupang(root) {
     root.querySelectorAll("figure.coupang iframe, figure.coupang img").forEach((f) => {
@@ -149,7 +178,7 @@
   }
 
   // ---------- 작은 입력 창 ----------
-  function ask({ title, hint = "", placeholder = "", value = "", check }) {
+  function ask({ title, hint = "", placeholder = "", value = "", check, multiline = false }) {
     return new Promise((resolve) => {
       const d = document.createElement("dialog");
       d.className = "picker ask";
@@ -157,7 +186,9 @@
         <form method="dialog" class="ask-body">
           <h2>${esc(title)}</h2>
           ${hint ? `<p class="muted small">${hint}</p>` : ""}
-          <input name="v" autocomplete="off" placeholder="${esc(placeholder)}" aria-label="${esc(title)}">
+          ${multiline
+            ? `<textarea name="v" rows="8" spellcheck="false" class="code-input" placeholder="${esc(placeholder)}" aria-label="${esc(title)}"></textarea>`
+            : `<input name="v" autocomplete="off" placeholder="${esc(placeholder)}" aria-label="${esc(title)}">`}
           <p class="error small" data-err></p>
           <div class="row-buttons end">
             <button type="button" class="btn" data-cancel>취소</button>
@@ -165,7 +196,7 @@
           </div>
         </form>`;
       document.body.append(d);
-      const input = d.querySelector("input");
+      const input = d.querySelector("[name=v]");
       input.value = value;
       d.querySelector("form").addEventListener("submit", (e) => {
         const err = check ? check(input.value.trim()) : "";
@@ -324,8 +355,8 @@
           ${btn("image", "사진", ICON.image + "<span>사진</span>")}
           ${btn("gallery", "사진 여러 장", ICON.gallery + "<span>갤러리</span>")}
           ${btn("media", "영상·음악 (링크 또는 내 파일)", ICON.media + "<span>영상·음악</span>")}
-          ${btn("embed", "유튜브·사운드클라우드·스포티파이·비메오·인스타그램·쿠팡 파트너스 코드", ICON.embed + "<span>임베드</span>")}
-          ${btn("card", "링크 미리보기 카드", ICON.card + "<span>링크 카드</span>")}
+          ${btn("embed", "HTML 코드 넣기 (쿠팡 파트너스 iframe·HTML 코드, 퍼가기 코드 등)", ICON.embed + "<span>HTML</span>")}
+          ${btn("card", "링크 카드 (외부 링크 → 플레이어 또는 사진 카드)", ICON.card + "<span>링크 카드</span>")}
           ${btn("table", "표", ICON.table + "<span>표</span>")}
           ${btn("callout", "강조 상자", ICON.callout + "<span>강조 상자</span>")}
           ${btn("toggle", "접는 글", ICON.toggle + "<span>접는 글</span>")}
@@ -544,23 +575,28 @@
       },
       embed: async () => {
         saveRange();
-        const url = await ask({ title: "다른 사이트 화면 넣기", hint: "유튜브, 사운드클라우드, 스포티파이(곡·앨범·플레이리스트), 비메오, 인스타그램 게시물, 쿠팡 파트너스 iframe·HTML 코드를 붙여넣으세요.",
-          placeholder: "https://", check: (v) => (parseCoupang(v)?.kind === "link" ? COUPANG_LINK_TO_CARD : parseEmbed(v) || parseCoupang(v) ? "" : "유튜브·사운드클라우드·스포티파이·비메오·인스타그램 주소나 쿠팡 파트너스 코드가 아니에요") });
-        if (!url) restoreRange();
-        else if (parseCoupang(url)) insertBlock(coupangHTML(parseCoupang(url)));
-        else insertBlock(embedHTML(parseEmbed(url)));
+        const code = await ask({ title: "HTML 코드 넣기", multiline: true,
+          hint: "HTML 코드를 통째로 붙여넣으세요. 예) 쿠팡 파트너스 <b>링크 생성</b> 화면의 <b>iframe 탭·HTML 탭</b> 코드, 유튜브·스포티파이 <b>퍼가기</b> 코드.<br>스크립트처럼 위험한 부분은 안전을 위해 빠져요. 주소(링크)는 <b>링크 카드</b> 버튼에 넣어요.",
+          placeholder: "<iframe src=\"…\"></iframe>", check: (v) => htmlCodeBlock(v).err || "" });
+        if (!code) return restoreRange();
+        const r = htmlCodeBlock(code);
+        insertBlock(r.html);
+        if (r.note) note(r.note);
       },
       card: async () => {
         saveRange();
-        const url = await ask({ title: "링크 미리보기 카드",
-          hint: "주소를 넣으면 그 페이지의 제목·설명·대표 사진을 가져와 카드로 만들어요.<br>쿠팡은 파트너스 <b>링크 생성</b>으로 받은 짧은 주소(link.coupang.com/a/…)를 넣으면 링크 카드가 돼요.",
+        const url = await ask({ title: "링크 카드",
+          hint: "외부 링크를 넣으면 누르면 그 링크로 넘어가는 박스를 만들어요.<br>· 유튜브·스포티파이·사운드클라우드·비메오·인스타그램 → <b>플레이어(iframe) 박스</b><br>· 그 밖의 사이트 → 제목·설명·대표 사진을 가져와 <b>사진 카드</b><br>· 쿠팡 짧은 주소(link.coupang.com/a/…) → 상품 이름·사진을 직접 넣는 카드",
           placeholder: "https://",
-          check: (v) => parseCoupang(v)?.kind === "link" ? ""
-            : parseCoupang(v) ? COUPANG_CODE_TO_EMBED
+          check: (v) => parseCoupang(v)?.kind === "link" || parseEmbed(v) ? ""
+            : /^\s*</.test(v) ? CODE_TO_HTML
             : isCoupangConsole(v) ? "이건 파트너스 관리 화면 주소예요. \"링크 생성\"으로 받은 link.coupang.com/a/… 주소를 넣어 주세요"
             : /^https?:\/\/(www\.)?coupang\.com\//i.test(v) ? "쿠팡은 \"링크 생성\"으로 받은 link.coupang.com/a/… 주소여야 수수료가 쌓여요"
             : /^https?:\/\/\S+$/i.test(v) ? "" : "https:// 로 시작하는 주소를 넣어 주세요" });
         if (!url) return restoreRange();
+        // 플레이어가 되는 주소(유튜브·스포티파이·사운드클라우드·비메오·인스타그램) → iframe 박스
+        const emb = parseEmbed(url);
+        if (emb) { insertBlock(embedHTML(emb)); note("플레이어 박스를 넣었어요"); return; }
         // 쿠팡 짧은 주소: 쿠팡은 로봇 접속을 막아서(403) 정보를 못 가져와요 → 바로 직접 만들기 창
         if (parseCoupang(url)?.kind === "link") {
           const c = await askCard({ url, site: "쿠팡" }, { pick: opts.pick,
