@@ -209,14 +209,44 @@ async function pagePosts() {
       </select>
     </div>
 
+    <!-- [여러 글 한 번에] 글을 하나 이상 체크하면 나타나는 도구줄 -->
+    <div class="bulk-bar" id="bulk" role="toolbar" aria-label="고른 글 한 번에 처리" hidden>
+      <strong id="bulk-count">0개 선택</strong>
+      <button type="button" class="btn small" data-bulk="publish">발행</button>
+      <button type="button" class="btn small" data-bulk="draft">임시저장으로</button>
+      <label class="bulk-move">카테고리 이동
+        <select id="bulk-cat" aria-label="옮길 카테고리">
+          <option value="">고르기</option>
+          ${Object.keys(LABELS).map((c) => `<option value="${c}">${c}</option>`).join("")}
+        </select>
+      </label>
+      <button type="button" class="btn small" data-bulk="pin">고정</button>
+      <button type="button" class="btn small" data-bulk="unpin">고정 해제</button>
+      <button type="button" class="btn small danger" data-bulk="delete">삭제</button>
+      <button type="button" class="btn small ghost" data-bulk="clear">선택 해제</button>
+    </div>
+
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th></th><th>제목</th><th>카테고리</th><th>날짜</th><th>상태</th><th>마지막 수정</th><th></th></tr></thead>
+        <thead><tr><th class="check-col"><input type="checkbox" id="check-all" aria-label="보이는 글 모두 선택"></th><th></th><th>제목</th><th>카테고리</th><th>날짜</th><th>상태</th><th>마지막 수정</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>`;
 
   let status = "";
+  // [여러 글 한 번에] 고른 글 번호들. 탭·검색으로 목록이 바뀌어도 고른 건 그대로 기억해요
+  const selected = new Set();
+  let lastClicked = null;   // Shift+클릭으로 사이 글을 한꺼번에 고를 때 기준
+  let visible = [];         // 지금 화면에 보이는 글들 (모두 선택은 이 글들만)
+  const drawBulk = () => {
+    for (const id of [...selected]) if (!posts.some((p) => p.id === id)) selected.delete(id);
+    $("#bulk").hidden = !selected.size;
+    $("#bulk-count").textContent = `${selected.size}개 선택`;
+    const all = $("#check-all");
+    const shown = visible.filter((p) => selected.has(p.id)).length;
+    all.checked = visible.length > 0 && shown === visible.length;
+    all.indeterminate = shown > 0 && shown < visible.length;
+  };
   const draw = () => {
     const q = $("#q").value.trim().toLowerCase();
     const cat = $("#fcat").value;
@@ -224,8 +254,10 @@ async function pagePosts() {
     const pinNo = new Map(posts.filter(pinValue).map((p, i) => [p.id, i + 1]));
     const list = posts.filter((p) =>
       (!status || p.status === status) && (!cat || p.category === cat) && p.title.toLowerCase().includes(q));
+    visible = list;
     $("#rows").innerHTML = list.map((p) => `
-      <tr data-id="${esc(p.id)}"${pinNo.has(p.id) ? ' class="pinned-row"' : ""}>
+      <tr data-id="${esc(p.id)}" class="${pinNo.has(p.id) ? "pinned-row" : ""}${selected.has(p.id) ? " selected-row" : ""}">
+        <td class="check-col"><input type="checkbox" data-check ${selected.has(p.id) ? "checked" : ""} aria-label="${esc(p.title)} 선택"></td>
         <td>${p.image ? `<img class="row-thumb" src="../${esc(p.image)}" alt="">`
           : MD.youtubeId(p.media || "") ? `<img class="row-thumb" src="https://i.ytimg.com/vi/${MD.youtubeId(p.media)}/hqdefault.jpg" alt="">`
           : '<span class="row-thumb empty"></span>'}</td>
@@ -239,8 +271,59 @@ async function pagePosts() {
           <a class="btn small" href="#/posts/${esc(p.id)}">수정</a>
           <button type="button" class="btn small danger" data-delete>삭제</button>
         </td>
-      </tr>`).join("") || `<tr><td colspan="7" class="empty-row">조건에 맞는 글이 없어요</td></tr>`;
+      </tr>`).join("") || `<tr><td colspan="8" class="empty-row">조건에 맞는 글이 없어요</td></tr>`;
+    drawBulk();
   };
+
+  // --- [여러 글 한 번에] 체크 · 모두 선택 · Shift+클릭 ---
+  $("#rows").addEventListener("click", (e) => {
+    const box = e.target.closest("[data-check]");
+    if (!box) return;
+    e.stopPropagation();
+    const id = box.closest("tr").dataset.id;
+    const ids = visible.map((p) => p.id);
+    // Shift 를 누른 채 누르면: 마지막으로 누른 글부터 지금 글까지 전부 같은 상태로
+    const range = e.shiftKey && lastClicked && ids.includes(lastClicked)
+      ? ids.slice(Math.min(ids.indexOf(lastClicked), ids.indexOf(id)), Math.max(ids.indexOf(lastClicked), ids.indexOf(id)) + 1)
+      : [id];
+    for (const x of range) box.checked ? selected.add(x) : selected.delete(x);
+    lastClicked = id;
+    draw();
+  }, true);   // true: 아래의 "줄 누르면 편집하러 가기"보다 먼저 받아요
+  $("#check-all").addEventListener("change", (e) => {
+    for (const p of visible) e.target.checked ? selected.add(p.id) : selected.delete(p.id);
+    draw();
+  });
+
+  const runBulk = async (action, value) => {
+    const ids = posts.filter((p) => selected.has(p.id)).map((p) => p.id);   // 화면 순서대로
+    if (!ids.length) return;
+    const names = posts.filter((p) => selected.has(p.id)).map((p) => "· " + p.title);
+    const listText = names.slice(0, 8).join("\n") + (names.length > 8 ? `\n… 외 ${names.length - 8}개` : "");
+    if (action === "delete" && !confirm(`고른 글 ${ids.length}개를 삭제할까요? 되돌릴 수 없어요.\n\n${listText}`)) return;
+    if (action === "draft" && !confirm(`고른 글 ${ids.length}개를 임시저장으로 내릴까요? 블로그에서 안 보이게 돼요.\n\n${listText}`)) return;
+    if (action === "publish" && !confirm(`고른 글 ${ids.length}개를 지금 발행할까요?\n\n${listText}`)) return;
+    try {
+      const r = await call("/api/posts/bulk", { method: "POST", body: JSON.stringify({ ids, action, value }) });
+      const done = { publish: "발행했어요", draft: "임시저장으로 내렸어요", category: `${value}(으)로 옮겼어요`, pin: "고정했어요", unpin: "고정을 풀었어요", delete: "삭제했어요" }[action];
+      toast(`${r.count}개 글을 ${done}`);
+      if (action === "delete") selected.clear();
+      posts = (await call("/api/posts")).sort(byPin);
+      refreshDeployBadge();
+      draw();
+    } catch (err) { toast(err.message, "error"); }
+  };
+  $("#bulk").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-bulk]");
+    if (!b) return;
+    if (b.dataset.bulk === "clear") { selected.clear(); return draw(); }
+    runBulk(b.dataset.bulk);
+  });
+  $("#bulk-cat").addEventListener("change", (e) => {
+    const c = e.target.value;
+    e.target.value = "";
+    if (c) runBulk("category", c);
+  });
 
   page.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
     page.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));

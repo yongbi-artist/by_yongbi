@@ -64,6 +64,7 @@
     - 관리자: `admin/index.html`에 noindex, `server.js`는 admin.yongbi.cloud로 오면 X-Robots-Tag noindex·robots.txt 전부 금지·`/main…`은 yongbi.cloud로 301 (중복 사이트 막기).
     - ⚠ 관리자 서버는 `deploy.js`를 켤 때 한 번만 읽어요 → `server.js`·`deploy.js`를 고치면 서버를 다시 켜야 관리자 🚀 배포하기에 반영돼요.
   - **배포할 때 디자인 파일 번호 붙이기**: `deploy.js`가 `styles.css?v=배포번호`, `content.css?v=…`로 바꿔 써요 → 배포 직후에도 새 디자인이 바로 보여요.
+  - **글 여러 개 한 번에** (2026-12-02): 관리자 글 목록에 체크 칸 · "모두 선택"(지금 보이는 글만) · Shift+클릭 범위 선택. 고르면 위에 도구줄: 발행 · 임시저장으로 · 카테고리 이동 · 고정 · 고정 해제 · 삭제 · 선택 해제(발행·내리기·삭제는 확인 창에 제목 목록). 서버 `POST /api/posts/bulk {ids, action, value}` 가 한 번에 처리하고 한 번만 저장해요(`admin.js`의 `pagePosts`, `runBulk`).
   - **글 고정** (2026-11-30): 관리자 글 목록의 "고정" 버튼(글쓰기의 "맨 위에 고정"과 같음). 여러 개 가능, 누른 순서대로 1, 2, 3…
     - `pinned` 값 = 고정한 시각(숫자), 0이면 고정 안 함. 예전 `true`는 1로 봐요. 다시 저장해도 순서는 그대로(`server.js`의 `setPin`).
     - 블로그: 1번 고정 글이 메인 대표 글, 메인 칼럼·카테고리 페이지·youtube 목록에서 고정 글이 맨 위(`app.js`의 `pinFirst`).

@@ -402,6 +402,36 @@ async function api(req, res, url) {
     return send(res, 200, posts[i]);
   }
 
+  // [여러 글 한 번에] 글 목록에서 체크한 글들을 한꺼번에 처리 → 한 번만 저장해요
+  //   { ids: [...], action: "publish" | "draft" | "category" | "pin" | "unpin" | "delete", value }
+  //   publish  : 발행 (예약 글도 지금 바로 발행)   draft : 임시저장으로 내리기 (블로그에서 안 보여요)
+  //   category : value 카테고리로 옮기기            pin / unpin : 고정 · 고정 해제 (새로 고정하면 보낸 순서대로 뒤에 붙어요)
+  //   delete   : 삭제 (되돌릴 수 없어요)
+  if (method === "POST" && pathname === "/api/posts/bulk") {
+    const { ids, action, value } = await readJson(req);
+    const pick = new Set(Array.isArray(ids) ? ids.map(String) : []);
+    if (!pick.size) return send(res, 400, { error: "글을 하나 이상 골라 주세요" });
+    if (action === "category" && !CATEGORIES.includes(value)) return send(res, 400, { error: "옮길 카테고리를 골라 주세요" });
+    const posts = loadPosts();
+    const hit = posts.filter((p) => pick.has(p.id));
+    if (!hit.length) return send(res, 404, { error: "고른 글을 찾을 수 없어요" });
+    let left = posts;
+    if (action === "delete") left = posts.filter((p) => !pick.has(p.id));
+    else if (action === "publish") for (const p of hit) { p.status = "published"; p.publishAt = ""; p.updatedAt = now(); }
+    else if (action === "draft") for (const p of hit) { p.status = "draft"; p.publishAt = ""; p.updatedAt = now(); }
+    else if (action === "category") for (const p of hit) { p.category = value; p.updatedAt = now(); }
+    else if (action === "pin") {
+      let t = Date.now();
+      const order = [...pick];   // 화면에서 고른 순서대로 고정 번호를 줘요
+      for (const p of [...hit].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))) if (!pinValue(p)) p.pinned = t++;
+    }
+    else if (action === "unpin") for (const p of hit) p.pinned = 0;
+    else return send(res, 400, { error: "할 일을 알 수 없어요" });
+    savePosts(left);
+    console.log(`  📚 여러 글 ${action}${action === "category" ? "→" + value : ""}: ${hit.length}개`);
+    return send(res, 200, { ok: true, count: hit.length });
+  }
+
   // [글 고정] 글 목록의 고정 버튼: { pinned: true } 고정 / { pinned: false } 풀기
   const pinMatch = pathname.match(/^\/api\/posts\/([a-z0-9]+)\/pin$/);
   if (method === "PUT" && pinMatch) {
