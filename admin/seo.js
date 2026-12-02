@@ -111,7 +111,8 @@ function bodies(POSTS, PROFILE, slugs) {
   out.yongbi = `<h1>${esc(P.name || "yongbi")} 소개</h1>\n` + (personas.length
     ? personas.map((r) => `<section>\n<h2>${esc(r.label)}</h2>\n${r.photo ? `<img src="${esc(assetUrl(r.photo))}" alt="${esc((P.name || "yongbi") + " — " + r.label)}" loading="lazy">\n` : ""}${
         r.headline ? `<p>${esc(r.headline)}</p>\n` : ""}${r.bio ? `<p>${esc(r.bio)}</p>\n` : ""}${
-        (r.history || []).length ? `<ol>${r.history.map((h) => `<li>${esc(h.when)} — ${esc(h.what)}</li>`).join("")}</ol>\n` : ""}</section>`).join("\n")
+        (r.history || []).length ? `<ol>${r.history.map((h) => `<li>${esc(h.when)} — ${esc(h.what)}</li>`).join("")}</ol>\n` : ""}${
+        r.portfolio ? `<p><a href="${esc(assetUrl(r.portfolio))}">${esc(r.label)} 포트폴리오 (PDF)</a></p>\n` : ""}</section>`).join("\n")
     : `${P.headline ? `<p>${esc(P.headline)}</p>` : ""}\n${P.bio ? `<p>${esc(P.bio)}</p>` : ""}`) +
     ((P.interests || []).length ? `\n<h2>관심사</h2>\n<ul>${P.interests.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "") +
     `\n${catNav()}`;

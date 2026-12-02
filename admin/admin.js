@@ -66,6 +66,7 @@ async function uploadFiles(files) {
 function thumb(m) {
   if (m.kind === "image") return `<img src="../${esc(m.path)}" alt="" loading="lazy">`;
   if (m.kind === "video") return `<video src="../${esc(m.path)}#t=0.5" muted preload="metadata"></video><span class="kind-icon">▶</span>`;
+  if (m.kind === "doc") return `<span class="kind-icon doc">PDF</span>`;
   return `<span class="kind-icon audio">♪</span>`;
 }
 
@@ -720,7 +721,7 @@ async function pageEdit(id) {
 // ---------------------------------------------------------
 // ⑥ 미디어 라이브러리
 // ---------------------------------------------------------
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg";
+const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg,application/pdf";
 
 async function pageMedia() {
   page.innerHTML = `
@@ -804,9 +805,10 @@ async function pageMedia() {
 // 미디어 고르기 창 (편집기에서 사용). 고른 파일 정보를 돌려줌, 닫으면 null
 //   onlyKind: "all" 전부 / "image" 사진만 / "av" 영상·음악만
 const PICKER = {
-  all: { title: "넣을 미디어 고르기", accept: ACCEPT, ok: () => true },
+  all: { title: "넣을 미디어 고르기", accept: ACCEPT, ok: (m) => m.kind !== "doc" },
   image: { title: "이미지 고르기", accept: "image/jpeg,image/png,image/webp,image/gif", ok: (m) => m.kind === "image" },
-  av: { title: "영상·음악 고르기", accept: "video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg", ok: (m) => m.kind !== "image" },
+  av: { title: "영상·음악 고르기", accept: "video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg", ok: (m) => m.kind === "video" || m.kind === "audio" },
+  doc: { title: "포트폴리오 PDF 고르기", accept: "application/pdf", ok: (m) => m.kind === "doc" },
 };
 
 // auto: 대표 이미지 고르기 때만 { thumb: 유튜브 썸네일 주소 또는 "", on: 지금 자동 사용 중인지 } → 맨 앞에 "자동 사용" 칸
@@ -913,11 +915,16 @@ async function pageProfile() {
   const profile = await call("/api/profile");
   let interests = [...(profile.interests || [])];
   let links = (profile.links || []).map((l) => ({ ...l }));
-  // [약력 카드] yongbi 페이지의 토성 고리 카드들 (직장인 · DJ · 퍼커셔니스트 …) — 최대 6장, 순서 = 카드 번호(I, II, III…)
-  const copyPersonas = (list) => (list || []).map((r) => ({ label: "", photo: "", headline: "", bio: "", ...r, history: (r.history || []).map((h) => ({ ...h })) }));
+  // [약력 카드] yongbi 페이지에서 사진을 넘기며 보는 모습들 (직장인 · DJ · 퍼커셔니스트 …) — 최대 6개, 순서 = 01, 02, 03…
+  //   카드마다: 사진 · 이름 · 한 줄 소개 · 설명 · 약력 줄 · 메인 색(color) · 포트폴리오 PDF(portfolio)
+  const copyPersonas = (list) => (list || []).map((r) => ({ label: "", photo: "", color: "", portfolio: "", headline: "", bio: "", ...r, history: (r.history || []).map((h) => ({ ...h })) }));
   let personas = copyPersonas(profile.personas);
   let cur = 0;   // 지금 고친 카드 번호
-  const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+  const ROMAN = ["01", "02", "03", "04", "05", "06"];
+  // 메인 색 고르기 칸 (어두운 배경에서 잘 보이는 색들 · 글자로 쓸 때는 블로그가 밝기를 자동으로 맞춰요)
+  const SWATCHES = [["#c8a04e", "골드"], ["#ff7a59", "코랄"], ["#ff5c93", "로즈"], ["#9b7bff", "바이올렛"],
+    ["#4d8dff", "블루"], ["#38c6f4", "스카이"], ["#2fd4a0", "민트"], ["#b8e04a", "라임"]];
+  const fileName = (path) => (path || "").split("/").pop().replace(/^\d+-/, "");
 
   page.innerHTML = `
     <form id="profile-form" class="edit" novalidate>
@@ -935,7 +942,7 @@ async function pageProfile() {
       <div class="profile-grid">
         <div class="profile-fields">
           <section class="panel persona-panel">
-            <h2>약력 카드 <span class="hint">yongbi 페이지의 토성 고리를 도는 카드예요 (최대 6장 · 순서대로 I, II, III…)</span></h2>
+            <h2>약력 카드 <span class="hint">yongbi 페이지에서 사진을 넘기며 보는 모습들이에요 (최대 6개 · 순서대로 01, 02, 03…)</span></h2>
             <div class="persona-tabs" id="persona-tabs" role="tablist" aria-label="약력 카드"></div>
             <div id="persona-edit"></div>
           </section>
@@ -998,17 +1005,16 @@ async function pageProfile() {
     const v = (k) => form[k].value;
     const r = personas[cur];
     if (r) {
+      $("#preview").style.setProperty("--pc", r.color || "var(--accent)");
       $("#preview").innerHTML = `
-        <div class="pv-tarot">
-          <span class="pv-num">${ROMAN[cur]}</span>
-          <span class="pv-window">${r.photo ? `<img src="../${esc(r.photo)}" alt="">` : ""}</span>
-          <span class="pv-name">${esc(r.label) || "이름"}</span>
-        </div>
+        <div class="pv-photo">${r.photo ? `<img src="../${esc(r.photo)}" alt="">` : ""}</div>
+        <p class="pv-num">${ROMAN[cur]} / ${String(personas.length).padStart(2, "0")}</p>
         <h3 class="pv-role">${esc(r.label) || '<span class="muted">카드 이름</span>'}</h3>
         ${r.headline ? `<p class="pv-role-head">${esc(r.headline)}</p>` : ""}
         ${r.bio ? `<div class="md pv-bio">${MD.render(r.bio, { base: "../" })}</div>` : ""}
         ${r.history.some((h) => h.when || h.what) ? `<ol class="pv-history">${r.history.filter((h) => h.when || h.what)
           .map((h) => `<li><span>${esc(h.when)}</span><span>${esc(h.what)}</span></li>`).join("")}</ol>` : ""}
+        ${r.portfolio ? `<span class="pv-dl">포트폴리오 받기 · PDF</span>` : ""}
         <div class="pv-chips">${interests.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
         <div class="pv-links">${links.filter((l) => l.label).map((l) => `<span>${esc(l.label)} ↗</span>`).join("")}</div>`;
       return;
@@ -1114,7 +1120,7 @@ async function pageProfile() {
             <button type="button" class="btn small" data-photo>사진 고르기</button>
             ${r.photo ? `<button type="button" class="btn small ghost" data-photo-clear>빼기</button>` : ""}
           </div>
-          <p class="hint">세 장 모두 비슷한 분위기(배경·밝기)면 더 고급스러워 보여요</p>
+          <p class="hint">세로 사진(4:5)이 가장 잘 맞아요. 모두 비슷한 분위기(배경·밝기)면 더 고급스러워 보여요</p>
         </div>
         <div class="persona-fields">
           <div class="row-2">
@@ -1124,6 +1130,20 @@ async function pageProfile() {
             <label class="field">한 줄 소개
               <input data-k="headline" maxlength="80" placeholder="예) 밤에는 음악을 트는 사람">
             </label>
+          </div>
+          <div class="field">메인 색 <span class="hint">이 모습의 탭 밑줄·연도·버튼 색이에요</span></div>
+          <div class="pc-swatches" role="radiogroup" aria-label="메인 색">
+            <button type="button" class="pc-swatch none${!r.color ? " on" : ""}" data-color="" role="radio" aria-checked="${!r.color}" title="기본 (사이트 골드)">기본</button>
+            ${SWATCHES.map(([c, n]) => `<button type="button" class="pc-swatch${r.color === c ? " on" : ""}" data-color="${c}" role="radio" aria-checked="${r.color === c}" title="${n}" aria-label="${n}" style="--sw:${c}"></button>`).join("")}
+            <label class="pc-swatch custom${r.color && !SWATCHES.some(([c]) => c === r.color) ? " on" : ""}" title="직접 고르기" style="--sw:${r.color || "#888888"}">
+              <input type="color" data-color-custom value="${r.color || "#c8a04e"}" aria-label="색 직접 고르기">직접
+            </label>
+          </div>
+          <div class="field">포트폴리오 <span class="hint">PDF 를 넣으면 이 모습 화면에 "포트폴리오 받기" 버튼이 생겨요</span></div>
+          <div class="row-buttons portfolio-row">
+            <span class="portfolio-name">${r.portfolio ? esc(fileName(r.portfolio)) : '<span class="muted small">없음</span>'}</span>
+            <button type="button" class="btn small" data-pdf>PDF 고르기</button>
+            ${r.portfolio ? `<button type="button" class="btn small ghost" data-pdf-clear>빼기</button>` : ""}
           </div>
           <label class="field">설명 <span class="hint">**굵게**, [링크](주소) 를 쓸 수 있어요</span>
             <textarea data-k="bio" rows="4" maxlength="3000"></textarea>
@@ -1169,7 +1189,17 @@ async function pageProfile() {
     }
     const row = e.target.closest(".history-row");
     if (row && e.target.dataset.hk) r.history[row.dataset.h][e.target.dataset.hk] = e.target.value;
+    if (e.target.hasAttribute("data-color-custom")) {
+      r.color = e.target.value.toLowerCase(); dirty = true;
+      $("#persona-edit .pc-swatches").querySelectorAll(".pc-swatch").forEach((b) => { b.classList.remove("on"); b.setAttribute?.("aria-checked", "false"); });
+      const lab = e.target.closest(".pc-swatch"); lab.classList.add("on"); lab.style.setProperty("--sw", r.color);
+      drawPreview();
+    }
   });
+  const pickPdf = async () => {
+    const m = await openPicker("doc");
+    if (m) { personas[cur].portfolio = m.path; dirty = true; drawPersonas(); }
+  };
   const pickPhoto = async () => {
     const m = await openPicker("image");
     if (m) { personas[cur].photo = m.path; dirty = true; drawPersonas(); }
@@ -1179,6 +1209,9 @@ async function pageProfile() {
     const b = e.target.closest("button");
     if (!r || !b) return;
     if (b.hasAttribute("data-photo")) return pickPhoto();
+    if (b.hasAttribute("data-color")) { r.color = b.dataset.color; dirty = true; return drawPersonas(); }
+    if (b.hasAttribute("data-pdf")) return pickPdf();
+    if (b.hasAttribute("data-pdf-clear")) { r.portfolio = ""; dirty = true; return drawPersonas(); }
     if (b.hasAttribute("data-photo-clear")) { r.photo = ""; dirty = true; return drawPersonas(); }
     if (b.hasAttribute("data-hadd")) {
       r.history.push({ when: "", what: "" }); dirty = true; drawHistory(); drawPreview();
@@ -1207,7 +1240,7 @@ async function pageProfile() {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.hasAttribute("data-add")) {
-      personas.push({ label: "", photo: "", headline: "", bio: "", history: [{ when: "", what: "" }] });
+      personas.push({ label: "", photo: "", color: "", portfolio: "", headline: "", bio: "", history: [{ when: "", what: "" }] });
       cur = personas.length - 1; dirty = true; drawPersonas();
       return $("#persona-edit [data-k=label]").focus();
     }

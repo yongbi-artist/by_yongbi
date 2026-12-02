@@ -322,122 +322,76 @@ view.addEventListener("mouseleave", (e) => {
   box.querySelector(".yt-live")?.remove();
 }, true);
 
-// ⑤ 소개 페이지 (yongbi) — 토성 고리를 공전하는 점성술 카드
-//    내용은 profile.js (관리자 페이지 > 프로필). personas = 역할별 소개 (예: 직장인 · DJ · 퍼커셔니스트)
-//    - 가운데 토성(SVG로 직접 그림), 카드들이 고리를 따라 공전(타원 궤도)하면서 자전해요
-//      앞쪽(아래)으로 오면 크고 밝게 그림 면, 뒤쪽(위)으로 가면 작아지고 행성 뒤로 숨으며 뒷면이 보여요
-//    - 카드를 누르면 공전이 멈추고, 그 카드가 정면으로 튀어나오며 커지고 약력이 떠올라요
-const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+// ⑤ 소개 페이지 (yongbi) — 페르소나 소개 (2026-12-02 새로 짬. 예전 토성·타로 카드는 없앴어요)
+//    내용은 profile.js (관리자 페이지 > 프로필 > 약력 카드). personas = 역할별 소개 (예: 직장인 · DJ · 퍼커셔니스트)
+//    - 위: 이름 탭 / 왼쪽: 사진(이전·다음 버튼, 가로로 밀기, ← → 키) / 오른쪽: 이름·한 줄 소개·설명·약력·포트폴리오 받기
+//    - 페르소나마다 메인 색(color)을 따로 써요. 어두운 배경에서 글자로 읽히게 밝기를 자동으로 맞춰요
+//    - 주소에 ?p=2 처럼 번호가 붙어서, 그 페르소나 화면을 바로 공유할 수 있어요
+//    - 저절로 넘어가지 않아요 (읽는 중에 바뀌면 불편해서)
 
-// 토성 그림 (SVG). 좌표 단위: 가운데가 (0,0), 가로 1000 · 세로 640 화면 기준
-//   part: "back" = 고리의 뒤쪽 절반(행성 뒤), "planet" = 행성, "front" = 고리의 앞쪽 절반(행성 앞)
-const SAT = { tilt: -12, ringY: 0.27, planetR: 118 };
-// 고리 = 가는 고리 여러 줄(진짜 토성처럼 C·B·A 고리와 카시니 틈). 반지름마다 밝기가 달라요
-//   색은 배경과 미리 섞은 "불투명" 색이라, 앞·뒤 절반이 겹치는 경계에 줄(이음매)이 생기지 않아요
-function ringBright(r) {
-  if (r < 200) return 0;
-  if (r < 242) return 0.16 + 0.12 * (r - 200) / 42;          // C 고리: 흐리게
-  if (r < 300) return 0.72 + 0.28 * Math.sin(((r - 242) / 58) * Math.PI); // B 고리: 가장 밝고 넓게
-  if (r < 312) return 0;                                      // 카시니 틈
-  if (r < 354) return r >= 340 && r < 343 ? 0 : 0.5 + 0.1 * Math.sin(r * 0.21); // A 고리 (+ 가는 엥케 틈)
-  if (r >= 362 && r < 365) return 0.3;                        // F 고리: 실 같은 한 줄
-  return 0;
-}
-const RINGLETS = (() => {
-  const out = [];
-  for (let r = 200; r < 366; r += 2) {
-    const b = ringBright(r);
-    if (!b) continue;
-    const t = Math.max(0, Math.min(1, b + 0.07 * Math.sin(r * 1.7)));   // 아주 미세한 결
-    const tone = `color-mix(in srgb, var(--sat-ring-light) ${Math.round(t * 100)}%, var(--sat-ring-dark))`;
-    out.push(`<circle r="${r}" style="stroke: color-mix(in srgb, ${tone} ${Math.round(18 + 82 * b)}%, var(--bg))"/>`);
-  }
-  return out.join("");
-})();
-
-// 별: 바둑판처럼 줄 서 보이지 않게, 정해진 씨앗으로 흩뿌린 점 (새로고침해도 같은 자리)
-function starsSVG() {
-  let s = 20261130;
-  const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
-  let dots = "";
-  for (let i = 0; i < 170; i++) {
-    const big = rnd() < 0.06;
-    dots += `<circle cx="${(rnd() * 1600).toFixed(1)}" cy="${(rnd() * 1000).toFixed(1)}" r="${(big ? 1.3 : 0.5 + rnd() * 0.6).toFixed(2)}" opacity="${(big ? 0.7 : 0.15 + rnd() * 0.4).toFixed(2)}"/>`;
-  }
-  return `<svg class="stars" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${dots}</svg>`;
+// [색] #rrggbb → 밝기 · 대비 (WCAG 계산식)
+const hexRGB = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+const toHex = (c) => "#" + c.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
+const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+// 페르소나 색 → { pc: 고른 색, text: 배경 위 글자용(4.5:1 이 될 때까지 흰색을 섞어 밝게), ink: 그 색 바탕 위 글자색 }
+function personaColors(hex) {
+  const BG = [18, 17, 16];                                     // --bg #121110
+  const c = hexRGB(hex);
+  if (!c) return null;
+  let t = c;
+  for (let k = 0.1; contrast(t, BG) < 4.5 && k <= 1; k += 0.1) t = c.map((v) => v + (255 - v) * k);
+  const ink = contrast(c, [17, 17, 17]) >= contrast(c, [255, 255, 255]) ? "#111111" : "#ffffff";
+  return { pc: toHex(c), text: toHex(t), ink };
 }
 
-function saturnSVG(part) {
-  const ring = `
-    <g transform="rotate(${SAT.tilt})"><g transform="scale(1 ${SAT.ringY})"${part === "front" ? ` clip-path="url(#sat-clip-front)"` : ""}>
-      <g fill="none" stroke-width="2.6">${RINGLETS}</g>
-    </g></g>`;
-  const defs = `
-    <defs>
-      <linearGradient id="sat-bands" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" style="stop-color: var(--sat-band-3)"/><stop offset="0.18" style="stop-color: var(--sat-band-1)"/>
-        <stop offset="0.3" style="stop-color: var(--sat-band-2)"/><stop offset="0.42" style="stop-color: var(--sat-band-1)"/>
-        <stop offset="0.55" style="stop-color: var(--sat-band-4)"/><stop offset="0.66" style="stop-color: var(--sat-band-2)"/>
-        <stop offset="0.8" style="stop-color: var(--sat-band-1)"/><stop offset="1" style="stop-color: var(--sat-band-3)"/>
-      </linearGradient>
-      <radialGradient id="sat-shade" cx="0.34" cy="0.3" r="0.82">
-        <stop offset="0.42" style="stop-color: var(--sat-shade); stop-opacity: 0"/><stop offset="0.8" style="stop-color: var(--sat-shade); stop-opacity: 0.6"/><stop offset="1" style="stop-color: var(--sat-shade); stop-opacity: 0.94"/>
-      </radialGradient>
-      <clipPath id="sat-clip-${part}"><rect x="-400" y="${part === "back" ? -400 : 0}" width="800" height="400"/></clipPath>
-    </defs>`;
-  const planet = `
-    <g transform="rotate(${SAT.tilt})">
-      <circle r="${SAT.planetR}" fill="url(#sat-bands)"/>
-      <circle r="${SAT.planetR}" fill="url(#sat-shade)"/>
-    </g>`;
-  return `<svg class="sat sat-${part}" viewBox="-500 -320 1000 640" aria-hidden="true">${defs}${part === "planet" ? planet : ring}</svg>`;
-}
-
-// 점성술(타로) 카드 한 장: 앞면 = 로마 숫자 · 아치 창 속 사진 · 이름 / 뒷면 = 금색 별 문양
-function tarotCard(r, i) {
-  return `
-    <button type="button" class="tarot" data-i="${i}" aria-label="${esc(r.label)} 카드 — 눌러서 약력 보기">
-      <span class="tarot-in">
-        <span class="tarot-face tarot-front">
-          <span class="tarot-num">${ROMAN[i] || i + 1}</span>
-          <span class="tarot-window">${r.photo ? `<img src="${esc(r.photo)}" alt="" draggable="false">` : ""}</span>
-          <span class="tarot-name">${esc(r.label)}</span>
-        </span>
-        <span class="tarot-face tarot-back" aria-hidden="true">
-          <svg viewBox="0 0 120 160"><g fill="none" stroke="currentColor" stroke-width="0.8">
-            <circle cx="60" cy="80" r="30"/><circle cx="60" cy="80" r="21"/><ellipse cx="60" cy="80" rx="46" ry="12" transform="rotate(-12 60 80)"/>
-            <path d="M60 30v10M60 120v10M10 80h10M100 80h10M25 45l7 7M95 115l-7-7M95 45l-7 7M25 115l7-7"/>
-          </g><path fill="currentColor" d="M60 70l2.6 7.4L70 80l-7.4 2.6L60 90l-2.6-7.4L50 80l7.4-2.6z"/></svg>
-        </span>
-      </span>
-    </button>`;
-}
+const ICON_PREV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
+const ICON_NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+const ICON_DOWN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"/></svg>`;
+const two = (n) => String(n).padStart(2, "0");
 
 function renderAbout() {
   const p = PROFILE;
   const list = (p.personas || []).filter((r) => r.label);
   if (!list.length) return renderAboutSimple();
+  const name = p.name || "yongbi";
+  const n = list.length;
+  const fromUrl = Number(new URLSearchParams(location.search).get("p"));
+  let cur = fromUrl >= 1 && fromUrl <= n ? fromUrl - 1 : 0;
 
-  const textHTML = (r) => `
-    <h2 class="role-name"><span>${esc(r.label)}</span></h2>
+  const infoHTML = (r) => `
+    <h2 class="role-name" id="persona-title">${esc(r.label)}</h2>
     ${r.headline ? `<p class="role-head">${esc(r.headline)}</p>` : ""}
+    <span class="persona-rule" aria-hidden="true"></span>
     ${r.bio ? `<div class="bio md">${MD.render(r.bio)}</div>` : ""}
     ${(r.history || []).length ? `
     <h3>약력</h3>
-    <ol class="history">${r.history.map((h) => `<li><span class="when">${esc(h.when)}</span><span class="what">${esc(h.what)}</span></li>`).join("")}</ol>` : ""}`;
+    <ol class="history">${r.history.map((h) => `<li><span class="when">${esc(h.when)}</span><span class="what">${esc(h.what)}</span></li>`).join("")}</ol>` : ""}
+    ${r.portfolio ? `<div><a class="persona-dl" href="${esc(r.portfolio)}" download="${esc(`${name}-${r.label}-portfolio.pdf`)}">
+      ${ICON_DOWN}<span>포트폴리오 받기</span><small>PDF</small></a></div>` : ""}`;
 
   view.innerHTML = `
-    <section class="page saturn-page">
-      <h2 class="sr-only">${esc(p.name || "yongbi")} 소개</h2>
-      <div class="orbit-stage">
-        ${starsSVG()}${saturnSVG("back")}${saturnSVG("planet")}${saturnSVG("front")}
-        ${list.map(tarotCard).join("")}
-        <div class="orbit-panel" role="dialog" aria-modal="false" aria-label="약력" hidden>
-          <button type="button" class="orbit-close" aria-label="닫기">닫기</button>
-          <div class="role-text"></div>
-        </div>
+    <section class="page persona-page" aria-labelledby="persona-page-title">
+      <h1 class="sr-only" id="persona-page-title">${esc(name)} 소개</h1>
+      <div class="persona-tabs" role="tablist" aria-label="${esc(name)}의 여러 모습">
+        ${list.map((r, i) => `<button type="button" class="persona-tab" role="tab" id="ptab-${i}" aria-controls="persona-panel" data-i="${i}">
+          <span class="no">${two(i + 1)}</span>${esc(r.label)}</button>`).join("")}
       </div>
-      <p class="orbit-hint">카드를 누르면 약력이 열려요</p>
+      <div class="persona-grid">
+        <div class="persona-media">
+          <div class="persona-photo"></div>
+          ${n > 1 ? `
+          <div class="persona-nav">
+            <p class="persona-count" aria-hidden="true"><b></b> / ${two(n)}</p>
+            <div class="persona-btns">
+              <button type="button" class="persona-btn" data-step="-1" aria-label="이전 모습">${ICON_PREV}</button>
+              <button type="button" class="persona-btn" data-step="1" aria-label="다음 모습">${ICON_NEXT}</button>
+            </div>
+          </div>` : ""}
+        </div>
+        <div class="persona-info" id="persona-panel" role="tabpanel"></div>
+      </div>
+      <p class="sr-only" aria-live="polite" data-status></p>
       ${p.interests.length || p.links.length ? `
       <div class="about-extra">
         ${p.interests.length ? `<div><h3>관심사</h3><ul class="interests-plain">${p.interests.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
@@ -446,125 +400,79 @@ function renderAbout() {
       </div>` : ""}
     </section>`;
 
-  const stage = view.querySelector(".orbit-stage");
-  const cards = [...stage.querySelectorAll(".tarot")];
-  const panel = stage.querySelector(".orbit-panel");
-  const box = panel.querySelector(".role-text");
+  const page = view.querySelector(".persona-page");
+  const photo = page.querySelector(".persona-photo");
+  const info = page.querySelector(".persona-info");
+  const tabs = [...page.querySelectorAll(".persona-tab")];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const n = cards.length;
-  let angle = Math.PI / 2;      // 0번 카드가 맨 앞(아래)에서 시작
-  let open = -1;                // 열린 카드 번호 (-1 = 없음)
-  let hover = false;
-  let last = performance.now();
-  let geo = null;
+  // 다음 사진이 바로 뜨게 미리 받아 둬요
+  list.forEach((r) => { if (r.photo) new Image().src = r.photo; });
 
-  // 화면 크기에 맞춰 SVG 좌표(1000×640)를 실제 픽셀로 바꾸는 비율 · 카드 크기
-  function measure() {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    const k = Math.min(w / 1000, h / 640);
-    const cw = Math.max(84, Math.min(150, 150 * k * 1.15));
-    stage.style.setProperty("--card-w", cw + "px");
-    geo = { w, h, k, cw, ch: cw * 4 / 3 };
+  function show(i, dir = 0, announce = false) {
+    cur = (i + n) % n;
+    const r = list[cur];
+    // 색
+    const c = personaColors(r.color);
+    page.style.setProperty("--pc", c ? c.pc : "var(--accent)");
+    page.style.setProperty("--pc-text", c ? c.text : "var(--accent)");
+    page.style.setProperty("--pc-ink", c ? c.ink : "#111111");
+    // 탭
+    tabs.forEach((t, j) => { t.setAttribute("aria-selected", j === cur); t.tabIndex = j === cur ? 0 : -1; });
+    info.setAttribute("aria-labelledby", "ptab-" + cur);
+    // 사진: 새 사진이 들어오고 예전 사진은 반대쪽으로 빠져요
+    photo.style.setProperty("--dir", dir < 0 ? -1 : 1);
+    const old = [...photo.children];
+    const next = r.photo
+      ? Object.assign(document.createElement("img"), { src: r.photo, alt: `${name} — ${r.label}`, draggable: false })
+      : Object.assign(document.createElement("span"), { className: "empty", textContent: r.label });
+    if (dir && !still) {
+      next.classList.add("enter");
+      old.forEach((o) => { o.classList.remove("enter"); o.classList.add("leave"); setTimeout(() => o.remove(), 320); });
+      photo.append(next);
+    } else photo.replaceChildren(next);
+    // 글
+    info.innerHTML = infoHTML(r);
+    [...info.children].forEach((el, j) => el.style.setProperty("--d", j));
+    info.classList.remove("in"); void info.offsetWidth; if (dir) info.classList.add("in");
+    const count = page.querySelector(".persona-count b");
+    if (count) count.textContent = two(cur + 1);
+    if (announce) page.querySelector("[data-status]").textContent = `${n}개 중 ${cur + 1}번째, ${r.label}`;
+    // 주소: /main/yongbi?p=2 (뒤로 가기 기록은 늘리지 않아요)
+    const url = new URL(location.href);
+    cur ? url.searchParams.set("p", cur + 1) : url.searchParams.delete("p");
+    history.replaceState(null, "", url.pathname + url.search);
   }
 
-  // 카드 i 의 궤도 위치: 고리 가운데(반지름 300)를 따라 타원으로, 토성과 같은 각도로 기울여서
-  function orbitPos(i) {
-    const t = angle + (i * 2 * Math.PI) / n;
-    const rx = 300, ry = 300 * SAT.ringY;
-    const x0 = rx * Math.cos(t), y0 = ry * Math.sin(t);
-    const tr = (SAT.tilt * Math.PI) / 180;
-    const x = x0 * Math.cos(tr) - y0 * Math.sin(tr), y = x0 * Math.sin(tr) + y0 * Math.cos(tr);
-    const depth = Math.sin(t);                                 // 1 = 맨 앞(아래), -1 = 맨 뒤(위)
-    const scale = 0.62 + 0.38 * (depth + 1) / 2;               // 뒤로 갈수록 작게
-    const spin = ((t - Math.PI / 2) * 180) / Math.PI;           // 자전: 맨 앞에서 정면(0°), 맨 뒤에서 뒷면(180°)
-    return { x: geo.w / 2 + x * geo.k, y: geo.h / 2 + y * geo.k - geo.ch * 0.32 * scale, scale, depth, spin };
-  }
-
-  function place() {
-    cards.forEach((c, i) => {
-      if (i === open) return;
-      const o = orbitPos(i);
-      c.style.transform = `translate3d(${o.x - geo.cw / 2}px, ${o.y - geo.ch / 2}px, 0) scale(${o.scale})`;
-      c.style.setProperty("--spin", (still ? 0 : o.spin) + "deg");
-      c.style.zIndex = o.depth > 0 ? 6 : 2;                      // 앞쪽이면 토성·앞 고리 위, 뒤쪽이면 토성 뒤
-      c.style.setProperty("--dim", (0.55 + 0.45 * (o.depth + 1) / 2).toFixed(3));
+  // 탭: 누르기 + 키보드 (← → Home End, 고르면 바로 바뀜)
+  page.querySelector(".persona-tabs").addEventListener("click", (e) => {
+    const t = e.target.closest(".persona-tab");
+    if (t && Number(t.dataset.i) !== cur) show(Number(t.dataset.i), Number(t.dataset.i) > cur ? 1 : -1);
+  });
+  page.querySelector(".persona-tabs").addEventListener("keydown", (e) => {
+    const to = { ArrowRight: cur + 1, ArrowLeft: cur - 1, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    show(to, e.key === "ArrowLeft" || e.key === "Home" ? -1 : 1);
+    tabs[cur].focus();
+  });
+  // 이전·다음 버튼
+  page.querySelector(".persona-btns")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-step]");
+    if (b) show(cur + Number(b.dataset.step), Number(b.dataset.step), true);
+  });
+  // 사진을 가로로 밀어서 넘기기 (40px 넘게 밀었을 때만, 세로 스크롤은 그대로)
+  if (n > 1) {
+    let sx = null, sy = 0;
+    photo.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; });
+    photo.addEventListener("pointerup", (e) => {
+      if (sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1, true);
     });
+    photo.addEventListener("pointercancel", () => { sx = null; });
   }
-
-  // 공전: 1초에 약 9°, 마우스를 카드에 올리거나 카드를 열었을 때·탭이 안 보일 때는 멈춰요
-  function tick(now) {
-    if (!document.body.contains(stage)) return;                  // 다른 페이지로 가면 끝
-    const dt = Math.min(now - last, 64); last = now;
-    if (!still && open < 0 && !hover && !document.hidden) angle -= dt * 0.00016;
-    place();
-    requestAnimationFrame(tick);
-  }
-
-  function openCard(i) {
-    if (open === i) return;
-    if (open >= 0) closeCard(true);
-    open = i;
-    const c = cards[i];
-    const wide = geo.w > 760;
-    const target = wide ? Math.min(geo.h * 0.78, 460) * 0.75 : Math.min(geo.w * 0.5, 220);   // 열린 카드 폭
-    const th = target * 4 / 3;
-    const cx = wide ? geo.w * 0.27 : geo.w / 2, cy = wide ? geo.h / 2 : th / 2 + 16;
-    // 확대(scale) 대신 카드를 진짜 크기로 바꿔요 → 1px 선·글자·사진이 열린 뒤에도 선명해요
-    // 순서: ① 큰 크기로 바꾸되 지금 보이는 모습과 똑같아 보이게 줄여 두고 ② transform 만 움직여 커지게 (FLIP)
-    const o = orbitPos(i);
-    c.classList.remove("flying");
-    c.style.setProperty("--card-w", target + "px");
-    c.style.transform = `translate3d(${o.x - target / 2}px, ${o.y - th / 2}px, 0) scale(${(geo.cw * o.scale) / target})`;
-    void c.offsetWidth;
-    c.classList.add("flying", "is-open");
-    c.style.zIndex = 20;
-    c.style.setProperty("--spin", "0deg");
-    c.style.setProperty("--dim", "1");
-    c.style.transform = `translate3d(${cx - target / 2}px, ${cy - th / 2}px, 0) scale(1)`;
-    stage.style.setProperty("--open-h", Math.round(th + 40) + "px");   // 휴대폰: 열린 카드 아래로 약력이 오게
-    stage.classList.add("opened");
-    box.innerHTML = textHTML(list[i]);
-    [...box.children].forEach((el, j) => el.style.setProperty("--d", j));
-    panel.hidden = false;
-    box.classList.remove("in"); void box.offsetWidth; box.classList.add("in");
-    panel.querySelector(".orbit-close").focus({ preventScroll: true });
-  }
-
-  function closeCard(silent) {
-    if (open < 0) return;
-    const c = cards[open];
-    open = -1;
-    stage.classList.remove("opened");
-    panel.hidden = true;
-    c.classList.remove("is-open");
-    // 닫을 때는 반대로: 원래 크기로 바꾸되 지금 큰 모습 그대로 보이게 → 궤도 자리로 날아가며 작아져요
-    const r = c.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-    c.classList.remove("flying");
-    c.style.removeProperty("--card-w");
-    c.style.transform = `translate3d(${r.left - sr.left + r.width / 2 - geo.cw / 2}px, ${r.top - sr.top + r.height / 2 - geo.ch / 2}px, 0) scale(${r.width / geo.cw})`;
-    void c.offsetWidth;
-    c.classList.add("flying");
-    place();                                                     // 궤도 자리로 (flying 이라 부드럽게 날아가요)
-    setTimeout(() => c.classList.remove("flying"), 900);
-    if (!silent) c.focus({ preventScroll: true });
-  }
-
-  stage.addEventListener("click", (e) => {
-    const c = e.target.closest(".tarot");
-    if (c) { openCard(Number(c.dataset.i)); return; }
-    if (e.target.closest(".orbit-close") || !e.target.closest(".orbit-panel")) closeCard();
-  });
-  stage.addEventListener("pointerover", (e) => { hover = !!e.target.closest(".tarot"); });
-  stage.addEventListener("pointerleave", () => { hover = false; });
-  document.addEventListener("keydown", function onEsc(e) {
-    if (!document.body.contains(stage)) return document.removeEventListener("keydown", onEsc);
-    if (e.key === "Escape") closeCard();
-  });
-  addEventListener("resize", () => { if (document.body.contains(stage)) { measure(); if (open >= 0) { const i = open; open = -1; cards[i].classList.remove("is-open"); openCard(i); } } });
-
-  measure();
-  place();
-  requestAnimationFrame((t) => { last = t; tick(t); });
+  show(cur);
 }
 
 // (약력이 없을 때) 예전 모양: 사진 한 장 + 소개 글

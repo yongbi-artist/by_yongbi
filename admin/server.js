@@ -39,6 +39,7 @@ const MEDIA_KIND = {
   ".jpg": "image", ".jpeg": "image", ".png": "image", ".webp": "image", ".gif": "image",
   ".mp4": "video", ".webm": "video",
   ".mp3": "audio", ".wav": "audio", ".ogg": "audio",
+  ".pdf": "doc",                                            // 포트폴리오 PDF (yongbi 페이지 "포트폴리오 받기", 2026-12-02)
 };
 const MEDIA_DIRS = ["assets/images", "assets/video", "assets/audio", "assets/uploads"];
 const MIME = {
@@ -46,6 +47,7 @@ const MIME = {
   ".json": "application/json", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif",
   ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg",
+  ".pdf": "application/pdf",
 };
 
 const newId = () => Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
@@ -177,7 +179,12 @@ function usedBy(mediaPath) {
   const users = loadPosts()
     .filter((p) => p.image === mediaPath || p.media === mediaPath || (p.content || "").includes(mediaPath) || (p.html || "").includes(mediaPath))
     .map((p) => p.title);
-  if (loadProfile().avatar === mediaPath) users.push("프로필 사진");
+  const prof = loadProfile();
+  if (prof.avatar === mediaPath) users.push("프로필 사진");
+  for (const r of prof.personas || []) {
+    if (r.photo === mediaPath) users.push(`약력 카드 사진 (${r.label})`);
+    if (r.portfolio === mediaPath) users.push(`포트폴리오 (${r.label})`);
+  }
   return users;
 }
 
@@ -219,6 +226,8 @@ function cleanProfile(b) {
     profile.personas = b.personas.slice(0, 6).map((r) => ({
       label: text(r?.label, 20),
       photo: text(r?.photo, 200),
+      color: /^#[0-9a-f]{6}$/i.test(r?.color || "") ? r.color.toLowerCase() : "",   // 페르소나 메인 색 (없으면 사이트 골드)
+      portfolio: text(r?.portfolio, 200),                                             // 포트폴리오 PDF (올린 파일 경로)
       headline: text(r?.headline, 80),
       bio: String(r?.bio ?? "").slice(0, 3000),
       history: (Array.isArray(r?.history) ? r.history : [])
@@ -226,9 +235,12 @@ function cleanProfile(b) {
         .filter((h) => h.when || h.what)
         .slice(0, 30),
     })).filter((r) => r.label);
-    for (const r of profile.personas)
+    for (const r of profile.personas) {
       if (r.photo && !listMedia().some((m) => m.path === r.photo && m.kind === "image"))
         return { error: `사진을 찾을 수 없어요 (${r.label})` };
+      if (r.portfolio && !listMedia().some((m) => m.path === r.portfolio && m.kind === "doc"))
+        return { error: `포트폴리오 PDF 를 찾을 수 없어요 (${r.label})` };
+    }
   }
   if (!profile.headline) return { error: "인사말(큰 제목)을 입력해 주세요" };
   if (profile.avatar && !listMedia().some((m) => m.path === profile.avatar && m.kind === "image"))
@@ -462,9 +474,11 @@ async function api(req, res, url) {
   if (method === "POST" && pathname === "/api/media") {
     const original = String(url.searchParams.get("name") || "");
     const ext = path.extname(original).toLowerCase();
-    if (!MEDIA_KIND[ext]) return send(res, 400, { error: "이미지(jpg·png·webp·gif), 영상(mp4·webm), 음악(mp3·wav·ogg)만 올릴 수 있어요" });
+    if (!MEDIA_KIND[ext]) return send(res, 400, { error: "이미지(jpg·png·webp·gif), 영상(mp4·webm), 음악(mp3·wav·ogg), 포트폴리오(pdf)만 올릴 수 있어요" });
     const data = await readRaw(req, 100);
     if (!data.length) return send(res, 400, { error: "빈 파일이에요" });
+    // PDF 는 이름만 .pdf 인 다른 파일이 아닌지 앞부분(%PDF-)을 확인해요
+    if (ext === ".pdf" && data.subarray(0, 5).toString("latin1") !== "%PDF-") return send(res, 400, { error: "PDF 파일이 아니에요" });
     const safe = path.basename(original, path.extname(original)).replace(/[^\w가-힣-]/g, "_").slice(0, 40) || "file";
     const name = `${Date.now()}-${safe}${ext}`;
     fs.mkdirSync(UPLOAD_DIR, { recursive: true });

@@ -451,20 +451,25 @@ textarea { resize: vertical; line-height: 1.7; }
 .persona-foot .spacer { flex: 1; }
 .persona-empty { line-height: 1.7; }
 
-/* 미리보기: 약력 카드 모양 (블로그의 점성술 카드를 작게) */
-.pv-tarot {
-  position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 8px;
-  width: 150px; aspect-ratio: 3 / 4; margin: 0 auto 22px; padding: 12px 14px 10px;
-  background: var(--bg); border: 1px solid var(--accent); border-radius: 2px;
-  box-shadow: inset 0 0 0 4px var(--bg), inset 0 0 0 5px var(--accent-soft-2);
-}
-.pv-num { font-family: var(--head); font-size: 0.8rem; color: var(--accent); line-height: 1; }
-.pv-window { width: 100%; height: 100%; overflow: hidden; border: 1px solid var(--accent-soft-2); border-radius: 50% 50% 2px 2px / 34% 34% 2px 2px; background: var(--panel); }
-.pv-window img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pv-name, .pv-role { font-family: "Playfair Display", "Nanum Myeongjo", serif; font-style: italic; font-synthesis: none; font-weight: 700; }
-.pv-name { font-size: 0.95rem; }
-.pv-role { font-size: 1.8rem; line-height: 1.2; margin-bottom: 8px; }
+/* 미리보기: 블로그 yongbi 페이지처럼 (4:5 사진 + 아래 메인 색 줄 · 번호 · 이름) — 2026-12-02 새 모양 */
+.pv-photo { width: 180px; aspect-ratio: 4 / 5; margin: 0 auto 14px; overflow: hidden; border-radius: 2px; background: var(--panel); border-bottom: 3px solid var(--pc, var(--accent)); }
+.pv-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pv-num { font-family: var(--head); font-size: 0.8rem; color: var(--pc, var(--accent)); line-height: 1; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.pv-role { font-family: "Playfair Display", "Nanum Myeongjo", serif; font-style: italic; font-synthesis: none; font-weight: 700; font-size: 1.8rem; line-height: 1.2; margin-bottom: 8px; }
 .pv-role-head { font-weight: 500; margin-bottom: 12px; }
+.pv-dl { display: inline-block; margin-top: 16px; padding: 10px 16px; border-radius: 2px; background: var(--pc, var(--accent)); color: #111; font-size: 0.8rem; font-weight: 600; }
+/* 메인 색 고르기 */
+.pc-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pc-swatch { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 2px; background: var(--sw, var(--panel)); cursor: pointer; font-size: 0.72rem; color: var(--text-dim); }
+.pc-swatch.none, .pc-swatch.custom { width: auto; padding: 0 10px; background: var(--panel); }
+.pc-swatch.custom { gap: 6px; grid-auto-flow: column; }
+.pc-swatch.custom::before { content: ""; width: 14px; height: 14px; border-radius: 2px; background: var(--sw); }
+.pc-swatch.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pc-swatch.on { outline: 2px solid var(--text); outline-offset: 2px; }
+.pc-swatch:focus-visible, .pc-swatch.custom:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.portfolio-row { align-items: center; margin-bottom: 14px; }
+.portfolio-name { min-width: 0; overflow-wrap: anywhere; font-size: 0.85rem; margin-right: 4px; }
+.kind-icon.doc { position: static; width: 64px; height: 64px; border-radius: 2px; background: var(--panel-2); color: var(--accent); font: 700 0.85rem/1 var(--head); }
 .pv-history { list-style: none; margin-top: 16px; padding: 0; border-top: 1px solid var(--line); text-align: left; font-size: 0.8rem; }
 .pv-history li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pv-history li span:first-child { color: var(--text-dim); }
