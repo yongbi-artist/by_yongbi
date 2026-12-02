@@ -190,6 +190,7 @@ textarea { resize: vertical; line-height: 1.7; }
 .badge.pin { color: var(--accent); }
 .pinned-row td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .pinned-row { background: var(--accent-soft); }
+.badge.pin.hero { background: var(--accent); color: var(--bg); border-color: var(--accent); }   /* 메인 대표 글: 골드로 채워서 구분 */
 
 /* [여러 글 한 번에] 체크 칸 · 고른 줄 · 도구줄 */
 .check-col { width: 36px; padding-right: 0 !important; }
