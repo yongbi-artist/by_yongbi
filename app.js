@@ -656,9 +656,13 @@ function renderPost(id) {
     </article>
     </div>`;
   // 쿠팡 파트너스 기본 상품 박스: iframe 의 width·height 크기 그대로 (영상처럼 꽉 차게 늘어나지 않게)
-  view.querySelectorAll(".post-content figure.coupang iframe").forEach((f) => {
-    f.style.width = (f.getAttribute("width") || 120) + "px";
-    f.style.height = (f.getAttribute("height") || 240) + "px";
+  //   (iframe 탭 코드 = 쿠팡 박스, HTML 탭 코드 = 상품 사진 박스. 속이 빈 박스는 숨겨요)
+  view.querySelectorAll(".post-content figure.coupang").forEach((fig) => {
+    const f = fig.querySelector("iframe, img");
+    if (!f) return fig.remove();
+    const w = f.getAttribute("width"), h = f.getAttribute("height");
+    f.style.width = w ? w + "px" : f.tagName === "IFRAME" ? "120px" : "";
+    f.style.height = h ? h + "px" : f.tagName === "IFRAME" ? "240px" : "";
   });
   alignSide();
   document.fonts.ready.then(alignSide);

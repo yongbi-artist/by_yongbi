@@ -2,16 +2,22 @@
 
 새 대화를 시작하면 Claude가 이 파일을 먼저 읽어요. 지금까지 한 일과 지켜야 할 규칙을 모아 두었어요.
 
-## ⭐ 지금 상태 (2026-12-01 대화 끝날 때)
-- **모두 깃허브(`main`, 커밋 `ca4bf3c`)에 올리고 배포(`site` e283580)까지 했어요.** 로컬과 인터넷이 같아요.
-  - 이번 배포: 검색엔진 준비(본문 미리 넣기·sitemap·robots·og·canonical), 관리자 noindex·중복 막기, 카테고리 페이지 한 줄 5개 상자.
-  - 관리자 서버도 새 코드로 다시 켰어요(2026-12-01). 터널도 켜져 있어요. 사용자는 관리자에 다시 로그인해야 해요.
-- **구글 서치콘솔 등록 완료 (2026-12-02)**: "도메인" 속성 yongbi.cloud, 소유권 확인 = Cloudflare DNS의 TXT `google-site-verification=…` (지우면 확인이 풀려요, 지우지 말 것). sitemap 제출 = `sitemap.xml`.
-- **다음(Daum) 웹마스터도구 (2026-12-02, 등록 완료 — 응답 200·수집 가능 확인)**: 소유확인 = robots.txt 의 `#DaumWebMasterTool:…` 줄(`seo.js`의 `DAUM_VERIFY`, 지우지 말 것).
-- **IndexNow (2026-12-02, `admin/indexnow.js`)**: 배포가 끝나면 사이트에 새 배포 번호(`styles.css?v=…`)가 보일 때까지 기다렸다가(30초 간격, 최대 6분) 새로 생기거나 바뀌거나 사라진 주소만 `api.indexnow.org`로 보내요(Bing·네이버 등이 같이 받음). 지난번 지문은 `admin/data/indexnow.json`(비공개). 열쇠 파일 `c3b3ac3cca0653bbb62b78e2ebd05b27.txt`는 배포 때 사이트 맨 위에 올라가요(공개용, 지우지 말 것). 첫 배포 때는 17개 모두 보내요.
-- **네이버 서치어드바이저 (2026-12-02)**: 소유확인 = `index.html` 머리의 `<meta name="naver-site-verification" …>` (모든 페이지, 지우지 말 것). 배포 때 `rss.xml`(최신 글 20개, `seo.js`의 `rss`)도 만들어요. 네이버에 사이트맵 `https://yongbi.cloud/sitemap.xml`, RSS `https://yongbi.cloud/rss.xml` 제출. 배포 b143a1e (이 변경은 아직 깃허브 main 에는 안 올림).
-- **약력 내용은 아직 예시예요.** 사진도 예시(증명사진 / LP 그림 / 숲 그림)라, 사용자가 관리자 → 프로필 → "약력 카드"에서 실제 사진 3장과 약력을 넣어야 해요. DJ 약력 첫 줄(LIGHT UP ON STAGE V, HOW R U COFFEE 대구)만 진짜 내용이에요.
-- 시험용 복사본 폴더 `%TEMP%\yongbi-admintest`(가짜 비밀번호 testpass123)가 남아 있어요. 지우려면 사용자 승인.
+## ⭐ 지금 상태 (2026-12-02 대화 끝날 때)
+- **깃허브 `main`에 올라간 마지막 것:** `6314754` (관리자 글 목록 여러 글 처리·카테고리 색). 그 뒤 로컬 기준점 커밋 3개(`b281263`, `215af7f`, `5cd79c6`)는 **아직 푸시 안 함**.
+- **인터넷(yongbi.cloud)에 마지막 배포:** `fe26981` (2026-12-02 12:59 KST, 사용자가 관리자 🚀 배포하기로). 그 뒤 만든 **링크 카드·쿠팡 작업은 아직 배포 안 함**.
+- **커밋 안 한 변경 (VS Code 색칠):** `admin/editor.js`, `app.js`, `content.css`, `CLAUDE.md`, 그리고 `posts.js`(사용자가 관리자에서 고친 글 데이터).
+- **이번 대화(2026-12-02)에서 한 것** (자세한 건 아래 "프로젝트 한눈에 보기"):
+  - 구글 서치콘솔·네이버 서치어드바이저·다음 웹마스터도구 등록, IndexNow 자동 알림(Bing·네이버), RSS.
+  - 관리자 글 목록: 여러 글 한 번에 처리(체크·Shift·도구줄), 줄 빈 곳 클릭 = 선택 / 제목 = 수정, 고정 번호 카테고리별 + "메인 대표" 배지, 카테고리 색.
+  - 링크 카드: 링크 정보 가져오기 고침(네이버 블로그·인스타 기호·EUC-KR, 정직한 접속 이름), 못 가져오면 직접 만들기 창, "카드 고치기", **글줄 한가운데에 넣으면 카드가 두 조각 나던 편집기 버그 고침**.
+  - 쿠팡: iframe 탭·HTML 탭 코드를 붙여넣으면 쿠팡 박스, 파트너스 안내 문구 자동.
+- **✅ 쿠팡 박스 확인 끝 (2026-12-02):** 사용자가 "나는 김영필이다" 글(`mx0cb21ra9e577`)의 깨진 박스를 지우고 iframe 탭 코드(`coupa.ng/cry4dX`, 120×240)로 다시 넣음 → 로컬 블로그 화면에서 상품 박스(이어폰·쇼핑하기 버튼)와 파트너스 안내 문구가 제대로 뜨는 걸 확인.
+- **⚠ 바로 이어서 할 일:** 사용자가 "깃허브에 올리고 배포해줘"라고 하면 → 푸시 + 배포 (관리자 서버는 2026-12-02에 최신 server.js 로 다시 켜 둠).
+- **보류:** 애드센스(사용자가 "나중에"), 약력 페이지 실제 사진·약력(사용자가 관리자 프로필 "약력 카드"에서 입력), Bing 웹마스터 통계 등록(IndexNow 로 Bing 노출은 이미 됨).
+- **등록 표시는 지우지 말 것:** Cloudflare DNS TXT `google-site-verification`, `index.html`의 `naver-site-verification`, robots.txt 의 `#DaumWebMasterTool`(`seo.js` `DAUM_VERIFY`), IndexNow 열쇠 `c3b3ac3cca0653bbb62b78e2ebd05b27.txt`.
+- **약력 내용은 아직 예시예요.** DJ 약력 첫 줄(LIGHT UP ON STAGE V, HOW R U COFFEE 대구)만 진짜.
+- 시험용 복사본 폴더 `%TEMP%\yongbi-admintest`(가짜 비밀번호 testpass123, 포트 3001)가 남아 있어요. 지우려면 사용자 승인.
+- **시험할 때 주의:** 사이트를 속이는 접속(브라우저·카톡 흉내 User-Agent)은 쓰지 않기. 배포는 사용자가 "배포해줘"라고 할 때만(안 그러면 권한 거부됨). 쿠팡 링크는 가짜 클릭이 되지 않게 직접 열어 보지 않기.
 
 ## 꼭 지킬 규칙
 - **항상 한국어로 대답하기.** 사용자는 웹 개발을 배우는 초보라서 쉬운 말로 설명해야 해요.
@@ -66,7 +72,7 @@
   - **링크 카드 · 쿠팡 파트너스** (2026-12-02):
     - 링크 정보 가져오기(`server.js`의 `linkPreview`): 솔직한 이름(`yongbi.cloud-link-preview`)으로 접속 — **사이트를 속이는 이름(브라우저·카톡 흉내)은 쓰지 않아요**(시도했다가 권한 거부됨, 맞는 판단). EUC-KR 글자, `&#064;` 같은 기호 처리, 네이버 블로그는 공개 모바일 주소(m.blog.naver.com)로 읽어요. 쿠팡처럼 로봇을 막은 곳(403)은 "직접 넣어 주세요" 안내.
     - 편집기(`editor.js`): 못 가져오면 **카드 직접 만들기 창**(`askCard`: 주소·제목·설명·사이트·사진(주소/내 사진), 오른쪽 미리보기). 카드를 고르면 **"카드 고치기"** 버튼.
-    - **쿠팡 = 쿠팡 파트너스 기본 상품 박스(iframe)** (2026-12-02 사용자 요청으로 바꿈 — 직접 입력 카드·가격 칸·파트너스 화면 주소 자동 채우기는 뺐어요. "링크만 넣으면 쿠팡 기본 박스"): 링크 카드(또는 임베드)에 `link.coupang.com/a/코드` · `coupa.ng/코드` · 파트너스 iframe 코드를 넣으면 입력 창 없이 `<figure class="embed coupang"><iframe src="https://coupa.ng/코드" width height referrerpolicy="unsafe-url">` 를 넣어요(`parseCoupang`, `coupangHTML`). 크기 기본 120×240, iframe 코드면 그 크기(app.js·편집기가 width·height 대로 맞춤). 파트너스 관리 화면 주소·coupang.com 상품 주소는 막아요. ⚠ link 코드 = coupa.ng 코드라고 보고 만든 것 — 진짜 링크로 박스가 안 뜨면 파트너스의 iframe 코드를 붙여넣으면 돼요.
+    - **쿠팡 = 쿠팡 파트너스가 주는 코드로 만든 박스** (2026-12-02): ⚠ **짧은 주소(link.coupang.com/a/코드)의 코드와 박스(coupa.ng/코드) 코드는 서로 달라요** — 짧은 주소로 박스를 만들면 쿠팡이 막아서 깨진 상자가 나와요(실제로 확인). 그래서 링크 카드·임베드에 **"링크 생성" 화면의 iframe 탭 코드**(→ `<figure class="embed coupang"><iframe src="https://coupa.ng/…">`) 또는 **HTML 탭 코드**(→ `<figure class="embed coupang"><a href="link.coupang.com/a/…"><img src="…coupangcdn.com/…">`)를 통째로 붙여넣어요. 짧은 주소만 넣으면 "코드를 붙여넣어 주세요" 안내(`parseCoupang`, `COUPANG_NEED_CODE`). 크기는 쿠팡이 준 width·height 그대로(편집기 `sizeCoupang`, app.js). 속이 빈 박스는 편집기·블로그에서 정리. 파트너스 관리 화면 주소·coupang.com 상품 주소는 막아요.
     - `sanitize.js`: iframe `coupa.ng/코드` 허락 + width·height(숫자) + 쿠팡 박스는 `referrerpolicy="unsafe-url"`. 쿠팡 글자 링크는 `rel="sponsored nofollow noopener"`.
     - **파트너스 안내 문구 자동**: 쿠팡 링크·박스가 있는 글은 본문 맨 위에 "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."(`app.js` `.aff-note`, 검색엔진용 본문 `seo.js`에도).
     - **편집기 블록 넣기 버그 고침**(`insertBlock`): 글줄 한가운데서 카드를 넣으면 브라우저 기능이 카드를 두 조각(제목/사진·가격)으로 쪼개던 문제 → 문단에서는 직접 넣어요(빈 줄 자리 · 줄 끝 뒤 · 줄 앞 · 한가운데면 줄을 나눠 사이). Ctrl+Z 되돌리기 됨.

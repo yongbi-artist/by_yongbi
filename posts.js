@@ -94,7 +94,10 @@ const POSTS = [
     "image": "assets/uploads/1795860076900-김영필.jpg",
     "media": "",
     "excerpt": "지구 최강의 남자기 되고싶었던 사람",
-    "content": "하지만 그러지 못했쥬?",
+    "content": "",
+    "html": "<p>하지만 그러지 못했쥬?</p><figure class=\"embed coupang\"><iframe src=\"https://coupa.ng/cry4dX\" width=\"120\" height=\"240\" title=\"쿠팡 상품\" loading=\"lazy\" referrerpolicy=\"unsafe-url\"></iframe></figure>",
+    "tags": [],
+    "pinned": 0,
     "id": "mx0cb21ra9e577"
   },
   {

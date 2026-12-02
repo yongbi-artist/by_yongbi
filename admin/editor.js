@@ -112,29 +112,38 @@
   }
 
   // ---------- 쿠팡 파트너스 기본 상품 박스 ----------
-  //   쿠팡 파트너스 "링크 생성"으로 받은 주소만 붙여넣으면, 쿠팡이 기본으로 주는 상품 박스(iframe)가 그대로 들어가요
-  //   받는 모양: https://link.coupang.com/a/코드 · https://coupa.ng/코드 · 파트너스의 iframe 코드 통째로(<iframe src="https://coupa.ng/코드" width=… height=…>)
-  //   박스 크기는 쿠팡 기본 120×240, iframe 코드를 붙여넣으면 그 크기 그대로
+  //   쿠팡 박스는 "링크 생성" 화면이 주는 코드로만 만들 수 있어요 (짧은 주소의 코드와 박스 코드는 서로 달라요)
+  //   받는 모양
+  //     ① iframe 탭 코드: <iframe src="https://coupa.ng/코드" width="120" height="240" …></iframe>  → 쿠팡 박스 그대로
+  //     ② HTML 탭 코드:   <a href="https://link.coupang.com/a/…"><img src="https://…coupangcdn.com/…" alt="상품" width height></a> → 상품 사진 박스
+  //     ③ 짧은 주소만(link.coupang.com/a/…): 박스를 만들 수 없어서 "코드를 붙여넣어 주세요" 안내
   function parseCoupang(raw) {
     const v = String(raw || "").trim();
-    let m = v.match(/<iframe[^>]*\ssrc=["']https:\/\/coupa\.ng\/([A-Za-z0-9_-]+)["'][^>]*>/i);
-    if (m) {
-      const w = (v.match(/\swidth=["']?(\d{2,4})/i) || [])[1], h = (v.match(/\sheight=["']?(\d{2,4})/i) || [])[1];
-      return { code: m[1], w: w || "120", h: h || "240" };
-    }
-    m = v.match(/^https:\/\/(?:link\.coupang\.com\/a|coupa\.ng)\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/i);
-    return m ? { code: m[1], w: "120", h: "240" } : null;
+    const num = (re) => (v.match(re) || [])[1];
+    let m = v.match(/<iframe[^>]*\ssrc=["'](https:\/\/coupa\.ng\/[A-Za-z0-9_-]+)["']/i);
+    if (m) return { kind: "frame", src: m[1], w: num(/\swidth=["']?(\d{2,4})/i) || "120", h: num(/\sheight=["']?(\d{2,4})/i) || "240" };
+    const href = (v.match(/<a[^>]*\shref=["'](https:\/\/(?:link\.coupang\.com\/a|coupa\.ng)\/[A-Za-z0-9_-]+[^"']*)["']/i) || [])[1];
+    const img = (v.match(/<img[^>]*\ssrc=["'](https:\/\/[\w.-]*coupangcdn\.com\/[^"']+)["']/i) || [])[1];
+    if (href && img) return { kind: "image", href, img, alt: (v.match(/<img[^>]*\salt=["']([^"']*)["']/i) || [])[1] || "쿠팡 상품",
+      w: num(/<img[^>]*\swidth=["']?(\d{2,4})/i) || "", h: num(/<img[^>]*\sheight=["']?(\d{2,4})/i) || "" };
+    if (/^https:\/\/(?:link\.coupang\.com\/a|coupa\.ng)\/[A-Za-z0-9_-]+\/?(?:[?#].*)?$/i.test(v)) return { kind: "link" };
+    return null;
   }
   const isCoupangConsole = (v) => /^https?:\/\/([\w-]+\.)?partners\.coupang\.com\//i.test(String(v).trim());
-  // 쿠팡 박스 크기: iframe 의 width·height 숫자대로 (CSS 의 "영상은 꽉 차게" 규칙이 덮어쓰지 않게, 보여 줄 때만 붙여요)
+  const COUPANG_NEED_CODE = "쿠팡 박스는 짧은 주소만으로는 만들 수 없어요. 파트너스 \"링크 생성\" 화면의 iframe 탭(또는 HTML 탭) 코드를 복사해서 통째로 붙여넣어 주세요";
+  // 쿠팡 박스 크기: 쿠팡이 준 width·height 숫자대로 (CSS 의 "영상·사진은 꽉 차게" 규칙이 덮어쓰지 않게, 보여 줄 때만 붙여요)
   function sizeCoupang(root) {
-    root.querySelectorAll("figure.coupang iframe").forEach((f) => {
-      f.style.width = (f.getAttribute("width") || 120) + "px";
-      f.style.height = (f.getAttribute("height") || 240) + "px";
+    root.querySelectorAll("figure.coupang iframe, figure.coupang img").forEach((f) => {
+      const w = f.getAttribute("width"), h = f.getAttribute("height");
+      f.style.width = w ? w + "px" : f.tagName === "IFRAME" ? "120px" : "";
+      f.style.height = h ? h + "px" : f.tagName === "IFRAME" ? "240px" : "";
     });
   }
   function coupangHTML(c) {
-    return `<figure class="embed coupang"><iframe src="https://coupa.ng/${esc(c.code)}" width="${esc(c.w)}" height="${esc(c.h)}" title="쿠팡 상품" loading="lazy" referrerpolicy="unsafe-url"></iframe><figcaption></figcaption></figure>`;
+    const size = (c.w ? ` width="${esc(c.w)}"` : "") + (c.h ? ` height="${esc(c.h)}"` : "");
+    if (c.kind === "image")
+      return `<figure class="embed coupang"><a href="${esc(c.href)}"><img src="${esc(c.img)}" alt="${esc(c.alt)}"${size} loading="lazy"></a><figcaption></figcaption></figure>`;
+    return `<figure class="embed coupang"><iframe src="${esc(c.src)}"${size} title="쿠팡 상품" loading="lazy" referrerpolicy="unsafe-url"></iframe><figcaption></figcaption></figure>`;
   }
 
   // ---------- 작은 입력 창 ----------
@@ -417,6 +426,7 @@
 
     // 저장된 HTML 을 편집기에 넣을 때: 블록은 통째로 다루고, 설명(캡션)칸만 글쓰기 가능하게
     function prepare() {
+      body.querySelectorAll("figure.embed").forEach((f) => { if (!f.querySelector("iframe, img")) f.remove(); });   // 속이 빈 영상·쿠팡 박스 정리
       body.querySelectorAll("figure, a.link-card").forEach((f) => f.setAttribute("contenteditable", "false"));
       sizeCoupang(body);
       body.querySelectorAll("figure.img, figure.gallery, figure.media, figure.embed").forEach((f) => {
@@ -532,8 +542,8 @@
       },
       embed: async () => {
         saveRange();
-        const url = await ask({ title: "다른 사이트 화면 넣기", hint: "유튜브, 사운드클라우드, 스포티파이(곡·앨범·플레이리스트), 비메오, 인스타그램 게시물, 쿠팡 파트너스(link.coupang.com/a/… 또는 iframe 코드) 주소를 붙여넣으세요.",
-          placeholder: "https://", check: (v) => (parseEmbed(v) || parseCoupang(v) ? "" : "유튜브·사운드클라우드·스포티파이·비메오·인스타그램·쿠팡 파트너스 주소가 아니에요") });
+        const url = await ask({ title: "다른 사이트 화면 넣기", hint: "유튜브, 사운드클라우드, 스포티파이(곡·앨범·플레이리스트), 비메오, 인스타그램 게시물, 쿠팡 파트너스 iframe·HTML 코드를 붙여넣으세요.",
+          placeholder: "https://", check: (v) => (parseCoupang(v)?.kind === "link" ? COUPANG_NEED_CODE : parseEmbed(v) || parseCoupang(v) ? "" : "유튜브·사운드클라우드·스포티파이·비메오·인스타그램·쿠팡 파트너스 주소가 아니에요") });
         if (!url) restoreRange();
         else if (parseCoupang(url)) insertBlock(coupangHTML(parseCoupang(url)));
         else insertBlock(embedHTML(parseEmbed(url)));
@@ -541,9 +551,9 @@
       card: async () => {
         saveRange();
         const url = await ask({ title: "링크 미리보기 카드",
-          hint: "주소를 넣으면 그 페이지의 제목·설명·대표 사진을 가져와 카드로 만들어요.<br>쿠팡은 파트너스 <b>링크 생성</b>으로 받은 <code>link.coupang.com/a/…</code> 주소(또는 iframe 코드)를 넣으면 쿠팡 기본 상품 박스가 들어가요.",
+          hint: "주소를 넣으면 그 페이지의 제목·설명·대표 사진을 가져와 카드로 만들어요.<br>쿠팡은 파트너스 <b>링크 생성</b> 화면의 <b>iframe 탭</b>(또는 HTML 탭) 코드를 통째로 붙여넣으면 쿠팡 기본 상품 박스가 들어가요.",
           placeholder: "https://",
-          check: (v) => parseCoupang(v) ? ""
+          check: (v) => parseCoupang(v)?.kind === "link" ? COUPANG_NEED_CODE : parseCoupang(v) ? ""
             : isCoupangConsole(v) ? "이건 파트너스 관리 화면 주소예요. \"링크 생성\"으로 받은 link.coupang.com/a/… 주소를 넣어 주세요"
             : /^https?:\/\/(www\.)?coupang\.com\//i.test(v) ? "쿠팡은 \"링크 생성\"으로 받은 link.coupang.com/a/… 주소여야 수수료가 쌓여요"
             : /^https?:\/\/\S+$/i.test(v) ? "" : "https:// 로 시작하는 주소를 넣어 주세요" });
