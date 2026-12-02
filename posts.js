@@ -95,7 +95,7 @@ const POSTS = [
     "media": "",
     "excerpt": "지구 최강의 남자기 되고싶었던 사람",
     "content": "",
-    "html": "<a class=\"link-card no-image\" href=\"https://naver.me/5LQTErxQ\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lc-text\"><span class=\"lc-title\">네이버 브랜드 커넥트</span><span class=\"lc-site\">naver.me</span></span></a><p>하지만 그러지 못했쥬?</p><figure class=\"embed coupang\"><iframe src=\"https://coupa.ng/cry4dX\" width=\"120\" height=\"240\" title=\"쿠팡 상품\" loading=\"lazy\" referrerpolicy=\"unsafe-url\"></iframe></figure>",
+    "html": "<p><br></p><figure class=\"embed coupang\"><iframe src=\"https://coupa.ng/cry4dX\" width=\"120\" height=\"240\" title=\"쿠팡 상품\" loading=\"lazy\" referrerpolicy=\"unsafe-url\"></iframe></figure>",
     "tags": [],
     "pinned": 0,
     "id": "mx0cb21ra9e577"

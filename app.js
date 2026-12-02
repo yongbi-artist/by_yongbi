@@ -6,6 +6,17 @@
 // 스크립트가 돌고 있다는 표시 (CSS 에서 .js 로 써요: 흐르는 띠의 제목 숨기기 등)
 document.documentElement.classList.add("js");
 
+// [관리자 미리보기] 관리자 글쓰기의 "미리보기" 버튼이 /index.html?preview=1 을 작은 창(iframe)으로 열어요.
+//   저장하지 않은 글 내용을 브라우저 칸(localStorage)에서 꺼내, 글 목록에 끼워 넣고 그 글 페이지만 그려요.
+const PREVIEW = (() => {
+  if (!new URLSearchParams(location.search).has("preview")) return null;
+  try { return JSON.parse(localStorage.getItem("by_yongbi:preview") || "null"); } catch { return null; }
+})();
+if (PREVIEW) {
+  const i = POSTS.findIndex((p) => p.id === PREVIEW.id);
+  i >= 0 ? POSTS.splice(i, 1, PREVIEW) : POSTS.push(PREVIEW);
+}
+
 // ① 글을 최신 날짜순으로 정렬 (b와 a를 비교 → 큰 날짜가 앞으로)
 const sorted = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -625,7 +636,12 @@ function renderPost(id) {
   document.title = `${post.title} · yongbi.cloud`;
   const body = bodyHTML(post);
   // [쿠팡 파트너스] 쿠팡 수수료 링크가 있는 글은 맨 위에 안내 문구를 꼭 보여 줘요 (쿠팡 약관 · 공정위 표시 규칙)
-  const coupang = /https:\/\/(link\.coupang\.com|coupa\.ng)\//i.test(body);
+  // [네이버 쇼핑 커넥트] 커넥트 링크가 있는 글은 네이버가 쓰는 안내 문구를 (2026-12-02, 둘 다 있으면 둘 다)
+  //   문구 목록은 admin/seo.js 의 AFF_NOTES 와 같게 맞춰 둬요 (검색엔진용 본문)
+  const affNotes = [
+    [/https:\/\/(link\.coupang\.com|coupa\.ng)\//i, "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."],
+    [/https:\/\/brandconnect\.naver\.com\/affiliates\//i, "이 글에는 쇼핑 커넥트 상품이 포함되어 있으며, 상품 판매 시 크리에이터는 수수료를 받습니다."],
+  ].filter(([re]) => re.test(body)).map(([, text]) => text);
 
   view.innerHTML = `
     <div class="post-layout">
@@ -641,7 +657,7 @@ function renderPost(id) {
       ${heroMedia(post, body)}
 
       <div class="post-content md rich">
-        ${coupang ? `<p class="aff-note">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>` : ""}
+        ${affNotes.length ? `<p class="aff-note">${affNotes.join("<br>")}</p>` : ""}
         ${body || `<p class="muted">${esc(post.excerpt)}</p>`}
       </div>
       ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>
@@ -914,4 +930,11 @@ for (const type of ["contextmenu", "copy", "cut", "dragstart", "selectstart"]) {
   document.addEventListener(type, (e) => { if (!isField(e.target)) e.preventDefault(); });
 }
 
-route();  // 처음 페이지가 열릴 때 한 번 실행
+if (PREVIEW) {
+  // 미리보기: 주소는 그대로 두고 그 글만. 블로그 안 링크는 누르지 않게 막아요(바깥 링크·카드는 새 탭으로 그대로)
+  renderPost(PREVIEW.id);
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]");
+    if (a && !a.target) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+} else route();  // 처음 페이지가 열릴 때 한 번 실행
