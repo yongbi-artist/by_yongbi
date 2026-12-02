@@ -652,6 +652,12 @@
         if (emb) { insertBlock(embedHTML(emb)); note("플레이어 박스를 넣었어요"); return; }
         // 입력 창 없이 바로 카드 (2026-12-02 사용자 요청): 사이트가 보내는 og 태그(제목·설명·사진)로 만들고,
         // 못 가져오면 주소 이름만 있는 기본 카드. 내용은 나중에 "카드 고치기"로 바꿀 수 있어요.
+        // 네이버 쇼핑 커넥트(brandconnect.naver.com/affiliates/…): 빈 페이지라 정보가 없고, 열면 클릭이 잡혀요 → 열지 않고 기본 카드
+        if (/^https:\/\/brandconnect\.naver\.com\/affiliates\//i.test(url)) {
+          insertBlock(linkCardHTML({ url, title: "네이버 쇼핑에서 상품 보기", site: "네이버 쇼핑" }));
+          note("네이버 쇼핑 카드를 넣었어요 · 사진·상품명은 \"카드 고치기\"로 바꿀 수 있어요");
+          return;
+        }
         // 쿠팡 짧은 주소: 서버가 열면 그것만으로 클릭이 잡혀(부정 클릭) + 쿠팡이 로봇을 막아요(403) → 열지 않고 기본 카드
         if (parseCoupang(url)?.kind === "link") {
           insertBlock(linkCardHTML({ url, title: "쿠팡에서 상품 보기", site: "쿠팡" }));
