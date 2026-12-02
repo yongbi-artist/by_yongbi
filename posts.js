@@ -6,6 +6,32 @@
 
 const POSTS = [
   {
+    "title": "mixmix",
+    "category": "blog",
+    "date": "2026-12-02",
+    "image": "",
+    "media": "https://www.youtube.com/watch?v=DXimdoG9t5c&list=RDDXimdoG9t5c&start_radio=1",
+    "excerpt": "라틴의 향연",
+    "content": "",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/DXimdoG9t5c\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
+    "tags": [],
+    "pinned": 0,
+    "id": "mx5kyvuq37f422"
+  },
+  {
+    "title": "light up onstage",
+    "category": "blog",
+    "date": "2026-12-02",
+    "image": "",
+    "media": "https://youtu.be/ZZVU7lP2QB4?si=MCYP1e3j7_uYEPI7",
+    "excerpt": "코로나를 이겨내는 법",
+    "content": "",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/ZZVU7lP2QB4\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
+    "tags": [],
+    "pinned": 0,
+    "id": "mx5l0eic14a526"
+  },
+  {
     "title": "루프세터 대구편",
     "category": "youtube",
     "date": "2026-11-30",
