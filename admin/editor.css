@@ -55,6 +55,8 @@
 .re-context[hidden] { display: none; }
 .re-context .label { margin-right: 6px; font-size: 0.75rem; color: var(--accent); font-weight: 600; }
 .re-context .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+.re-context .re-btn.danger { color: var(--red); }
+.re-context .re-btn.danger:hover { border-color: var(--red); }
 /* 블록 단축키 안내 (오른쪽 끝, 작게) */
 .re-context .hint-keys { margin-left: auto; padding: 0 4px; font-size: 0.72rem; color: var(--text-dim); }
 

@@ -654,6 +654,8 @@
       const cell = at && at.closest("td, th");
       const callout = at && at.closest(".callout");
       const toggle = at && at.closest("details.toggle");
+      const quote = at && at.closest("blockquote");
+      const del = (label) => `<span class="sep"></span>` + `<button type="button" class="re-btn text danger" data-act="wrap-del">${label}</button>`;
       let html = "";
       const move = cbtn("up", "위로") + cbtn("down", "아래로") + `<span class="sep"></span>` +
         cbtn("cut", "잘라내기") + cbtn("copy", "복사") + cbtn("remove", "블록 빼기") +
@@ -675,17 +677,20 @@
         html = `<span class="label">${name}</span>` + (b.matches("a.link-card") ? cbtn("card-edit", "카드 고치기") + `<span class="sep"></span>` : "") + move;
       } else if (cell) {
         html = `<span class="label">표</span>` + cbtn("row-add", "줄 추가") + cbtn("col-add", "칸 추가") +
-          cbtn("row-del", "줄 빼기") + cbtn("col-del", "칸 빼기") + `<span class="sep"></span>` + cbtn("table-del", "표 빼기");
+          cbtn("row-del", "줄 빼기") + cbtn("col-del", "칸 빼기") + del("표 삭제");
       } else if (callout) {
         const kind = callout.classList.contains("tip") ? "tip" : callout.classList.contains("warn") ? "warn" : "info";
         html = `<span class="label">강조 상자</span>` + cbtn("callout-info", "정보", kind === "info") + cbtn("callout-tip", "팁", kind === "tip") +
-          cbtn("callout-warn", "주의", kind === "warn") + `<span class="sep"></span>` + cbtn("unwrap", "상자 풀기");
+          cbtn("callout-warn", "주의", kind === "warn") + `<span class="sep"></span>` + cbtn("unwrap", "상자만 풀기") + del("상자 삭제");
       } else if (toggle) {
-        html = `<span class="label">접는 글</span>` + cbtn("unwrap", "접는 글 풀기");
+        html = `<span class="label">접는 글</span>` + cbtn("unwrap", "접는 글만 풀기") + del("접는 글 삭제");
+      } else if (quote) {
+        html = `<span class="label">인용·출처</span>` + cbtn("unwrap", "인용만 풀기") + del("인용 삭제");
       }
       ctx.innerHTML = html;
       ctx.hidden = !html;
-      ctx._target = b || cell || callout || toggle;
+      // 표는 칸이 아니라 표 전체를 지우도록 (wrap-del), 줄·칸 버튼은 칸(cell)을 그대로 써요
+      ctx._target = b || cell || callout || toggle || quote;
     }
 
     ctx.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
@@ -718,8 +723,24 @@
       else if (act === "up") { snapshot(); const tb = topBlock(t); tb.previousElementSibling && tb.previousElementSibling.before(tb); }
       else if (act === "down") { snapshot(); const tb = topBlock(t); tb.nextElementSibling && tb.nextElementSibling.after(tb); }
       else if (act === "remove") { removeBlock(t); return; }
+      else if (act === "wrap-del") {
+        // 표·강조 상자·접는 글·인용을 안의 글까지 통째로 지워요 (Ctrl+Z 로 되돌리기)
+        const box = t.matches("td, th") ? t.closest("table") : t;
+        snapshot();
+        const next = box.nextElementSibling || box.previousElementSibling;
+        box.remove();
+        if (!body.firstElementChild) body.innerHTML = "<p><br></p>";
+        const r = document.createRange();
+        r.selectNodeContents(next && body.contains(next) ? next : body.firstElementChild);
+        r.collapse(true);
+        getSelection().removeAllRanges(); getSelection().addRange(r);
+        changed(); showContext();
+        note("지웠어요 · Ctrl+Z 로 되돌릴 수 있어요");
+        return;
+      }
       else if (act.startsWith("callout-")) { t.classList.remove("tip", "warn"); if (act !== "callout-info") t.classList.add(act.slice(8)); }
       else if (act === "unwrap") {
+        if (t.matches("blockquote")) t.querySelectorAll(":scope > cite").forEach((c) => c.replaceWith(Object.assign(document.createElement("p"), { innerHTML: c.innerHTML })));
         if (t.matches("details")) t.querySelector("summary")?.replaceWith(Object.assign(document.createElement("p"), { innerHTML: t.querySelector("summary").innerHTML }));
         t.replaceWith(...t.childNodes);
       }
