@@ -611,9 +611,13 @@
         else exec("insertHTML", `<a href="${esc(url)}">${esc(url)}</a>&nbsp;`);
       },
       image: async () => {
+        // 여러 장 고르기 (2026-12-02): 누른 순서대로 사진이 한 장씩 차례로 들어가요 (한 칸에 모으려면 "갤러리")
         saveRange();
-        const m = await opts.pick("image");
-        if (m) insertBlock(mediaHTML(m));
+        const list = await opts.pick("image", true);
+        if (list && list.length) {
+          insertBlock(list.map(mediaHTML).join(""));
+          if (list.length > 1) note(`사진 ${list.length}장을 넣었어요`);
+        } else restoreRange();
       },
       gallery: async () => {
         saveRange();

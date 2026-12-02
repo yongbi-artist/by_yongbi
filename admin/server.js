@@ -159,7 +159,15 @@ function cleanPost(b) {
 // =========================================================
 // 2. 미디어 라이브러리
 // =========================================================
+// [이 글 사진만] 올린 파일이 어느 글에서 올라왔는지 기록 (2026-12-02) — { "assets/uploads/파일": "글번호" 또는 "new-임시표" }
+//   글쓰기의 고르기 창은 이 기록으로 "이 글에서 올린 파일"만 보여 줘요. 비공개 폴더(admin/data)에 둬요
+const OWNER_FILE = path.join(DATA_DIR, "media-owners.json");
+const OWNER_RE = /^[\w-]{1,40}$/;
+function loadOwners() { try { return JSON.parse(fs.readFileSync(OWNER_FILE, "utf8")); } catch { return {}; } }
+function saveOwners(o) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(OWNER_FILE, JSON.stringify(o, null, 1), "utf8"); }
+
 function listMedia() {
+  const owners = loadOwners();
   const out = [];
   for (const dir of MEDIA_DIRS) {
     const abs = path.join(ROOT, dir);
@@ -168,7 +176,7 @@ function listMedia() {
       const kind = MEDIA_KIND[path.extname(name).toLowerCase()];
       if (!kind) continue;
       const st = fs.statSync(path.join(abs, name));
-      out.push({ path: `${dir}/${name}`, name, kind, size: st.size, updatedAt: st.mtime, deletable: dir === "assets/uploads" });
+      out.push({ path: `${dir}/${name}`, name, kind, size: st.size, updatedAt: st.mtime, deletable: dir === "assets/uploads", owner: owners[`${dir}/${name}`] || "" });
     }
   }
   return out.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
@@ -389,9 +397,18 @@ async function api(req, res, url) {
 
   // 새 글
   if (method === "POST" && pathname === "/api/posts") {
-    const { post, error } = cleanPost(await readJson(req));
+    const body = await readJson(req);
+    const { post, error } = cleanPost(body);
     if (error) return send(res, 400, { error });
     Object.assign(post, { id: newId(), updatedAt: now() });
+    // 새 글을 쓰는 동안 임시표(new-…)로 올린 파일들 → 이제 이 글 번호로
+    const tmp = String(body.uploadKey || "");
+    if (/^new-[\w-]{1,36}$/.test(tmp)) {
+      const o = loadOwners();
+      let moved = 0;
+      for (const k of Object.keys(o)) if (o[k] === tmp) { o[k] = post.id; moved++; }
+      if (moved) saveOwners(o);
+    }
     const posts = loadPosts();
     setPin(post, null);
     posts.push(post);
@@ -483,6 +500,8 @@ async function api(req, res, url) {
     const name = `${Date.now()}-${safe}${ext}`;
     fs.mkdirSync(UPLOAD_DIR, { recursive: true });
     fs.writeFileSync(path.join(UPLOAD_DIR, name), data);
+    const owner = String(url.searchParams.get("owner") || "");
+    if (OWNER_RE.test(owner)) { const o = loadOwners(); o[`assets/uploads/${name}`] = owner; saveOwners(o); }
     console.log(`  🖼  업로드: ${name}`);
     return send(res, 201, listMedia().find((m) => m.name === name));
   }
@@ -496,6 +515,8 @@ async function api(req, res, url) {
     const users = usedBy(target);
     if (users.length) return send(res, 409, { error: `이 파일을 쓰는 글이 있어요: ${users.join(", ")}` });
     fs.unlinkSync(path.join(ROOT, target));
+    const o = loadOwners();
+    if (o[target]) { delete o[target]; saveOwners(o); }
     return send(res, 200, { ok: true });
   }
 

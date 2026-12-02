@@ -49,11 +49,12 @@ function toast(message, type = "ok") {
 }
 
 // 파일 여러 개 올리기
-async function uploadFiles(files) {
+// owner: 어느 글에서 올렸는지 (글번호 또는 새 글 임시표) — 글쓰기의 고르기 창이 "이 글 사진만" 보여 줄 때 써요
+async function uploadFiles(files, owner = "") {
   const done = [];
   for (const file of files) {
     try {
-      done.push(await call("/api/media?name=" + encodeURIComponent(file.name), { method: "POST", body: file }));
+      done.push(await call("/api/media?name=" + encodeURIComponent(file.name) + (owner ? "&owner=" + encodeURIComponent(owner) : ""), { method: "POST", body: file }));
       toast(`올렸어요: ${file.name}`);
     } catch (err) {
       toast(`${file.name} — ${err.message}`, "error");
@@ -492,10 +493,16 @@ async function pageEdit(id) {
   // --- 본문 편집기 ---
   // 예전 방식(마크다운)으로 쓴 글은 HTML 로 바꿔서 불러와요
   const startHTML = post.html || (post.content ? MD.render(post.content, { base: "/" }) : "");
+  // [이 글 사진만] 이 글의 표: 저장된 글은 글번호, 새 글은 임시표(처음 저장할 때 서버가 글번호로 바꿔요)
+  const uploadKey = isNew ? "new-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) : post.id;
+  // 이 글에 이미 들어 있는 파일들 (본문 · 대표 이미지 · 대표 영상) — 예전에 올려서 표가 없는 파일도 보이게
+  const usedHere = () => new Set([...(ed.getHTML() + " " + form.image.value + " " + form.media.value)
+    .matchAll(/assets\/(?:uploads|images|video|audio)\/[^"'\s)<>]+/g)].flatMap((m) => { try { return [m[0], decodeURI(m[0])]; } catch { return [m[0]]; } }));
+  const scope = { owner: uploadKey, used: () => usedHere() };
   const ed = RichEditor.create($("#rich"), {
     html: startHTML,
-    pick: (kind, multiple) => openPicker(kind, { multiple }),
-    upload: (files) => uploadFiles(files),
+    pick: (kind, multiple) => openPicker(kind, { multiple, scope }),
+    upload: (files) => uploadFiles(files, uploadKey),
     linkPreview: (url) => call("/api/link-preview?url=" + encodeURIComponent(url)),
     coupangSearch: (q) => call("/api/coupang/search?q=" + encodeURIComponent(q)),
     onChange: () => { dirty = true; autosave(); },
@@ -547,7 +554,7 @@ async function pageEdit(id) {
   const pickCover = async () => {
     // 고르기 창 맨 앞 칸은 늘 "자동 사용"(유튜브 썸네일). 그 칸을 고르면 대표 이미지를 비워 둬요
     const yt = MD.youtubeId(form.media.value.trim());
-    const m = await openPicker("image", { auto: { thumb: yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : "", on: !form.image.value } });
+    const m = await openPicker("image", { scope, auto: { thumb: yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : "", on: !form.image.value } });
     if (m?.auto) { form.image.value = ""; drawCover(); dirty = true; autosave(); }
     else if (m) { form.image.value = m.path; drawCover(); dirty = true; autosave(); }
   };
@@ -581,7 +588,7 @@ async function pageEdit(id) {
   };
   form.media.addEventListener("input", () => { drawMedia(); clearTimeout(syncTimer); syncTimer = setTimeout(syncMedia, 600); });
   $("#pick-media").addEventListener("click", async () => {
-    const m = await openPicker("av");
+    const m = await openPicker("av", { scope });
     if (m) { form.media.value = m.path; drawMedia(); syncMedia(); dirty = true; autosave(); }
   });
   $("#clear-media").addEventListener("click", () => { form.media.value = ""; drawMedia(); dirty = true; autosave(); });
@@ -655,7 +662,7 @@ async function pageEdit(id) {
     }
     try {
       const saved = isNew
-        ? await call("/api/posts", { method: "POST", body: JSON.stringify(data) })
+        ? await call("/api/posts", { method: "POST", body: JSON.stringify({ ...data, uploadKey }) })
         : await call("/api/posts/" + post.id, { method: "PUT", body: JSON.stringify(data) });
       dirty = false;
       localStorage.removeItem(draftKey);                   // 서버에 저장됐으니 자동 저장본은 정리
@@ -812,15 +819,19 @@ const PICKER = {
 };
 
 // auto: 대표 이미지 고르기 때만 { thumb: 유튜브 썸네일 주소 또는 "", on: 지금 자동 사용 중인지 } → 맨 앞에 "자동 사용" 칸
-function openPicker(onlyKind = "all", { multiple = false, auto = null } = {}) {
+// scope: 글쓰기에서만 { owner: 이 글의 표, used: () => 이 글에 이미 들어 있는 파일 경로 Set }
+//   → 이 글에서 올린 파일 + 이 글에 이미 들어 있는 파일만 보여요 (다른 글 사진은 "다른 글 사진도 보기"를 눌러야)
+function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = null } = {}) {
   const opt = PICKER[onlyKind];
   const chosen = [];                                     // 여러 장 고르기: 고른 순서대로
+  let showAll = false;
   return new Promise(async (resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "picker";
     dialog.innerHTML = `
       <header class="picker-head">
         <h2>${opt.title}${multiple ? " (여러 개)" : ""}</h2>
+        ${scope ? `<button type="button" class="btn small ghost" data-scope aria-pressed="false">다른 글 사진도 보기</button>` : ""}
         <label class="btn small">＋ 새로 올리기<input type="file" multiple hidden accept="${opt.accept}"></label>
         <button type="button" class="close" aria-label="닫기">✕</button>
       </header>
@@ -831,6 +842,7 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null } = {}) {
     let items = [];
     const draw = async () => {
       items = (await call("/api/media")).filter(opt.ok);
+      if (scope && !showAll) { const used = scope.used(); items = items.filter((m) => (m.owner && m.owner === scope.owner) || used.has(m.path) || chosen.includes(m.path)); }
       const autoCard = !auto ? "" : `
         <button type="button" class="media-card pick auto-pick${auto.on ? " picked" : ""}" data-auto aria-pressed="${auto.on}">
           <div class="media-thumb">${auto.thumb ? `<img src="${auto.thumb}" alt="">` : '<span class="auto-empty">유튜브 주소를 넣으면<br>그 썸네일이 들어가요</span>'}<span class="auto-label">자동</span></div>
@@ -840,10 +852,20 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null } = {}) {
         <button type="button" class="media-card pick${chosen.includes(m.path) ? " picked" : ""}" data-path="${esc(m.path)}" aria-pressed="${chosen.includes(m.path)}">
           <div class="media-thumb">${thumb(m)}${chosen.includes(m.path) ? `<span class="pick-no">${chosen.indexOf(m.path) + 1}</span>` : ""}</div>
           <span class="small">${esc(m.name)}</span>
-        </button>`).join("") || '<p class="muted">파일이 없어요. 오른쪽 위 "새로 올리기"로 올려 주세요.</p>';
+        </button>`).join("") || (scope && !showAll
+          ? '<p class="muted">이 글에서 올린 파일이 아직 없어요. 오른쪽 위 "새로 올리기"로 올려 주세요.</p>'
+          : '<p class="muted">파일이 없어요. 오른쪽 위 "새로 올리기"로 올려 주세요.</p>');
     };
 
     dialog.addEventListener("click", (e) => {
+      const sc = e.target.closest("[data-scope]");
+      if (sc) {
+        showAll = !showAll;
+        sc.setAttribute("aria-pressed", showAll);
+        sc.textContent = showAll ? "이 글 사진만 보기" : "다른 글 사진도 보기";
+        draw();
+        return;
+      }
       if (e.target.closest("[data-auto]")) { resolve({ auto: true }); dialog.close(); return; }
       const pick = e.target.closest("[data-path]");
       if (pick && multiple) {
@@ -858,7 +880,13 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null } = {}) {
       if (e.target.closest(".close") || e.target === dialog) dialog.close();
     });
     $("input[type=file]", dialog).addEventListener("change", async (e) => {
-      await uploadFiles([...e.target.files]);
+      const up = (await uploadFiles([...e.target.files], scope?.owner || "")).filter((m) => opt.ok(m));
+      e.target.value = "";
+      // 여러 장 고르기: 방금 올린 파일은 바로 골라 둬요 (올린 순서대로)
+      if (multiple) {
+        up.forEach((m) => { if (!chosen.includes(m.path)) chosen.push(m.path); });
+        if (chosen.length) $("[data-count]", dialog).textContent = `${chosen.length}개 골랐어요`;
+      }
       draw();
     });
     dialog.addEventListener("close", () => { dialog.remove(); resolve(null); });
