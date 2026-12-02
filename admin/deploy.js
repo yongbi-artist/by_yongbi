@@ -134,6 +134,7 @@ function writeRoutes() {
   // 검색 로봇용: 사이트 글 목록표 + 안내문
   write("sitemap.xml", SEO.sitemap(POSTS, slugs));
   write("robots.txt", SEO.robots());
+  write("rss.xml", SEO.rss(POSTS, slugs));
   return n;
 }
 

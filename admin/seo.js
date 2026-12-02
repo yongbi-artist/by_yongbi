@@ -172,6 +172,33 @@ ${rows.map((r) => `  <url><loc>${esc(r.loc)}</loc>${r.lastmod ? `<lastmod>${r.la
 </urlset>
 `;
 }
+// RSS: 최신 글 20개 (제목 · 주소 · 요약 · 날짜). 네이버 서치어드바이저 "RSS 제출"용
+function rss(POSTS, slugs) {
+  const list = [...POSTS].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20);
+  const rfc = (d) => new Date(date(d) + "T09:00:00+09:00").toUTCString();   // 날짜만 있어서 한국 시간 오전 9시로
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>${SITE_NAME}</title>
+  <link>${abs("main")}</link>
+  <description>용비가 쓰는 글, 곡, 리뷰, 영상의 기록.</description>
+  <language>ko</language>
+${list.map((p) => {
+    const url = abs("main/post/" + slugs[p.id]);
+    const text = decode(cleanBody(p).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 300);   // decode: & 가 두 번 바뀌지 않게
+    return `  <item>
+    <title>${esc(p.title)}</title>
+    <link>${esc(url)}</link>
+    <guid isPermaLink="true">${esc(url)}</guid>
+    <description>${esc([p.excerpt, text].filter(Boolean).join(" — "))}</description>
+    <category>${esc(LABELS[p.category] || p.category)}</category>
+    <pubDate>${rfc(p.date)}</pubDate>
+  </item>`;
+  }).join("\n")}
+</channel>
+</rss>
+`;
+}
 const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
 
-module.exports = { SITE, abs, thumbOf, assetUrl, bodies, headTags, sitemap, robots, cleanBody };
+module.exports = { SITE, abs, thumbOf, assetUrl, bodies, headTags, sitemap, rss, robots, cleanBody };

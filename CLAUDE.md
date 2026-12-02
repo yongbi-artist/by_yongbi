@@ -7,7 +7,7 @@
   - 이번 배포: 검색엔진 준비(본문 미리 넣기·sitemap·robots·og·canonical), 관리자 noindex·중복 막기, 카테고리 페이지 한 줄 5개 상자.
   - 관리자 서버도 새 코드로 다시 켰어요(2026-12-01). 터널도 켜져 있어요. 사용자는 관리자에 다시 로그인해야 해요.
 - **구글 서치콘솔 등록 완료 (2026-12-02)**: "도메인" 속성 yongbi.cloud, 소유권 확인 = Cloudflare DNS의 TXT `google-site-verification=…` (지우면 확인이 풀려요, 지우지 말 것). sitemap 제출 = `sitemap.xml`.
-- **다음 할 일: 네이버 서치어드바이저 등록** (sitemap = https://yongbi.cloud/sitemap.xml). 확인 HTML 파일/메타 태그를 배포에 넣어야 해요.
+- **네이버 서치어드바이저 (2026-12-02)**: 소유확인 = `index.html` 머리의 `<meta name="naver-site-verification" …>` (모든 페이지, 지우지 말 것). 배포 때 `rss.xml`(최신 글 20개, `seo.js`의 `rss`)도 만들어요. 네이버에 사이트맵 `https://yongbi.cloud/sitemap.xml`, RSS `https://yongbi.cloud/rss.xml` 제출. 배포 b143a1e (이 변경은 아직 깃허브 main 에는 안 올림).
 - **약력 내용은 아직 예시예요.** 사진도 예시(증명사진 / LP 그림 / 숲 그림)라, 사용자가 관리자 → 프로필 → "약력 카드"에서 실제 사진 3장과 약력을 넣어야 해요. DJ 약력 첫 줄(LIGHT UP ON STAGE V, HOW R U COFFEE 대구)만 진짜 내용이에요.
 - 시험용 복사본 폴더 `%TEMP%\yongbi-admintest`(가짜 비밀번호 testpass123)가 남아 있어요. 지우려면 사용자 승인.
 
