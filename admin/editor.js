@@ -46,6 +46,7 @@
     embed: I('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/>'),
     card: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h4"/><rect x="15" y="9" width="3" height="6"/>'),
     shop: I('<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
+    cols: I('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16"/>'),
     table: I('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>'),
     callout: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14" stroke-width="3"/>'),
     toggle: I('<path d="m8 9 4 4 4-4"/><path d="M4 19h16" opacity=".4"/>'),
@@ -410,6 +411,7 @@
           ${btn("embed", "HTML 코드 넣기 (쿠팡 파트너스 iframe·HTML 코드, 퍼가기 코드 등)", ICON.embed + "<span>HTML</span>")}
           ${btn("card", "링크 카드 (외부 링크 → 플레이어 또는 사진 카드)", ICON.card + "<span>링크 카드</span>")}
           ${opts.coupangSearch ? btn("coupang", "쿠팡 상품 검색해서 사진 박스 넣기 (파트너스 링크)", ICON.shop + "<span>쿠팡 상품</span>") : ""}
+          ${btn("layout", "단 나누기 (2단·3단, 칸 사이 선을 끌어 너비 조절)", ICON.cols + "<span>단 나누기</span>")}
           ${btn("table", "표", ICON.table + "<span>표</span>")}
           ${btn("callout", "강조 상자", ICON.callout + "<span>강조 상자</span>")}
           ${btn("toggle", "접는 글", ICON.toggle + "<span>접는 글</span>")}
@@ -479,7 +481,7 @@
       const nodes = [...tpl.content.childNodes];
       const next = Object.assign(document.createElement("p"), { innerHTML: "<br>" });   // 블록 아래 이어 쓸 빈 줄
       if (holder || !at) {
-        const ref = holder ? topBlock(holder) : null;
+        const ref = holder ? unitOf(holder) : null;
         ref ? ref.after(...nodes, next) : body.append(...nodes, next);
       } else {
         const r = s.getRangeAt(0);
@@ -523,6 +525,8 @@
         c.dataset.placeholder = "설명 쓰기 (선택)";
       });
       body.querySelectorAll("details.toggle").forEach((d) => (d.open = true));
+      // 단 나누기: 빈 칸에도 커서를 둘 수 있게 빈 줄을 하나씩
+      body.querySelectorAll(".cols > .col").forEach((c) => { if (!c.firstElementChild && !c.textContent.trim()) c.innerHTML = "<p><br></p>"; });
     }
 
     // ---------- 바뀔 때마다 ----------
@@ -685,6 +689,23 @@
       callout: () => insertBlock(`<div class="callout"><p>강조하고 싶은 내용을 쓰세요</p></div>`),
       toggle: () => insertBlock(`<details class="toggle"><summary>제목 (누르면 펼쳐져요)</summary><p>펼치면 보이는 내용</p></details>`),
       quote: () => insertBlock(`<blockquote><p>인용할 문장</p><cite>출처</cite></blockquote>`),
+      layout: async (b) => {
+        saveRange();
+        const n = await pickLayout(b);
+        if (!n) return restoreRange();
+        // 단 안에서 누르면 단 안에 단을 만들지 않고 그 단 바로 아래에 넣어요
+        const s = getSelection();
+        const inLay = s.anchorNode && inBody(s.anchorNode) && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode).closest(".cols");
+        if (inLay) { const r = document.createRange(); r.setStartAfter(topBlock(inLay)); r.collapse(true); saved = r; }
+        const before = new Set(body.querySelectorAll(".cols"));
+        insertBlock(layHTML(evenFracs(n)));
+        // 첫 칸에 커서 → 바로 쓰기 시작
+        const lay = [...body.querySelectorAll(".cols")].find((x) => !before.has(x));
+        const first = lay?.querySelector(".col p");
+        if (first) { const r = document.createRange(); r.selectNodeContents(first); r.collapse(true); s.removeAllRanges(); s.addRange(r); }
+        showContext();
+        note(`${n}단을 넣었어요 · 칸 사이 금색 선을 끌어 너비를 바꿀 수 있어요`);
+      },
     };
 
     // 버튼을 눌러도 커서(글자 선택)가 사라지지 않게
@@ -700,6 +721,14 @@
 
     // ---------- 고른 블록 전용 도구 (사진 크기, 표 줄 추가 등) ----------
     const topBlock = (el) => { while (el && el.parentNode !== body) el = el.parentNode; return el; };
+    // 블록 한 덩어리: 단의 칸(.col) 안이면 그 칸 바로 아래 덩어리, 아니면 본문 바로 아래 덩어리
+    //   (칸 안 사진을 지우거나 옮길 때 단 전체가 움직이지 않게)
+    function unitOf(el) {
+      const col = el && !el.matches?.(".cols") && el.closest?.(".col");
+      if (!col) return topBlock(el);
+      while (el && el.parentNode !== col) el = el.parentNode;
+      return el;
+    }
     const cbtn = (act, label, on = false) => `<button type="button" class="re-btn text${on ? " on" : ""}" data-act="${act}">${label}</button>`;
 
     function selectBlock(el) {
@@ -721,7 +750,8 @@
       const callout = at && at.closest(".callout");
       const toggle = at && at.closest("details.toggle");
       const quote = at && at.closest("blockquote");
-      const del = (label) => `<span class="sep"></span>` + `<button type="button" class="re-btn text danger" data-act="wrap-del">${label}</button>`;
+      const lay = at && at.closest(".cols");
+      const del =(label) => `<span class="sep"></span>` + `<button type="button" class="re-btn text danger" data-act="wrap-del">${label}</button>`;
       let html = "";
       const move = cbtn("up", "위로") + cbtn("down", "아래로") + `<span class="sep"></span>` +
         cbtn("cut", "잘라내기") + cbtn("copy", "복사") + cbtn("remove", "블록 빼기") +
@@ -752,11 +782,130 @@
         html = `<span class="label">접는 글</span>` + cbtn("unwrap", "접는 글만 풀기") + del("접는 글 삭제");
       } else if (quote) {
         html = `<span class="label">인용·출처</span>` + cbtn("unwrap", "인용만 풀기") + del("인용 삭제");
+      } else if (lay) {
+        const n = lay.querySelectorAll(":scope > .col").length;
+        html = `<span class="label">${n}단</span>` + cbtn("lay-2", "2단", n === 2) + cbtn("lay-3", "3단", n === 3) +
+          cbtn("lay-even", "같은 폭으로") + `<span class="sep"></span>` + cbtn("up", "위로") + cbtn("down", "아래로") +
+          `<span class="sep"></span>` + cbtn("lay-unwrap", "단만 풀기") + del("단 삭제") +
+          `<span class="hint-keys">칸 사이 금색 선을 끌어 너비 조절</span>`;
       }
       ctx.innerHTML = html;
       ctx.hidden = !html;
       // 표는 칸이 아니라 표 전체를 지우도록 (wrap-del), 줄·칸 버튼은 칸(cell)을 그대로 써요
-      ctx._target = b || cell || callout || toggle || quote;
+      ctx._target = b || cell || callout || toggle || quote || lay;
+      drawHandles(!b && lay);
+    }
+
+    // ---------- [단 나누기] 2단·3단 + 칸 사이 선 끌어서 너비 조절 (2026-12-02) ----------
+    //   저장 모양: <div class="cols" style="grid-template-columns: 60fr 40fr"><div class="col">…</div>…</div>
+    //   너비는 1% 단위, 한 칸은 최소 15%. 금색 선(.col-handle)은 편집 중에만 있고 저장할 때 빠져요
+    const MIN_COL = 15;
+    function colsOf(lay) { return [...lay.querySelectorAll(":scope > .col")]; }
+    function readFracs(lay) {
+      const n = colsOf(lay).length;
+      const v = (lay.style.gridTemplateColumns || "").match(/\d+(?=fr)/g)?.map(Number) || [];
+      if (v.length !== n) return Array.from({ length: n }, (_, i) => evenFracs(n)[i]);
+      const sum = v.reduce((a, b) => a + b, 0) || 1;
+      const f = v.map((x) => Math.round((x / sum) * 100));
+      f[n - 1] = 100 - f.slice(0, -1).reduce((a, b) => a + b, 0);
+      return f;
+    }
+    function evenFracs(n) { return n === 3 ? [33, 34, 33] : [50, 50]; }
+    function setFracs(lay, f) { lay.style.gridTemplateColumns = f.map((x) => x + "fr").join(" "); }
+    function layHTML(f) {
+      return `<div class="cols" style="grid-template-columns: ${f.map((x) => x + "fr").join(" ")}">${f.map(() => `<div class="col"><p><br></p></div>`).join("")}</div>`;
+    }
+
+    var activeLay = null;   // (var: 처음 그릴 때 먼저 불려도 되게)
+    function drawHandles(lay) {
+      if (lay && lay === activeLay && lay.querySelector(":scope > .col-handle")) return placeHandles(lay);
+      body.querySelectorAll(".col-handle").forEach((h) => h.remove());
+      body.querySelectorAll(".cols.is-active").forEach((x) => x !== lay && x.classList.remove("is-active"));
+      activeLay = lay || null;
+      if (!lay) return;
+      lay.classList.add("is-active");
+      for (let i = 0; i < colsOf(lay).length - 1; i++) {
+        const h = document.createElement("span");
+        h.className = "col-handle";
+        h.contentEditable = "false";
+        h.dataset.i = i;
+        h.title = "끌어서 칸 너비 조절";
+        lay.append(h);
+      }
+      placeHandles(lay);
+    }
+    // 선 위치·비율 글자만 다시 맞추기 (끄는 중에도 같은 선을 계속 잡고 있게)
+    function placeHandles(lay) {
+      const cols = colsOf(lay);
+      const f = readFracs(lay);
+      const box = lay.getBoundingClientRect();
+      lay.querySelectorAll(":scope > .col-handle").forEach((h) => {
+        const i = Number(h.dataset.i);
+        const a = cols[i]?.getBoundingClientRect(), b2 = cols[i + 1]?.getBoundingClientRect();
+        if (!a || !b2) return;
+        h.style.left = ((a.right + b2.left) / 2 - box.left) + "px";
+        h.dataset.label = f.join(" : ");          // 글자는 CSS(::after)로 보여 줘요 → 글자 수 세기에 안 섞이게
+      });
+    }
+    // 금색 선 끌기
+    body.addEventListener("pointerdown", (e) => {
+      const h = e.target.closest(".col-handle");
+      if (!h) return;
+      e.preventDefault();
+      const lay = h.parentElement;
+      const i = Number(h.dataset.i);
+      const n = colsOf(lay).length;
+      const gap = parseFloat(getComputedStyle(lay).columnGap) || 0;
+      const pad = parseFloat(getComputedStyle(lay).paddingLeft) || 0;
+      let f = readFracs(lay);
+      snapshot();
+      h.setPointerCapture(e.pointerId);
+      lay.classList.add("is-dragging");
+      const move = (ev) => {
+        const box = lay.getBoundingClientRect();
+        const inner = box.width - pad * 2;
+        const avail = inner - gap * (n - 1);
+        const x = ev.clientX - box.left - pad - i * gap - gap / 2;              // 선 i 의 위치 → 앞 칸들 너비 합
+        const before = f.slice(0, i).reduce((a, b) => a + b, 0);
+        const pair = f[i] + f[i + 1];
+        let left = Math.round((x / avail) * 100) - before;
+        left = Math.max(MIN_COL, Math.min(pair - MIN_COL, left));
+        f = [...f.slice(0, i), left, pair - left, ...f.slice(i + 2)];
+        setFracs(lay, f);
+        placeHandles(lay);
+      };
+      const up = () => {
+        h.removeEventListener("pointermove", move);
+        lay.classList.remove("is-dragging");
+        changed();
+        note(`칸 너비 ${f.join(" : ")}`);
+      };
+      h.addEventListener("pointermove", move);
+      h.addEventListener("pointerup", up, { once: true });
+      h.addEventListener("pointercancel", up, { once: true });
+    });
+    window.addEventListener("resize", () => activeLay && body.contains(activeLay) && placeHandles(activeLay));
+
+    // 단 나누기 버튼 → 2단·3단 고르는 작은 목록
+    function pickLayout(anchor) {
+      return new Promise((resolve) => {
+        const m = document.createElement("div");
+        m.className = "lay-menu";
+        const shape = (f) => `<span class="lay-shape" style="grid-template-columns:${f.map((x) => x + "fr").join(" ")}">${f.map(() => "<i></i>").join("")}</span>`;
+        m.innerHTML = `<p class="lay-head">단 나누기</p>
+          <button type="button" data-n="2">${shape([50, 50])}<span>2단<small>칸 사이 선을 끌어 너비 조절</small></span></button>
+          <button type="button" data-n="3">${shape([33, 34, 33])}<span>3단<small>선 두 개를 끌어 너비 조절</small></span></button>`;
+        document.body.append(m);
+        const r = anchor.getBoundingClientRect();
+        m.style.left = r.left + window.scrollX + "px";
+        m.style.top = r.bottom + window.scrollY + 6 + "px";
+        const done = (v) => { m.remove(); document.removeEventListener("mousedown", outside, true); document.removeEventListener("keydown", esc, true); resolve(v); };
+        const outside = (e) => { if (!m.contains(e.target)) done(null); };
+        const esc = (e) => { if (e.key === "Escape") { e.preventDefault(); done(null); } };
+        m.addEventListener("mousedown", (e) => e.preventDefault());
+        m.addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b) done(Number(b.dataset.n)); });
+        setTimeout(() => { document.addEventListener("mousedown", outside, true); document.addEventListener("keydown", esc, true); });
+      });
     }
 
     ctx.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
@@ -786,9 +935,27 @@
       }
       else if (act === "cut") { copyBlock(block); removeBlock(block); return; }
       else if (act === "copy") { copyBlock(block); return; }
-      else if (act === "up") { snapshot(); const tb = topBlock(t); tb.previousElementSibling && tb.previousElementSibling.before(tb); }
-      else if (act === "down") { snapshot(); const tb = topBlock(t); tb.nextElementSibling && tb.nextElementSibling.after(tb); }
+      else if (act === "up") { snapshot(); const tb = unitOf(t); tb.previousElementSibling && tb.previousElementSibling.before(tb); }
+      else if (act === "down") { snapshot(); const tb = unitOf(t); tb.nextElementSibling && tb.nextElementSibling.after(tb); }
       else if (act === "remove") { removeBlock(t); return; }
+      else if (act === "lay-2" || act === "lay-3" || act === "lay-even") {
+        // 2단 ↔ 3단 바꾸기 (3단 → 2단이면 셋째 칸 내용을 둘째 칸 아래로 옮겨요), 같은 폭으로
+        snapshot();
+        const cols = colsOf(t);
+        const n = act === "lay-even" ? cols.length : Number(act.slice(4));
+        if (n > cols.length) t.querySelector(":scope > .col:last-of-type").after(Object.assign(document.createElement("div"), { className: "col", innerHTML: "<p><br></p>" }));
+        if (n < cols.length) { const last = cols[cols.length - 1]; cols[cols.length - 2].append(...last.childNodes); last.remove(); }
+        setFracs(t, evenFracs(n));
+        drawHandles(null);
+      }
+      else if (act === "lay-unwrap") {
+        // 단만 풀기: 칸 안의 내용을 차례대로 꺼내 보통 글로
+        snapshot();
+        const kids = colsOf(t).flatMap((c) => [...c.childNodes]);
+        drawHandles(null);
+        t.replaceWith(...kids);
+        if (!body.firstElementChild) body.innerHTML = "<p><br></p>";
+      }
       else if (act === "wrap-del") {
         // 표·강조 상자·접는 글·인용을 안의 글까지 통째로 지워요 (Ctrl+Z 로 되돌리기)
         const box = t.matches("td, th") ? t.closest("table") : t;
@@ -845,7 +1012,7 @@
     const CLIP_MARK = "[by_yongbi 편집기 블록]";
     const getClip = () => { try { return localStorage.getItem(CLIP_KEY); } catch { return null; } };
     function blockHTML(el) {
-      const c = topBlock(el).cloneNode(true);
+      const c = unitOf(el).cloneNode(true);
       c.classList?.remove("is-selected");
       [c, ...c.querySelectorAll("[contenteditable]")].forEach((x) => x.removeAttribute?.("contenteditable"));
       return c.outerHTML;
@@ -878,7 +1045,8 @@
 
     function removeBlock(el) {
       snapshot();
-      topBlock(el).remove();
+      unitOf(el).remove();
+      prepare();                                                // 칸이 비면 빈 줄을 다시 넣어요
       selectedBlock = null;
       changed();
       showContext();
@@ -895,8 +1063,19 @@
       const r = s.getRangeAt(0);
       const anc = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentNode;
       if (anc.closest("figcaption")) return;                           // 사진 설명 칸 안에서는 글자 지우기 그대로
+      const elOf = (n) => (n.nodeType === 1 ? n : n.parentNode);
       if (!r.collapsed) {
-        const blocks = [...body.querySelectorAll(BLOCK)].filter((b) => r.intersectsNode(b)).map(topBlock);
+        // 단 안에서 한 칸을 넘어 다른 칸까지 고른 채 지우면 칸이 깨져요 → 막고 안내
+        const sCol = elOf(r.startContainer).closest(".col"), eCol = elOf(r.endContainer).closest(".col");
+        if (sCol && eCol && sCol !== eCol && sCol.parentElement === eCol.parentElement) {
+          e.preventDefault();
+          note("칸을 넘어서 한 번에 지울 수 없어요 · 칸마다 지우거나, 위 버튼 줄의 \"단 삭제\"를 써요");
+          return;
+        }
+        // 걸친 블록(사진·카드) + 걸친 단(범위가 그 단 안에만 있는 게 아닐 때)을 통째로
+        const blocks = [...body.querySelectorAll(BLOCK + ", .cols")]
+          .filter((b) => r.intersectsNode(b) && !(b.matches(".cols") && b.contains(anc)))
+          .map((b) => (b.matches(".cols") || !b.closest(".col") ? topBlock(b) : b));
         if (!blocks.length) return;
         e.preventDefault();
         snapshot();
@@ -904,19 +1083,39 @@
         r.deleteContents();
         [...body.children].forEach((el) => { if (el.matches("p, h2, h3, h4") && !el.textContent && !el.querySelector("img, br")) el.remove(); });
         if (!body.firstElementChild) body.innerHTML = "<p><br></p>";
+        prepare();
         selectedBlock = null;
         changed();
         showContext();
         note("지웠어요 · Ctrl+Z 로 되돌릴 수 있어요");
         return;
       }
-      const line = topBlock(anc);
-      if (!line || line === body || line.matches(BLOCK)) return;
+      // 지금 줄: 본문 바로 아래 줄, 또는 단의 칸(.col) 바로 아래 줄
+      const col = anc.closest(".col");
+      const box = col || body;
+      let line = anc;
+      while (line && line.parentNode !== box) line = line.parentNode;
+      if (!line || line === body || line.matches?.(BLOCK)) return;
       const side = document.createRange();
       side.selectNodeContents(line);
       if (e.key === "Backspace") side.setEnd(r.startContainer, r.startOffset); else side.setStart(r.endContainer, r.endOffset);
       if (side.toString() !== "" || side.cloneContents().querySelector("img, iframe")) return;   // 줄 맨 앞·끝이 아니면 그대로
-      const near = e.key === "Backspace" ? line.previousElementSibling : line.nextElementSibling;
+      const back = e.key === "Backspace";
+      const near = back ? line.previousElementSibling : line.nextElementSibling;
+      // 칸의 맨 앞에서 Backspace / 맨 끝에서 Delete → 옆 칸과 합쳐지지 않게 아무것도 안 해요
+      if (!near && col) { e.preventDefault(); return; }
+      // 단 바로 아래 줄 맨 앞에서 Backspace (또는 위 줄 끝에서 Delete) → 단 안으로 합쳐지지 않게
+      if (near?.matches(".cols")) {
+        e.preventDefault();
+        const empty = !line.textContent.trim() && !line.querySelector("img, iframe");
+        if (empty) { snapshot(); line.remove(); changed(); }
+        const target = back ? near.querySelector(":scope > .col:last-of-type") : near.querySelector(":scope > .col");
+        const rr = document.createRange();
+        rr.selectNodeContents((back ? target?.lastElementChild : target?.firstElementChild) || target);
+        rr.collapse(!back);
+        s.removeAllRanges(); s.addRange(rr);
+        return;
+      }
       if (!near?.matches(BLOCK)) return;
       e.preventDefault();
       selectBlock(near);
@@ -926,7 +1125,7 @@
       // 블록을 고른 상태면 그 블록 바로 뒤에, 아니면 커서 자리에
       if (selectedBlock && body.contains(selectedBlock)) {
         const r = document.createRange();
-        r.setStartAfter(topBlock(selectedBlock));
+        r.setStartAfter(unitOf(selectedBlock));
         r.collapse(true);
         saved = r;
         selectBlock(null);
@@ -966,7 +1165,7 @@
       if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && selectedBlock && !e.target.closest?.("figcaption")) {
         e.preventDefault();
         snapshot();
-        const tb = topBlock(selectedBlock);
+        const tb = unitOf(selectedBlock);
         if (e.key === "ArrowUp") tb.previousElementSibling?.before(tb); else tb.nextElementSibling?.after(tb);
         tb.scrollIntoView({ block: "nearest" });
         changed();
@@ -1044,6 +1243,8 @@
       clone.querySelectorAll("[contenteditable]").forEach((x) => x.removeAttribute("contenteditable"));
       clone.querySelectorAll("[data-placeholder]").forEach((x) => x.removeAttribute("data-placeholder"));
       clone.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
+      clone.querySelectorAll(".col-handle").forEach((x) => x.remove());                  // 단 나누기 금색 선(편집 중에만)
+      clone.querySelectorAll(".cols").forEach((x) => x.classList.remove("is-active", "is-dragging"));
       clone.querySelectorAll("details.toggle").forEach((d) => d.removeAttribute("open"));
       clone.querySelectorAll("figcaption").forEach((c) => { if (!c.textContent.trim()) c.remove(); });
       return Sanitize.clean(clone.innerHTML)
