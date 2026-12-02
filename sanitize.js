@@ -15,13 +15,13 @@
     STRONG: [], B: [], EM: [], I: [], U: [], S: [], DEL: [], STRIKE: [], MARK: [], SUB: [], SUP: [],
     CODE: [], PRE: [], BLOCKQUOTE: [], CITE: [],
     UL: [], OL: [], LI: [],
-    A: ["href", "target", "rel"],
+    A: ["href", "target", "rel", "referrerpolicy"],
     SPAN: [], DIV: [],
     FIGURE: [], FIGCAPTION: [],
     IMG: ["src", "alt", "loading", "width", "height"],
     VIDEO: ["src", "controls", "playsinline", "preload", "poster"],
     AUDIO: ["src", "controls", "preload"],
-    IFRAME: ["src", "title", "loading", "allow", "allowfullscreen", "referrerpolicy"],
+    IFRAME: ["src", "title", "loading", "allow", "allowfullscreen", "referrerpolicy", "width", "height"],
     TABLE: [], THEAD: [], TBODY: [], TR: [], TH: ["colspan", "rowspan"], TD: ["colspan", "rowspan"],
     DETAILS: ["open"], SUMMARY: [],
   };
@@ -49,9 +49,12 @@
     /^https:\/\/www\.instagram\.com\/(p|reel)\/[\w-]+\/embed\/?$/,
     /^https:\/\/w\.soundcloud\.com\/player\/\?url=https%3A%2F%2F(on\.)?soundcloud\.com%2F[\w~%.&=;-]*$/,
     /^https:\/\/player\.vimeo\.com\/video\/\d+(\?[\w=&;-]*)?$/,
+    /^https:\/\/coupa\.ng\/[A-Za-z0-9_-]+$/,                          // 쿠팡 파트너스 기본 상품 박스
   ];
 
   const badUrl = (u) => /^\s*(javascript|data|vbscript|file):/i.test(u);
+  // 쿠팡 파트너스 수수료 링크 (링크 생성으로 받은 짧은 주소)
+  const COUPANG = /^https:\/\/(link\.coupang\.com|coupa\.ng)\//i;
 
   function cleanAttrs(el) {
     const tag = el.tagName;
@@ -76,10 +79,24 @@
     // 바깥으로 가는 링크는 새 탭 + 안전 설정
     if (tag === "A" && /^https?:/i.test(el.getAttribute("href") || "")) {
       el.setAttribute("target", "_blank");
-      el.setAttribute("rel", "noopener noreferrer");
+      if (COUPANG.test(el.getAttribute("href"))) {
+        // 쿠팡 파트너스 링크: 광고 링크 표시(sponsored · 검색엔진 규칙) + 쿠팡 안내대로 어디서 왔는지(referrer)를 함께 보내요
+        el.setAttribute("rel", "sponsored nofollow noopener");
+        el.setAttribute("referrerpolicy", "unsafe-url");
+      } else {
+        el.setAttribute("rel", "noopener noreferrer");
+        el.removeAttribute("referrerpolicy");
+      }
     }
     // iframe 은 허락한 주소가 아니면 지움
     if (tag === "IFRAME" && !FRAMES.some((re) => re.test(el.getAttribute("src") || ""))) return false;
+    if (tag === "IFRAME") {
+      // 크기는 숫자(픽셀)만, 1200 까지
+      for (const k of ["width", "height"]) if (el.hasAttribute(k) && !/^\d{2,4}$/.test(el.getAttribute(k)) || +el.getAttribute(k) > 1200) el.removeAttribute(k);
+      // 쿠팡 박스: 쿠팡 안내대로 어디서 왔는지(referrer)를 보내야 수수료가 잡혀요
+      if (/^https:\/\/coupa\.ng\//.test(el.getAttribute("src"))) el.setAttribute("referrerpolicy", "unsafe-url");
+      else if (el.getAttribute("referrerpolicy") === "unsafe-url") el.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    }
     return true;
   }
 

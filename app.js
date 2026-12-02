@@ -624,6 +624,8 @@ function renderPost(id) {
   const older = same[j + 1];   // 같은 카테고리의 더 예전 글
   document.title = `${post.title} · yongbi.cloud`;
   const body = bodyHTML(post);
+  // [쿠팡 파트너스] 쿠팡 수수료 링크가 있는 글은 맨 위에 안내 문구를 꼭 보여 줘요 (쿠팡 약관 · 공정위 표시 규칙)
+  const coupang = /https:\/\/(link\.coupang\.com|coupa\.ng)\//i.test(body);
 
   view.innerHTML = `
     <div class="post-layout">
@@ -639,6 +641,7 @@ function renderPost(id) {
       ${heroMedia(post, body)}
 
       <div class="post-content md rich">
+        ${coupang ? `<p class="aff-note">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>` : ""}
         ${body || `<p class="muted">${esc(post.excerpt)}</p>`}
       </div>
       ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>
@@ -652,6 +655,15 @@ function renderPost(id) {
       ${moreLists(post, [older, newer], same)}
     </article>
     </div>`;
+  // 쿠팡 파트너스 기본 상품 박스: iframe 의 width·height 크기 그대로 (영상처럼 꽉 차게 늘어나지 않게)
+  //   (iframe 탭 코드 = 쿠팡 박스, HTML 탭 코드 = 상품 사진 박스. 속이 빈 박스는 숨겨요)
+  view.querySelectorAll(".post-content figure.coupang").forEach((fig) => {
+    const f = fig.querySelector("iframe, img");
+    if (!f) return fig.remove();
+    const w = f.getAttribute("width"), h = f.getAttribute("height");
+    f.style.width = w ? w + "px" : f.tagName === "IFRAME" ? "120px" : "";
+    f.style.height = h ? h + "px" : f.tagName === "IFRAME" ? "240px" : "";
+  });
   alignSide();
   document.fonts.ready.then(alignSide);
   if (SEARCH_TAGS_ON) fillSearchedTags();   // 글꼴이 늦게 도착하면 제목 높이가 바뀌니까 한 번 더 맞춰요
