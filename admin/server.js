@@ -711,6 +711,16 @@ async function coupangSearch(q) {
     .filter((p) => /^https:\/\/link\.coupang\.com\//.test(p.productUrl || "") && /^https:\/\//.test(p.productImage || ""))
     .map((p) => ({ name: String(p.productName || "").slice(0, 200), price: Number(p.productPrice) || 0,
       image: p.productImage, url: p.productUrl, rocket: !!p.isRocket, free: !!p.isFreeShipping }));
+  // 쿠팡이 주는 사진 주소(ads-partners.coupang.com/…)는 광고 연결 주소라 광고 차단기에 자주 막혀요 (2026-12-02 실제로 사진이 안 보였음)
+  //   → 그 주소가 넘겨주는 진짜 사진 주소(…coupangcdn.com/…)로 바꿔 둬요. 못 알아내면 원래 주소 그대로
+  await Promise.all(items.map(async (it) => {
+    if (!/^https:\/\/ads-partners\.coupang\.com\//.test(it.image)) return;
+    try {
+      const r = await fetch(it.image, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(5000), headers: { "User-Agent": PREVIEW_UA } });
+      const loc = r.headers.get("location") || "";
+      if (r.status >= 300 && r.status < 400 && /^https:\/\/[\w.-]*coupangcdn\.com\/[^\s"'<>]+$/.test(loc)) it.image = loc;
+    } catch { /* 그대로 둬요 */ }
+  }));
   const data = { items };
   coupangCache.set(q, { at: Date.now(), data });
   return data;
