@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://yongbi.cloud/sitemap.xml
+
+#DaumWebMasterTool:435dc7e405fe7579c56d1d5862b6524ded549fb399f45efa902c819d5370e452:oW+yrwCS+9DULdsqgYwCxw==
