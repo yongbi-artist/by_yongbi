@@ -655,6 +655,11 @@ function renderPost(id) {
       ${moreLists(post, [older, newer], same)}
     </article>
     </div>`;
+  // 쿠팡 파트너스 기본 상품 박스: iframe 의 width·height 크기 그대로 (영상처럼 꽉 차게 늘어나지 않게)
+  view.querySelectorAll(".post-content figure.coupang iframe").forEach((f) => {
+    f.style.width = (f.getAttribute("width") || 120) + "px";
+    f.style.height = (f.getAttribute("height") || 240) + "px";
+  });
   alignSide();
   document.fonts.ready.then(alignSide);
   if (SEARCH_TAGS_ON) fillSearchedTags();   // 글꼴이 늦게 도착하면 제목 높이가 바뀌니까 한 번 더 맞춰요
