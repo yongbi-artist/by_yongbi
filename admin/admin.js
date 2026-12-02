@@ -840,8 +840,23 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
     document.body.append(dialog);
 
     let items = [];
-    const draw = async () => {
-      items = (await call("/api/media")).filter(opt.ok);
+    let all = null;                                      // 서버에서 받은 목록 (올리기 전까지 다시 안 받아요)
+    // 고를 때는 다시 그리지 않고 번호·테두리만 바꿔요 → 누르자마자 바로 반응 (사진도 다시 안 불러와요)
+    const mark = () => {
+      $("[data-count]", dialog).textContent = chosen.length ? `${chosen.length}개 골랐어요` : "누른 순서대로 들어가요";
+      dialog.querySelectorAll(".picker-grid [data-path]").forEach((card) => {
+        const i = chosen.indexOf(card.dataset.path);
+        card.classList.toggle("picked", i >= 0);
+        card.setAttribute("aria-pressed", i >= 0);
+        let no = card.querySelector(".pick-no");
+        if (i < 0) { no?.remove(); return; }
+        if (!no) { no = document.createElement("span"); no.className = "pick-no"; card.querySelector(".media-thumb").append(no); }
+        no.textContent = i + 1;
+      });
+    };
+    const draw = async (refetch = false) => {
+      if (!all || refetch) all = (await call("/api/media")).filter(opt.ok);
+      items = all;
       if (scope && !showAll) { const used = scope.used(); items = items.filter((m) => (m.owner && m.owner === scope.owner) || used.has(m.path) || chosen.includes(m.path)); }
       const autoCard = !auto ? "" : `
         <button type="button" class="media-card pick auto-pick${auto.on ? " picked" : ""}" data-auto aria-pressed="${auto.on}">
@@ -871,8 +886,7 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
       if (pick && multiple) {
         const p = pick.dataset.path;
         chosen.includes(p) ? chosen.splice(chosen.indexOf(p), 1) : chosen.push(p);
-        $("[data-count]", dialog).textContent = chosen.length ? `${chosen.length}개 골랐어요` : "누른 순서대로 들어가요";
-        draw();
+        mark();
         return;
       }
       if (e.target.closest("[data-done]")) { resolve(chosen.map((p) => items.find((m) => m.path === p)).filter(Boolean)); dialog.close(); return; }
@@ -887,7 +901,7 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
         up.forEach((m) => { if (!chosen.includes(m.path)) chosen.push(m.path); });
         if (chosen.length) $("[data-count]", dialog).textContent = `${chosen.length}개 골랐어요`;
       }
-      draw();
+      draw(true);                                        // 새 파일이 생겼으니 목록을 다시 받아요
     });
     dialog.addEventListener("close", () => { dialog.remove(); resolve(null); });
 
