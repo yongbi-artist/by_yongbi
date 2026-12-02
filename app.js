@@ -636,7 +636,12 @@ function renderPost(id) {
   document.title = `${post.title} · yongbi.cloud`;
   const body = bodyHTML(post);
   // [쿠팡 파트너스] 쿠팡 수수료 링크가 있는 글은 맨 위에 안내 문구를 꼭 보여 줘요 (쿠팡 약관 · 공정위 표시 규칙)
-  const coupang = /https:\/\/(link\.coupang\.com|coupa\.ng)\//i.test(body);
+  // [네이버 쇼핑 커넥트] 커넥트 링크가 있는 글은 네이버가 쓰는 안내 문구를 (2026-12-02, 둘 다 있으면 둘 다)
+  //   문구 목록은 admin/seo.js 의 AFF_NOTES 와 같게 맞춰 둬요 (검색엔진용 본문)
+  const affNotes = [
+    [/https:\/\/(link\.coupang\.com|coupa\.ng)\//i, "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."],
+    [/https:\/\/brandconnect\.naver\.com\/affiliates\//i, "이 글에는 쇼핑 커넥트 상품이 포함되어 있으며, 상품 판매 시 크리에이터는 수수료를 받습니다."],
+  ].filter(([re]) => re.test(body)).map(([, text]) => text);
 
   view.innerHTML = `
     <div class="post-layout">
@@ -652,7 +657,7 @@ function renderPost(id) {
       ${heroMedia(post, body)}
 
       <div class="post-content md rich">
-        ${coupang ? `<p class="aff-note">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>` : ""}
+        ${affNotes.length ? `<p class="aff-note">${affNotes.join("<br>")}</p>` : ""}
         ${body || `<p class="muted">${esc(post.excerpt)}</p>`}
       </div>
       ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>

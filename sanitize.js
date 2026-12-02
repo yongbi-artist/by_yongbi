@@ -55,6 +55,8 @@
   const badUrl = (u) => /^\s*(javascript|data|vbscript|file):/i.test(u);
   // 쿠팡 파트너스 수수료 링크 (링크 생성으로 받은 짧은 주소)
   const COUPANG = /^https:\/\/(link\.coupang\.com|coupa\.ng)\//i;
+  // 네이버 쇼핑 커넥트 수수료 링크 → 광고 링크 표시(sponsored)만 (2026-12-02)
+  const NAVER_CONNECT = /^https:\/\/brandconnect\.naver\.com\/affiliates\//i;
 
   function cleanAttrs(el) {
     const tag = el.tagName;
@@ -83,6 +85,9 @@
         // 쿠팡 파트너스 링크: 광고 링크 표시(sponsored · 검색엔진 규칙) + 쿠팡 안내대로 어디서 왔는지(referrer)를 함께 보내요
         el.setAttribute("rel", "sponsored nofollow noopener");
         el.setAttribute("referrerpolicy", "unsafe-url");
+      } else if (NAVER_CONNECT.test(el.getAttribute("href"))) {
+        el.setAttribute("rel", "sponsored nofollow noopener");
+        el.removeAttribute("referrerpolicy");
       } else {
         el.setAttribute("rel", "noopener noreferrer");
         el.removeAttribute("referrerpolicy");

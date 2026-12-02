@@ -15,6 +15,11 @@ const SITE = "https://yongbi.cloud";
 const SITE_NAME = "yongbi.cloud";
 const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video", youtube: "YouTube" };
 const CATS = ["music", "blog", "review", "video", "youtube"];
+// 수수료 링크 → 안내 문구 (블로그 app.js 의 affNotes 와 같은 문구)
+const AFF_NOTES = [
+  [/https:\/\/(link\.coupang\.com|coupa\.ng)\//i, "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."],
+  [/https:\/\/brandconnect\.naver\.com\/affiliates\//i, "이 글에는 쇼핑 커넥트 상품이 포함되어 있으며, 상품 판매 시 크리에이터는 수수료를 받습니다."],
+];
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const decode = (t) => String(t).replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
@@ -115,8 +120,9 @@ function bodies(POSTS, PROFILE, slugs) {
     const same = sorted.filter((x) => x.category === p.category && x !== p).slice(0, 10);
     // 대표 사진 · 대표 영상 (본문에 이미 같은 것이 있으면 빼요)
     let body = cleanBody(p);
-    // 쿠팡 파트너스 링크가 있으면 안내 문구도 같이 (검색엔진·방문자 모두 같은 내용)
-    if (/https:\/\/(link\.coupang\.com|coupa\.ng)\//i.test(p.html || p.content || "")) body = "<p>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>\n" + body;
+    // 수수료 안내 문구: 쿠팡 → 쿠팡 문구, 네이버 쇼핑 커넥트 → 네이버 문구 (app.js 의 affNotes 와 같게)
+    const affNotes = AFF_NOTES.filter(([re]) => re.test(p.html || p.content || "")).map(([, text]) => text);
+    if (affNotes.length) body = `<p>${affNotes.join("<br>")}</p>\n` + body;
     const yt = youtubeId(p.media);
     if (yt && !body.includes(`v=${yt}`)) body = `<p><a href="https://www.youtube.com/watch?v=${yt}">유튜브 영상 보기</a></p>\n` + body;
     if (p.image && !body.includes(esc(assetUrl(p.image)))) body = `<img src="${esc(assetUrl(p.image))}" alt="${esc(p.title)}" loading="lazy">\n` + body;
