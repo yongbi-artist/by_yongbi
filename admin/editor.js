@@ -597,24 +597,20 @@
         // 플레이어가 되는 주소(유튜브·스포티파이·사운드클라우드·비메오·인스타그램) → iframe 박스
         const emb = parseEmbed(url);
         if (emb) { insertBlock(embedHTML(emb)); note("플레이어 박스를 넣었어요"); return; }
-        // 쿠팡 짧은 주소: 쿠팡은 로봇 접속을 막아서(403) 정보를 못 가져와요 → 바로 직접 만들기 창
+        // 입력 창 없이 바로 카드 (2026-12-02 사용자 요청): 사이트가 보내는 og 태그(제목·설명·사진)로 만들고,
+        // 못 가져오면 주소 이름만 있는 기본 카드. 내용은 나중에 "카드 고치기"로 바꿀 수 있어요.
+        // 쿠팡 짧은 주소: 서버가 열면 그것만으로 클릭이 잡혀(부정 클릭) + 쿠팡이 로봇을 막아요(403) → 열지 않고 기본 카드
         if (parseCoupang(url)?.kind === "link") {
-          const c = await askCard({ url, site: "쿠팡" }, { pick: opts.pick,
-            note: "쿠팡은 상품 정보를 자동으로 가져올 수 없어요. 상품 이름(과 사진)을 넣어 주세요 · 블로그에 파트너스 안내 문구가 자동으로 붙어요" });
-          if (c) insertBlock(linkCardHTML(c)); else restoreRange();
+          insertBlock(linkCardHTML({ url, title: "쿠팡에서 상품 보기", site: "쿠팡" }));
+          note("쿠팡 카드를 넣었어요 · 블로그에 파트너스 안내 문구가 자동으로 붙어요 · 사진·이름은 \"카드 고치기\"로 바꿀 수 있어요");
           return;
         }
         note("링크 정보를 가져오는 중…");
-        try {
-          const info = await opts.linkPreview(url);
-          if (!info.title) throw new Error("이 페이지에는 제목 정보가 없어요. 직접 넣어 주세요");
-          insertBlock(linkCardHTML(info));
-          note("카드를 넣었어요 · 카드를 고르고 \"카드 고치기\"로 내용을 바꿀 수 있어요");
-        } catch (err) {
-          const c = await askCard({ url }, { pick: opts.pick, note: err.message || "페이지 정보를 못 가져왔어요. 직접 넣어 주세요" });
-          if (c) insertBlock(linkCardHTML(c)); else restoreRange();
-          note("");
-        }
+        let info = {};
+        try { info = (await opts.linkPreview(url)) || {}; } catch { info = {}; }
+        insertBlock(linkCardHTML({ ...info, url }));
+        note(info.title || info.image ? "카드를 넣었어요 · 카드를 고르고 \"카드 고치기\"로 내용을 바꿀 수 있어요"
+          : "이 사이트는 정보를 주지 않아서 기본 카드로 넣었어요 · \"카드 고치기\"로 제목·사진을 넣을 수 있어요");
       },
       table: () => {
         const cells = (tag, n) => Array.from({ length: n }, () => `<${tag}><br></${tag}>`).join("");
