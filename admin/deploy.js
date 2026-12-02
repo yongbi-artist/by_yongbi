@@ -11,6 +11,11 @@
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
+const IndexNow = require("./indexnow.js");   // 배포 뒤 바뀐 글을 검색엔진에 바로 알리기
+
+// 이번 배포에서 만든 페이지들의 지문 { 주소: 지문 } 과 배포 번호 (IndexNow 가 "바뀐 글"을 고르고, 반영됐는지 확인할 때 써요)
+let prints = {};
+let lastVer = "";
 
 const ROOT = path.resolve(__dirname, "..");                        // 블로그 폴더
 const DATA_DIR = path.join(__dirname, "data");
@@ -77,6 +82,8 @@ function writeRoutes() {
   //   그러면 배포해도 한동안 예전 디자인이 보여요 → 배포할 때마다 주소 끝에 ?v=배포번호 를 붙여서
   //   "새 파일"로 알아보게 해요. (같은 배포 안에서는 번호가 같아서, 페이지를 옮겨 다닐 땐 기억해 둔 걸 그대로 써요)
   const ver = Date.now().toString(36);
+  lastVer = ver;
+  prints = {};
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8")
     .replace(/href="(styles|content)\.css"/g, `href="$1.css?v=${ver}"`);
   const vm = require("vm");
@@ -96,6 +103,7 @@ function writeRoutes() {
   const page = (o = {}) => {
     const desc = o.desc || SITE_DESC;
     const full = o.title ? o.title + " · yongbi.cloud" : "yongbi.cloud";
+    if (o.body && !o.noindex) prints[SEO.abs(o.url || "main")] = IndexNow.fingerprint(full, desc, o.body);   // 검색에 넣는 페이지만
     return html
       .replace("<title>yongbi.cloud</title>", () => `<title>${escHtml(full)}</title>`)   // () => : 글에 $ 가 있어도 그대로
       .replace(/(<meta name="description" content=")[^"]*/, (m, a) => a + escHtml(desc))
@@ -135,6 +143,7 @@ function writeRoutes() {
   write("sitemap.xml", SEO.sitemap(POSTS, slugs));
   write("robots.txt", SEO.robots());
   write("rss.xml", SEO.rss(POSTS, slugs));
+  write(IndexNow.KEY_FILE, IndexNow.KEY);   // IndexNow 열쇠 파일 (공개용)
   return n;
 }
 
@@ -184,6 +193,10 @@ function deploy(log = () => {}) {
   }
   const commit = git(["rev-parse", "--short", "HEAD"]);
   log(`완료! (${commit}) 1~2분 뒤 ${SITE_URL} 에 반영돼요`);
+  // 사이트에 반영되면(새 배포 번호가 보이면) 바뀐 글만 검색엔진에 알려요. 기다리는 동안 배포 화면은 막지 않아요
+  IndexNow.notify({ ...prints }, { log: (m) => console.log("  🔎 " + m), liveText: { url: SITE_URL + "main", text: `?v=${lastVer}` } })
+    .catch((e) => console.log("  🔎 IndexNow: 알리기 중 문제 — " + e.message));
+  log("검색엔진(IndexNow) 알림은 사이트에 반영되면 자동으로 보내요");
   return save({ ok: true, changed: true, commit, url: SITE_URL, files: count });
 }
 

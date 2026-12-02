@@ -199,6 +199,8 @@ ${list.map((p) => {
 </rss>
 `;
 }
-const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
+// 다음(Daum) 웹마스터도구 소유확인 줄 (2026-12-02) — 공개해도 되는 표시, 지우면 확인이 풀려요
+const DAUM_VERIFY = "#DaumWebMasterTool:435dc7e405fe7579c56d1d5862b6524ded549fb399f45efa902c819d5370e452:oW+yrwCS+9DULdsqgYwCxw==";
+const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n\n${DAUM_VERIFY}\n`;
 
 module.exports = { SITE, abs, thumbOf, assetUrl, bodies, headTags, sitemap, rss, robots, cleanBody };
