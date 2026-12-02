@@ -164,3 +164,16 @@
 .ask-preview .instagram iframe { height: 420px; }
 .ask-foot { display: flex; align-items: center; gap: 6px; }
 .ask-foot .spacer { flex: 1; }
+
+/* [쿠팡 상품] 검색 창: 검색칸 + 사진·이름·가격 목록 (2026-12-02) */
+.picker.ask.coupang-ask { width: min(760px, 96vw); max-height: 92vh; }
+.cp-search { display: flex; gap: 8px; }
+.cp-search input { flex: 1; }
+.cp-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; max-height: 56vh; overflow: auto; }
+.cp-list:empty { display: none; }
+.cp-item { display: grid; gap: 6px; width: 100%; padding: 8px; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; color: inherit; }
+.cp-item:hover, .cp-item:focus-visible { border-color: var(--accent); outline: none; }
+.cp-item img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 2px; }
+.cp-name { font-size: 0.82rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cp-price { font-size: 0.85rem; font-weight: 600; }
+.cp-rocket { font-size: 0.7rem; font-weight: 500; color: var(--text-dim); }

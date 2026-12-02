@@ -496,6 +496,7 @@ async function pageEdit(id) {
     pick: (kind, multiple) => openPicker(kind, { multiple }),
     upload: (files) => uploadFiles(files),
     linkPreview: (url) => call("/api/link-preview?url=" + encodeURIComponent(url)),
+    coupangSearch: (q) => call("/api/coupang/search?q=" + encodeURIComponent(q)),
     onChange: () => { dirty = true; autosave(); },
   });
 

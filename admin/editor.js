@@ -45,6 +45,7 @@
     media: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>'),
     embed: I('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/>'),
     card: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h4"/><rect x="15" y="9" width="3" height="6"/>'),
+    shop: I('<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
     table: I('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>'),
     callout: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14" stroke-width="3"/>'),
     toggle: I('<path d="m8 9 4 4 4-4"/><path d="M4 19h16" opacity=".4"/>'),
@@ -216,6 +217,57 @@
 
   // [링크 카드] 직접 고치기 창: 제목·설명·사진·사이트 이름. 오른쪽에 카드가 바로 보여요
   //   자동으로 못 가져온 사이트나, 가져온 내용을 고치고 싶을 때 써요. 돌려주는 값: 카드 정보 c 또는 null(취소)
+  // ---------- 쿠팡 상품 검색 창 (쿠팡 파트너스 공식 API · 서버 /api/coupang/search) ----------
+  //   검색 → 사진·이름·가격 목록 → 하나 고르면 { name, image, url, rocket } 을 돌려줘요 (취소면 null)
+  function askCoupang(search) {
+    return new Promise((resolve) => {
+      const d = document.createElement("dialog");
+      d.className = "picker ask coupang-ask";
+      d.innerHTML = `
+        <form class="ask-body" data-search>
+          <h2>쿠팡 상품 넣기</h2>
+          <p class="muted small">상품 이름을 검색해서 고르면 <b>상품 사진이 든 박스</b>가 들어가요. 링크는 내 파트너스 수수료 링크예요.</p>
+          <div class="cp-search">
+            <input name="q" autocomplete="off" placeholder="예) DDJ FLX4" aria-label="쿠팡 상품 검색">
+            <button class="btn primary">검색</button>
+          </div>
+          <p class="small muted" data-msg></p>
+          <ul class="cp-list" data-list></ul>
+          <div class="row-buttons end"><button type="button" class="btn" data-cancel>닫기</button></div>
+        </form>`;
+      document.body.append(d);
+      let items = [], result = null;
+      const msg = (t, err) => { const m = d.querySelector("[data-msg]"); m.textContent = t; m.classList.toggle("error", !!err); };
+      d.querySelector("[data-search]").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const q = d.querySelector("[name=q]").value.trim();
+        if (!q) return msg("검색어를 넣어 주세요", true);
+        msg("쿠팡에서 찾는 중…");
+        d.querySelector("[data-list]").innerHTML = "";
+        try {
+          items = (await search(q)).items || [];
+          msg(items.length ? `${items.length}개 찾았어요 · 넣을 상품을 누르세요` : "찾은 상품이 없어요. 다른 이름으로 검색해 보세요");
+          d.querySelector("[data-list]").innerHTML = items.map((p, i) => `
+            <li><button type="button" class="cp-item" data-i="${i}">
+              <img src="${esc(p.image)}" alt="" loading="lazy">
+              <span class="cp-name">${esc(p.name)}</span>
+              <span class="cp-price">${p.price ? p.price.toLocaleString("ko-KR") + "원" : ""}${p.rocket ? ' <span class="cp-rocket">로켓배송</span>' : ""}</span>
+            </button></li>`).join("");
+        } catch (err) { msg(err.message || "검색에 실패했어요", true); }
+      });
+      d.querySelector("[data-list]").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-i]");
+        if (!b) return;
+        result = items[Number(b.dataset.i)];
+        d.close();
+      });
+      d.querySelector("[data-cancel]").addEventListener("click", () => d.close());
+      d.addEventListener("close", () => { d.remove(); resolve(result); });
+      d.showModal();
+      d.querySelector("[name=q]").focus();
+    });
+  }
+
   function askCard(init, { pick, note = "" } = {}) {
     return new Promise((resolve) => {
       const c = { url: "", title: "", description: "", site: "", image: "", ...init };
@@ -357,6 +409,7 @@
           ${btn("media", "영상·음악 (링크 또는 내 파일)", ICON.media + "<span>영상·음악</span>")}
           ${btn("embed", "HTML 코드 넣기 (쿠팡 파트너스 iframe·HTML 코드, 퍼가기 코드 등)", ICON.embed + "<span>HTML</span>")}
           ${btn("card", "링크 카드 (외부 링크 → 플레이어 또는 사진 카드)", ICON.card + "<span>링크 카드</span>")}
+          ${opts.coupangSearch ? btn("coupang", "쿠팡 상품 검색해서 사진 박스 넣기 (파트너스 링크)", ICON.shop + "<span>쿠팡 상품</span>") : ""}
           ${btn("table", "표", ICON.table + "<span>표</span>")}
           ${btn("callout", "강조 상자", ICON.callout + "<span>강조 상자</span>")}
           ${btn("toggle", "접는 글", ICON.toggle + "<span>접는 글</span>")}
@@ -611,6 +664,13 @@
         insertBlock(linkCardHTML({ ...info, url }));
         note(info.title || info.image ? "카드를 넣었어요 · 카드를 고르고 \"카드 고치기\"로 내용을 바꿀 수 있어요"
           : "이 사이트는 정보를 주지 않아서 기본 카드로 넣었어요 · \"카드 고치기\"로 제목·사진을 넣을 수 있어요");
+      },
+      coupang: async () => {
+        saveRange();
+        const p = await askCoupang(opts.coupangSearch);
+        if (!p) return restoreRange();
+        insertBlock(linkCardHTML({ url: p.url, title: p.name, description: p.rocket ? "로켓배송" : "", site: "쿠팡", image: p.image }));
+        note("쿠팡 상품 박스를 넣었어요 · 블로그에 파트너스 안내 문구가 자동으로 붙어요");
       },
       table: () => {
         const cells = (tag, n) => Array.from({ length: n }, () => `<${tag}><br></${tag}>`).join("");

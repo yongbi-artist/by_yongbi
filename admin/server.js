@@ -491,6 +491,12 @@ async function api(req, res, url) {
     catch (e) { return send(res, 400, { error: e.message }); }
   }
 
+  // 쿠팡 파트너스 상품 검색 (편집기 "쿠팡 상품" 버튼)
+  if (method === "GET" && pathname === "/api/coupang/search") {
+    try { return send(res, 200, await coupangSearch(String(url.searchParams.get("q") || ""))); }
+    catch (e) { return send(res, 400, { error: e.message }); }
+  }
+
   // [7단계] 배포: 마지막 기록 보기 / 지금 배포하기
   if (method === "GET" && pathname === "/api/deploy")
     return send(res, 200, { last: deployer.lastDeploy(), url: deployer.SITE_URL, pending: deployer.pending() });
@@ -629,6 +635,50 @@ async function linkPreview(raw) {
   if (image && !/^https?:/.test(image)) image = "";
   // 카드가 가리킬 주소는 사용자가 넣은 원래 주소 (네이버 모바일 주소로 바꿔 읽었어도)
   return { url: new URL(raw).href, title: title.slice(0, 200), description: description.slice(0, 300), image, site: meta("og:site_name").slice(0, 60) };
+}
+
+// =========================================================
+// 5-1-2. 쿠팡 파트너스 공식 API — 상품 검색 (2026-12-02)
+//   쿠팡 상품 페이지는 로봇 접속을 막아서(403) 링크만으로는 사진을 못 가져와요 → 쿠팡이 공식으로 주는 API 를 써요
+//   열쇠: 블로그 폴더의 .env (COUPANG_ACCESS_KEY · COUPANG_SECRET_KEY). 서버 안에서만 쓰고 화면·블로그로 보내지 않아요
+//   쿠팡 API 는 한 시간에 쓸 수 있는 횟수가 정해져 있어서, 같은 검색어는 1시간 동안 기억해 둔 결과를 다시 써요
+// =========================================================
+function readEnv() {
+  const env = { COUPANG_ACCESS_KEY: process.env.COUPANG_ACCESS_KEY, COUPANG_SECRET_KEY: process.env.COUPANG_SECRET_KEY };   // 시험용: 실행 환경 값
+  try {
+    for (const line of fs.readFileSync(path.join(ROOT, ".env"), "utf8").split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+      if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    }
+  } catch { /* .env 가 없으면 빈 값 */ }
+  return env;
+}
+const coupangCache = new Map();                              // 검색어 → { at, data }
+async function coupangSearch(q) {
+  q = q.trim().slice(0, 50);
+  if (!q) throw new Error("검색어를 넣어 주세요");
+  const hit = coupangCache.get(q);
+  if (hit && Date.now() - hit.at < 3600_000) return hit.data;
+  const { COUPANG_ACCESS_KEY: ak, COUPANG_SECRET_KEY: sk } = readEnv();
+  if (!ak || !sk) throw new Error(".env 에 쿠팡 파트너스 API 열쇠(COUPANG_ACCESS_KEY · COUPANG_SECRET_KEY)가 없어요");
+  const apiPath = "/v2/providers/affiliate_open_api/apis/openapi/products/search";
+  const query = `keyword=${encodeURIComponent(q)}&limit=10`;
+  const signedDate = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "").slice(2);   // 예: 261202T053000Z
+  const signature = crypto.createHmac("sha256", sk).update(signedDate + "GET" + apiPath + query).digest("hex");
+  const r = await fetch(`https://api-gateway.coupang.com${apiPath}?${query}`, {
+    signal: AbortSignal.timeout(10000),
+    headers: { Authorization: `CEA algorithm=HmacSHA256, access-key=${ak}, signed-date=${signedDate}, signature=${signature}` },
+  });
+  const j = await r.json().catch(() => null);
+  if (r.status === 429) throw new Error("쿠팡 검색을 너무 많이 했어요. 조금 뒤에 다시 해 주세요 (쿠팡이 한 시간 횟수를 정해 둬요)");
+  if (!r.ok || !j || String(j.rCode) !== "0") throw new Error(`쿠팡 검색에 실패했어요 (${r.status}${j?.rMessage ? " · " + j.rMessage : ""})`);
+  const items = (j.data?.productData || [])
+    .filter((p) => /^https:\/\/link\.coupang\.com\//.test(p.productUrl || "") && /^https:\/\//.test(p.productImage || ""))
+    .map((p) => ({ name: String(p.productName || "").slice(0, 200), price: Number(p.productPrice) || 0,
+      image: p.productImage, url: p.productUrl, rocket: !!p.isRocket, free: !!p.isFreeShipping }));
+  const data = { items };
+  coupangCache.set(q, { at: Date.now(), data });
+  return data;
 }
 
 // =========================================================
