@@ -829,7 +829,7 @@
         h.className = "col-handle";
         h.contentEditable = "false";
         h.dataset.i = i;
-        h.title = "끌어서 칸 너비 조절";
+        h.title = "끌어서 칸 너비 조절 · 숫자를 더블클릭하면 직접 입력";
         lay.append(h);
       }
       placeHandles(lay);
@@ -858,10 +858,15 @@
       const gap = parseFloat(getComputedStyle(lay).columnGap) || 0;
       const pad = parseFloat(getComputedStyle(lay).paddingLeft) || 0;
       let f = readFracs(lay);
-      snapshot();
+      let moved = false;                                          // 그냥 누르기·더블클릭은 끌기로 치지 않아요
       h.setPointerCapture(e.pointerId);
       lay.classList.add("is-dragging");
+      const startX = e.clientX;
       const move = (ev) => {
+        if (!moved) {
+          if (Math.abs(ev.clientX - startX) < 4) return;             // 살짝 흔들린 건 끌기가 아니에요 (누르기만 해도 1% 바뀌던 것 막기)
+          snapshot(); moved = true;
+        }
         const box = lay.getBoundingClientRect();
         const inner = box.width - pad * 2;
         const avail = inner - gap * (n - 1);
@@ -877,6 +882,7 @@
       const up = () => {
         h.removeEventListener("pointermove", move);
         lay.classList.remove("is-dragging");
+        if (!moved) return;
         changed();
         note(`칸 너비 ${f.join(" : ")}`);
       };
@@ -885,6 +891,82 @@
       h.addEventListener("pointercancel", up, { once: true });
     });
     window.addEventListener("resize", () => activeLay && body.contains(activeLay) && placeHandles(activeLay));
+
+    // 비율 숫자 더블클릭 → 직접 입력 (예: "50 : 35 : 15", "60 40", "6:4" 처럼 써도 돼요. 합이 100이 아니면 비율대로 맞춰요)
+    body.addEventListener("dblclick", (e) => {
+      const h = e.target.closest(".col-handle");
+      if (!h) return;
+      e.preventDefault();
+      editFracs(h.parentElement, h);
+    });
+    function editFracs(lay, h) {
+      const n = colsOf(lay).length;
+      const inp = document.createElement("input");
+      inp.className = "lay-input";
+      inp.value = readFracs(lay).join(" : ");
+      inp.setAttribute("aria-label", "칸 너비 비율 입력");
+      inp.title = `숫자 ${n}개 · Enter 적용 · Esc 취소`;
+      const follow = () => {                       // 화면을 스크롤해도 숫자 자리를 따라가요
+        const rr = h.getBoundingClientRect();
+        inp.style.left = rr.left + rr.width / 2 + "px";
+        inp.style.top = rr.top + "px";
+      };
+      follow();
+      window.addEventListener("scroll", follow, true);
+      document.body.append(inp);
+      inp.focus();
+      inp.select();
+      note(`비율을 입력하고 Enter (예: ${n === 3 ? "50 : 30 : 20" : "60 : 40"}) · Esc 는 취소`);
+      // 입력이 끝나면 커서를 원래 자리(없으면 그 단 첫 칸)로 돌려놓아요 → 단 선택·금색 선이 그대로 남아요
+      const sel = getSelection();
+      const back = sel.rangeCount && lay.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+      let closed = false;
+      const close = (restore = true) => {          // 다른 곳을 눌러 닫힐 때(restore=false)는 누른 곳을 그대로 둬요
+        if (closed) return;
+        closed = true;
+        inp.remove();
+        window.removeEventListener("scroll", follow, true);
+        if (!restore || !body.contains(lay)) return;
+        body.focus({ preventScroll: true });
+        let r = back;
+        if (!r || !lay.contains(r.startContainer)) {
+          r = document.createRange();
+          r.selectNodeContents(lay.querySelector(":scope > .col > :last-child") || lay.querySelector(":scope > .col"));
+          r.collapse(false);
+        }
+        sel.removeAllRanges(); sel.addRange(r);
+        showContext();
+      };
+      const apply = (fromBlur) => {
+        if (closed) return;
+        const v = (inp.value.match(/\d+(\.\d+)?/g) || []).map(Number);
+        const sum = v.reduce((a, b) => a + b, 0);
+        let err = v.length !== n ? `숫자 ${n}개를 넣어 주세요 (예: ${n === 3 ? "50 : 30 : 20" : "60 : 40"})` : !sum ? "0 보다 큰 숫자를 넣어 주세요" : "";
+        let p = [];
+        if (!err) {
+          p = v.map((x) => Math.round((x / sum) * 100));
+          p[n - 1] = 100 - p.slice(0, -1).reduce((a, b) => a + b, 0);
+          if (p.some((x) => x < MIN_COL)) err = `한 칸은 ${MIN_COL}% 보다 좁게 할 수 없어요`;
+        }
+        if (err) {
+          note(err);
+          if (fromBlur) close(false); else { inp.classList.add("bad"); inp.focus(); }
+          return;
+        }
+        close(!fromBlur);
+        snapshot();
+        setFracs(lay, p);
+        placeHandles(lay);
+        changed();
+        note(`칸 너비 ${p.join(" : ")}` + (Math.round(sum) !== 100 ? " (합이 100이 되게 맞췄어요)" : ""));
+      };
+      inp.addEventListener("input", () => inp.classList.remove("bad"));
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); apply(false); }
+        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); note(""); }
+      });
+      inp.addEventListener("blur", () => apply(true));
+    }
 
     // 단 나누기 버튼 → 2단·3단 고르는 작은 목록
     function pickLayout(anchor) {
