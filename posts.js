@@ -88,19 +88,6 @@ const POSTS = [
     "id": "mx1i9k46393965"
   },
   {
-    "title": "나는 김영필이다",
-    "category": "blog",
-    "date": "2026-11-28",
-    "image": "assets/uploads/1795860076900-김영필.jpg",
-    "media": "",
-    "excerpt": "지구 최강의 남자기 되고싶었던 사람",
-    "content": "",
-    "html": "<p><br></p><figure class=\"embed coupang\"><iframe src=\"https://coupa.ng/cry4dX\" width=\"120\" height=\"240\" title=\"쿠팡 상품\" loading=\"lazy\" referrerpolicy=\"unsafe-url\"></iframe></figure>",
-    "tags": [],
-    "pinned": 0,
-    "id": "mx0cb21ra9e577"
-  },
-  {
     "title": "비 오는 밤, 로파이 한 곡",
     "category": "music",
     "date": "2026-11-27",

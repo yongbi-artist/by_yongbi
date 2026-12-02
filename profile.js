@@ -20,6 +20,8 @@ const PROFILE = {
     {
       "label": "직장인",
       "photo": "assets/uploads/1795860076900-김영필.jpg",
+      "color": "#ffffff",
+      "portfolio": "",
       "headline": "평일 낮에는 일하는 사람",
       "bio": "낮에는 회사에서 일합니다. 흩어진 일을 정리하고, 사람들과 함께 하나씩 만들어 가는 과정을 좋아해요.",
       "history": [
@@ -40,6 +42,8 @@ const PROFILE = {
     {
       "label": "DJ",
       "photo": "assets/images/vinyl.jpg",
+      "color": "#1f3a7a",
+      "portfolio": "",
       "headline": "밤에는 음악을 트는 사람",
       "bio": "하우스와 트라이벌 하우스, 일렉트로니카를 오가며 공간에 어울리는 흐름을 만듭니다. 카페와 작은 무대에서 주로 플레이해요.",
       "history": [
@@ -60,6 +64,8 @@ const PROFILE = {
     {
       "label": "퍼커셔니스트",
       "photo": "assets/images/night-forest.jpg",
+      "color": "#1b5e3f",
+      "portfolio": "",
       "headline": "손으로 리듬을 만드는 사람",
       "bio": "카혼과 젬베, 핸드 퍼커션으로 밴드와 합주합니다. 노래 뒤에서 박자를 단단하게 받쳐 주는 일을 좋아해요.",
       "history": [

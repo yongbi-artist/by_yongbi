@@ -334,15 +334,15 @@ const hexRGB = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); return m ?
 const toHex = (c) => "#" + c.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
 const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-// 페르소나 색 → { pc: 고른 색, text: 배경 위 글자용(4.5:1 이 될 때까지 흰색을 섞어 밝게), ink: 그 색 바탕 위 글자색 }
+// 페르소나 색 → { pc: 고른 색(버튼 바탕), line: 선용(배경과 3:1), text: 글자용(4.5:1) — 모자라면 흰색을 섞어 밝게, ink: 그 색 바탕 위 글자색 }
+//   짙은 남색·짙은 녹색처럼 어두운 색도 고른 그대로 버튼에 쓰고, 선·글자만 보일 만큼 밝혀요
 function personaColors(hex) {
   const BG = [18, 17, 16];                                     // --bg #121110
   const c = hexRGB(hex);
   if (!c) return null;
-  let t = c;
-  for (let k = 0.1; contrast(t, BG) < 4.5 && k <= 1; k += 0.1) t = c.map((v) => v + (255 - v) * k);
+  const lift = (min) => { let t = c; for (let k = 0.05; contrast(t, BG) < min && k <= 1; k += 0.05) t = c.map((v) => v + (255 - v) * k); return toHex(t); };
   const ink = contrast(c, [17, 17, 17]) >= contrast(c, [255, 255, 255]) ? "#111111" : "#ffffff";
-  return { pc: toHex(c), text: toHex(t), ink };
+  return { pc: toHex(c), line: lift(3), text: lift(4.5), ink };
 }
 
 const ICON_PREV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
@@ -414,6 +414,7 @@ function renderAbout() {
     // 색
     const c = personaColors(r.color);
     page.style.setProperty("--pc", c ? c.pc : "var(--accent)");
+    page.style.setProperty("--pc-line", c ? c.line : "var(--accent)");
     page.style.setProperty("--pc-text", c ? c.text : "var(--accent)");
     page.style.setProperty("--pc-ink", c ? c.ink : "#111111");
     // 탭
