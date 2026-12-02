@@ -268,9 +268,9 @@ async function pagePosts() {
           : MD.youtubeId(p.media || "") ? `<img class="row-thumb" src="https://i.ytimg.com/vi/${MD.youtubeId(p.media)}/hqdefault.jpg" alt="">`
           : '<span class="row-thumb empty"></span>'}</td>
         <td class="row-title"><a class="row-link" href="#/posts/${esc(p.id)}" title="눌러서 글 수정">${esc(p.title)}</a></td>
-        <td><span class="cat">${esc(p.category)}</span></td>
+        <td><span class="cat c-${esc(p.category)}">${esc(p.category)}</span></td>
         <td>${esc(p.date)}</td>
-        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin" title="${esc(p.category)} 카테고리 안에서 ${pinNo.get(p.id)}번째">고정 ${pinNo.get(p.id)}</span>` : ""}${hero && hero.id === p.id ? ` <span class="badge pin hero" title="메인 화면 맨 위 대표 글">메인 대표</span>` : ""}</td>
+        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin c-${esc(p.category)}" title="${esc(p.category)} 카테고리 안에서 ${pinNo.get(p.id)}번째">고정 ${pinNo.get(p.id)}</span>` : ""}${hero && hero.id === p.id ? ` <span class="badge pin hero" title="메인 화면 맨 위 대표 글">메인 대표</span>` : ""}</td>
         <td class="muted small">${p.updatedAt ? fmtTime(p.updatedAt) : "-"}</td>
         <td class="row-actions">
           <button type="button" class="btn small${pinNo.has(p.id) ? " pin-on" : ""}" data-pin aria-pressed="${pinNo.has(p.id)}">${pinNo.has(p.id) ? "고정 해제" : "고정"}</button>
