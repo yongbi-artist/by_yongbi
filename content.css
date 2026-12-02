@@ -132,7 +132,17 @@
 .rich details.toggle[open] summary { margin-bottom: 10px; }
 .rich details.toggle > :not(summary) + * { margin-top: 0.6em; }
 
+/* [단 나누기] 2단·3단 (2026-12-02) — 칸 너비는 글마다 style="grid-template-columns: 60fr 40fr" 로 저장돼요 */
+.rich .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; margin: 2em 0; }
+.rich .cols > .col { min-width: 0; }
+.rich .cols > .col > :first-child { margin-top: 0; }
+.rich .cols > .col > :last-child { margin-bottom: 0; }
+.rich .cols > .col > * + * { margin-top: 0.9em; }
+.rich .cols figure { margin: 0; }
+.rich .cols figure.img { width: 100%; }
+
 @media (max-width: 640px) {
+  .rich .cols { grid-template-columns: minmax(0, 1fr) !important; gap: 20px; }   /* 휴대폰: 칸을 위아래로 쌓기 */
   .rich figure.size-s, .rich figure.size-m { width: 100%; }
   .rich .gallery-grid, .rich figure.cols-4 .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rich a.link-card { grid-template-columns: minmax(0, 1fr); }

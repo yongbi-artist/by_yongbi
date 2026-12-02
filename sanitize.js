@@ -40,6 +40,8 @@
     "font-weight": /^(normal|bold|[1-9]00)$/,
     "font-style": /^(normal|italic)$/,
     "text-decoration-line": /^(none|underline|line-through|underline line-through)$/,
+    // 단 나누기 칸 너비 (2~3칸, "숫자fr" 만) 예: "60fr 40fr", "25fr 50fr 25fr"
+    "grid-template-columns": /^\d{1,3}fr( \d{1,3}fr){1,2}$/,
   };
 
   // 다른 사이트 화면(iframe)으로 허락하는 주소
