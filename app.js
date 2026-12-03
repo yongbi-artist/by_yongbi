@@ -424,7 +424,7 @@ function renderAbout() {
     photo.style.setProperty("--dir", dir < 0 ? -1 : 1);
     const old = [...photo.children];
     const next = r.photo
-      ? Object.assign(document.createElement("img"), { src: r.photo, alt: `${name} — ${r.label}`, draggable: false })
+      ? Object.assign(document.createElement("img"), { src: r.photo, alt: `${name} — ${r.label}`, draggable: false, style: `object-position: ${r.photoPos || "50% 50%"}` })
       : Object.assign(document.createElement("span"), { className: "empty", textContent: r.label });
     if (dir && !still) {
       next.classList.add("enter");
