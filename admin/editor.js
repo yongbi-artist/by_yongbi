@@ -749,20 +749,21 @@
     // 블록(영상·사진·카드) 바로 아래 줄 맨 앞에 커서를 둬요. 아래가 글줄이 아니면 빈 줄을 새로 만들어요
     //   (2026-12-03) 블록은 글을 쓸 수 없는 칸이라, 블록이나 그 옆을 누르면 커서가 갈 곳이 없어서
     //   글자·한글이 아무 데도 안 들어갔어요 → 이 함수로 커서를 아래 줄로 보내요
-    function caretAfter(block) {
+    //   before: true 면 블록 바로 위 줄 끝으로 (블록 위 빈 곳을 눌렀을 때)
+    function caretAfter(block, before = false) {
       const u = unitOf(block);
-      let line = u.nextElementSibling;
+      let line = before ? u.previousElementSibling : u.nextElementSibling;
       if (!line || !line.matches("p, h2, h3, h4")) {
         snapshot();
         line = Object.assign(document.createElement("p"), { innerHTML: "<br>" });
-        u.after(line);
+        before ? u.before(line) : u.after(line);
         changed();
       }
       selectBlock(null);
       body.focus({ preventScroll: true });
       const r = document.createRange();
       r.selectNodeContents(line);
-      r.collapse(true);
+      r.collapse(!before);
       const s = getSelection();
       s.removeAllRanges();
       s.addRange(r);
@@ -1292,13 +1293,25 @@
       else selectBlock(null);
       if (e.target.closest("summary")) e.preventDefault();   // 편집 중엔 접는 글이 접히지 않게
     });
-    // 블록 옆 빈 곳(본문 여백)을 누르면: 브라우저는 커서를 둘 곳을 못 찾아요 → 그 블록 아래 줄로
+    // 블록 옆·아래·위 빈 곳(본문 여백)을 누르면: 브라우저는 커서를 둘 곳을 못 찾아요 → 그 블록 아래(위) 줄로
+    //   (2026-12-03 추가) 본문이 영상 하나뿐일 때 영상 아래 까만 빈 곳을 눌러도 커서가 안 생기던 것까지
     body.addEventListener("mousedown", (e) => {
       if (e.target !== body || e.button !== 0) return;
-      const row = [...body.children].find((c) => { const r = c.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom; });
+      const kids = [...body.children].filter((c) => !c.matches(".col-handle, .block-del"));
+      if (!kids.length) return;
+      const y = e.clientY;
+      // 누른 높이에 있는 줄 → 없으면 맨 아래보다 아래면 마지막 줄, 맨 위보다 위면 첫 줄
+      let row = kids.find((c) => { const r = c.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
+      let before = false;
+      if (!row) {
+        const last = kids[kids.length - 1], first = kids[0];
+        if (y > last.getBoundingClientRect().bottom) row = last;
+        else if (y < first.getBoundingClientRect().top) { row = first; before = true; }
+        else row = kids.find((c) => c.getBoundingClientRect().top > y)?.previousElementSibling;   // 두 줄 사이 틈
+      }
       if (!row?.matches(BLOCK)) return;
       e.preventDefault();
-      caretAfter(row);
+      caretAfter(row, before);
     });
     body.addEventListener("keydown", (e) => {
       // 블록을 고른 채(또는 커서가 블록 위에 있는 채) 글자·한글·Enter 를 치면 → 블록 아래 줄로 가서 거기에 써요
