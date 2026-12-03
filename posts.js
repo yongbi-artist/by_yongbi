@@ -6,19 +6,6 @@
 
 const POSTS = [
   {
-    "title": "mixmix",
-    "category": "youtube",
-    "date": "2026-12-02",
-    "image": "",
-    "media": "https://www.youtube.com/watch?v=DXimdoG9t5c&list=RDDXimdoG9t5c&start_radio=1",
-    "excerpt": "라틴의 향연",
-    "content": "",
-    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/DXimdoG9t5c\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
-    "tags": [],
-    "pinned": 1796183511575,
-    "id": "mx5kyvuq37f422"
-  },
-  {
     "title": "light up onstage",
     "category": "youtube",
     "date": "2026-12-02",
