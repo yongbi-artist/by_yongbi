@@ -58,14 +58,14 @@ const POSTS = [
     "id": "mx5lbpg9944405"
   },
   {
-    "title": "루프세터 대구편",
+    "title": "LIGHT UP ON STAGE V \"결\" l 비오는날 카페에서 듣는 트라이벌 하우스",
     "category": "youtube",
     "date": "2026-11-30",
     "image": "",
     "media": "https://youtu.be/JtrvXmEAx2g?si=jX3o_Iv2DHo5SRdz",
-    "excerpt": "비오는 날 트라이벌하우스는 잘 어울렸나?",
+    "excerpt": "비가 추적추적 내리는 하늘. 진한 다크로스팅 커피 그리고 멀리서 들려오는 파동의 물결",
     "content": "",
-    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JtrvXmEAx2g\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p><a class=\"link-card\" href=\"https://www.youtube.com/watch?si=jX3o_Iv2DHo5SRdz&amp;v=JtrvXmEAx2g&amp;feature=youtu.be\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lc-text\"><span class=\"lc-title\">비오는날 카페에서 듣는 트라이벌 하우스 l Tribal House, Electronica DJ mix &amp; playlist l LIGHT UP ON STAGE V</span><span class=\"lc-desc\">LIGHT UP ON STAGE V | YONGBILive DJ Set at HOW R U COFFEE, Nam-gu, Daegu, South Korea.House / Tribal House / Electronic MusicProduced by LIGHT UP ON STAGE, L...</span><span class=\"lc-site\">YouTube</span></span><img src=\"https://i.ytimg.com/vi/JtrvXmEAx2g/hqdefault.jpg\" alt=\"\" loading=\"lazy\"></a></p><p><br></p><p>네 정말 잘 어울렸습니다.</p>",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JtrvXmEAx2g\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe><figcaption><p style=\"text-align: left\"><br></p><p style=\"text-align: left\"><span style=\"color: rgb(217, 160, 102); font-size: 1.5em; font-weight: 600\">하늘에서 내리는 비 그리고 차분한 음악은 언제나 만족스러운 궁합이다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">대구 남구에서 진행한 LOOPSETTER의 프로젝트 LIGHT UP ON STAGE는 다양한 아티스트를 조명하고 그들의 음악을 소개하는 프로젝트입니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">이번 프로젝트의 소제목은 '결'으로 서로 다른 음악적 가치관을 가진 DJ들이 음악을 통해 자신의 이야기를 그려갑니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">저는 이번 프로젝트에서 차분하고 느린 템포의 트라이벌 , 다운템포 음악을 준비했습니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">아주 진한 다크 로스팅의 커피. 그리고 그 향 속에서 어우러지는 음악의 '결'을 함께 하시길 바랍니다.</span></p></figcaption></figure>",
     "tags": [],
     "pinned": 1796042953649,
     "id": "mx37u9pydda910"
