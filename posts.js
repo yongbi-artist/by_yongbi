@@ -6,6 +6,26 @@
 
 const POSTS = [
   {
+    "title": "YONGBI / IT.SIDE MUSIC | MIXMIX SEOUL 2023",
+    "category": "youtube",
+    "date": "2026-12-02",
+    "image": "",
+    "media": "https://www.youtube.com/watch?v=DXimdoG9t5c&list=RDDXimdoG9t5c&start_radio=1",
+    "excerpt": "카리브 해의 뜨거운 태양이 생각나는 라틴 음악의 향연",
+    "content": "",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/DXimdoG9t5c\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p><span style=\"color: rgb(217, 160, 102); font-size: x-large; font-weight: bold\">친근하면서도 낯선 장르 - 라틴</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">라틴은 저에게는 커다란 애정이 있는 장르입니다. 디제이라는 직업에 관심을 가지게 되고 레슨을 시작하게 되었을 때 라틴 특유의 리드미컬함과 퍼커션 사운드에 크게 매료되었고, 그것이 지금에 이르러서는 아프로, 트라이벌까지 저에게 음악적 스펙트럼을 넓혀주는 KEY가 되었죠.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">라틴 음악은 어렵지 않습니다. 그리고 정열적이죠. 하지만 지구 반대편에 있는 음악인 만큼 우리에게는 익숙하면서도 조금은 멀게 느껴집니다.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">하지만 디제이를 시작한 이래로 지금까지 큰 애정을 가지고 있고 그 때문에 라틴음악에 더욱 큰 자부심과 정체성을 느끼며 지금까지 플레이해오고 있습니다.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">2023년 코로나 시기, 대한민국 최고의 라디오 채널 MIXMIX에서 촬영한 저의 영상은 제가 가진 라틴이라는 장르에 대한 영감을 담은 마스터피스이기도합니다.</span></p>",
+    "tags": [
+      "라틴",
+      "라틴음악",
+      "yongbi",
+      "용비",
+      "용삐",
+      "MIXMIX"
+    ],
+    "pinned": 1796183511575,
+    "id": "mx5kyvuq37f422"
+  },
+  {
     "title": "light up onstage",
     "category": "youtube",
     "date": "2026-12-02",

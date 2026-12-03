@@ -44,6 +44,9 @@ const HOME_COLUMNS = ["music", "blog", "review", "video"];
 //   maxresdefault 1280×720 (720p 이상으로 올린 영상만 있음) → sddefault 640×480 → hqdefault 480×360 (늘 있음)
 //   sd·hq 는 4:3 이라 위아래에 검은 띠가 있어요 → 아래 ytThumbCheck 가 띠를 잘라 내요
 const YT_SIZES = ["maxresdefault", "sddefault", "hqdefault"];
+// 요약 (2026-12-03): 카드·목록·검색 설명에 쓰는 글. 사이드바 "요약"(summary)이 비면 소제목(excerpt)을 써요
+const sumOf = (p) => p.summary || p.excerpt || "";
+
 function thumbOf(p) {
   if (p.image) return p.image;
   const yt = MD.youtubeId(p.media || "");
@@ -98,7 +101,7 @@ function card(post, size = "") {
         <p class="meta"><a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
            <time datetime="${post.date}">${fmt(post.date)}</time></p>
         <h3><a href="${postHref(post)}">${esc(post.title)}</a></h3>
-        <p class="excerpt">${esc(post.excerpt)}</p>
+        <p class="excerpt">${esc(sumOf(post))}</p>
         ${size === "feature" ? `<a class="more" href="${postHref(post)}">글 읽기</a>` : ""}
       </div>
     </article>`;
@@ -130,7 +133,7 @@ function featureSplit(post) {
       <div class="feature-text">
         <a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
         <h2><a href="${link}">${esc(post.title)}</a></h2>
-        ${post.excerpt ? `<p class="feature-lead">${esc(post.excerpt)}</p>` : ""}
+        ${sumOf(post) ? `<p class="feature-lead">${esc(sumOf(post))}</p>` : ""}
         <time datetime="${post.date}">${fmt(post.date)}</time>
         <a class="more" href="${link}">글 읽기</a>
       </div>
@@ -184,7 +187,7 @@ function boxCard(p) {
     <a class="box-card" href="${postHref(p)}">
       <span class="box-img">
         <img src="${esc(thumbOf(p))}" alt="" loading="lazy">
-        ${p.excerpt ? `<span class="box-reveal"><span class="box-excerpt">${esc(p.excerpt)}</span><span class="box-read">글 읽기</span></span>` : ""}
+        ${sumOf(p) ? `<span class="box-reveal"><span class="box-excerpt">${esc(sumOf(p))}</span><span class="box-read">글 읽기</span></span>` : ""}
       </span>
       <span class="box-meta">
         <strong>${esc(p.title)}</strong>
@@ -245,7 +248,7 @@ function ytItem(p) {
       </a>
       <div class="yt-text">
         <h3><a href="${href}">${esc(p.title)}</a></h3>
-        ${p.excerpt ? `<p class="yt-desc">${esc(p.excerpt)}</p>` : ""}
+        ${sumOf(p) ? `<p class="yt-desc">${esc(sumOf(p))}</p>` : ""}
         <time datetime="${p.date}">${fmt(p.date)}</time>
       </div>
     </article>`;
@@ -508,7 +511,7 @@ function esc(s) {
 // ⑥ 검색 결과 (제목 + 요약에서 찾기, 대소문자 무시)
 function renderSearch(q) {
   const k = q.toLowerCase();
-  const list = sorted.filter((p) => (p.title + " " + p.excerpt + " " + (p.tags || []).join(" ")).toLowerCase().includes(k));
+  const list = sorted.filter((p) => (p.title + " " + (p.excerpt || "") + " " + (p.summary || "") + " " + (p.tags || []).join(" ")).toLowerCase().includes(k));
   view.innerHTML = `
     <section class="page">
       <div class="section-head"><h2>“${esc(q)}”</h2><p>검색 결과 ${list.length}개</p></div>
@@ -570,7 +573,7 @@ function renderPost(id) {
 
       <div class="post-content md rich">
         ${affNotes.length ? `<p class="aff-note">${affNotes.join("<br>")}</p>` : ""}
-        ${body || `<p class="muted">${esc(post.excerpt)}</p>`}
+        ${body || `<p class="muted">${esc(sumOf(post))}</p>`}
       </div>
       ${(post.tags || []).length ? `<ul class="post-tags" aria-label="태그">${post.tags.map((t) =>
         `<li><a href="main/tag/${encodeURIComponent(t)}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
