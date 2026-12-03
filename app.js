@@ -44,8 +44,27 @@ const HOME_COLUMNS = ["music", "blog", "review", "video"];
 //   maxresdefault 1280×720 (720p 이상으로 올린 영상만 있음) → sddefault 640×480 → hqdefault 480×360 (늘 있음)
 //   sd·hq 는 4:3 이라 위아래에 검은 띠가 있어요 → 아래 ytThumbCheck 가 띠를 잘라 내요
 const YT_SIZES = ["maxresdefault", "sddefault", "hqdefault"];
-// 요약 (2026-12-03): 카드·목록·검색 설명에 쓰는 글. 사이드바 "요약"(summary)이 비면 소제목(excerpt)을 써요
-const sumOf = (p) => p.summary || p.excerpt || "";
+// 요약 (2026-12-03): 카드·목록에 쓰는 글. 사이드바 "요약"(summary) → 비면 본문 앞부분(약 100자) → 본문도 없으면 소제목(excerpt)
+//   검색엔진용(admin/seo.js 의 summaryOf)과 같은 규칙이에요 (둘을 같이 고쳐요)
+const SUM_LEN = 100;
+const sumCache = new Map();
+function bodyLead(p) {
+  const key = p.id + "|" + (p.html || p.content || "").length;
+  if (sumCache.has(key)) return sumCache.get(key);
+  const d = new DOMParser().parseFromString(p.html || "", "text/html");
+  // 영상·사진·카드 글자는 빼요 (figure 안의 설명 칸 글자는 남겨요: 설명 칸에 본문을 쓴 글도 있어요)
+  d.querySelectorAll("figure").forEach((f) => f.replaceWith(...(f.querySelector("figcaption")?.childNodes || [])));
+  d.querySelectorAll("script, style, iframe, a.link-card, .aff-note").forEach((e) => e.remove());
+  d.querySelectorAll("p, li, h2, h3, h4, figcaption, blockquote, div, br, td").forEach((e) => e.after(" "));
+  let t = (p.html ? d.body.textContent : String(p.content || "").replace(/[#>*_`\[\]()!-]/g, " ")).replace(/\s+/g, " ").trim();
+  if (t.length > SUM_LEN) {
+    const s = t.slice(0, SUM_LEN), sp = s.lastIndexOf(" ");
+    t = (sp > SUM_LEN * 0.6 ? s.slice(0, sp) : s).replace(/[\s,.·:;—-]+$/, "") + "…";
+  }
+  sumCache.set(key, t);
+  return t;
+}
+const sumOf = (p) => p.summary || bodyLead(p) || p.excerpt || "";
 
 function thumbOf(p) {
   if (p.image) return p.image;
