@@ -92,9 +92,25 @@ function cleanBody(post) {
   return lines.filter(Boolean).join("\n");
 }
 
+// 요약 (2026-12-03): 사이드바 "요약"이 있으면 그것 → 비면 본문 앞부분(약 100자) → 본문도 없으면 소제목
+//   app.js 의 sumOf 와 같은 규칙이에요 (둘을 같이 고쳐요)
+const SUM_LEN = 100;
+const bodyText = (p) => decode(cleanBody(p).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+// 요약용: 영상·사진·쿠팡 박스(figure)와 링크 카드는 빼고 글자만 ("유튜브 영상 보기" 같은 글이 요약이 되지 않게)
+//   figure 안의 설명(figcaption) 글자는 남겨요 (설명 칸에 본문을 쓴 글도 있어요)
+const textOnly = (p) => bodyText({ ...p, html: String(p.html || "")
+  .replace(/<figure\b[\s\S]*?<\/figure>/gi, (f) => " " + ((f.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i) || [])[1] || "") + " ")
+  .replace(/<a\b[^>]*class="[^"]*link-card[\s\S]*?<\/a>/gi, " ") });
+function cut(t, n = SUM_LEN) {
+  if (t.length <= n) return t;
+  const s = t.slice(0, n), sp = s.lastIndexOf(" ");
+  return (sp > n * 0.6 ? s.slice(0, sp) : s).replace(/[\s,.·:;—-]+$/, "") + "…";
+}
+const summaryOf = (p) => p.summary || cut(textOnly(p)) || p.excerpt || "";
+
 const date = (d) => String(d || "").slice(0, 10);
 const listItem = (p, slugs) => `<li><a href="${esc(abs("main/post/" + slugs[p.id]))}">${esc(p.title)}</a>${
-  p.excerpt ? ` — ${esc(p.excerpt)}` : ""} <time datetime="${esc(date(p.date))}">${esc(date(p.date))}</time></li>`;
+  summaryOf(p) ? ` — ${esc(summaryOf(p))}` : ""} <time datetime="${esc(date(p.date))}">${esc(date(p.date))}</time></li>`;
 const postList = (list, slugs) => list.length ? `<ul>\n${list.map((p) => listItem(p, slugs)).join("\n")}\n</ul>` : "<p>아직 글이 없어요.</p>";
 const catNav = () => `<nav><ul>${CATS.map((c) => `<li><a href="${esc(abs("main/" + c))}">${LABELS[c]}</a></li>`).join("")}<li><a href="${esc(abs("main/yongbi"))}">yongbi</a></li></ul></nav>`;
 
@@ -194,12 +210,12 @@ function rss(POSTS, slugs) {
   <language>ko</language>
 ${list.map((p) => {
     const url = abs("main/post/" + slugs[p.id]);
-    const text = decode(cleanBody(p).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 300);   // decode: & 가 두 번 바뀌지 않게
+    const text = bodyText(p).slice(0, 300);   // decode: & 가 두 번 바뀌지 않게
     return `  <item>
     <title>${esc(p.title)}</title>
     <link>${esc(url)}</link>
     <guid isPermaLink="true">${esc(url)}</guid>
-    <description>${esc([p.excerpt, text].filter(Boolean).join(" — "))}</description>
+    <description>${esc([p.summary, text || p.excerpt].filter(Boolean).join(" — "))}</description>
     <category>${esc(LABELS[p.category] || p.category)}</category>
     <pubDate>${rfc(p.date)}</pubDate>
   </item>`;
@@ -212,4 +228,4 @@ ${list.map((p) => {
 const DAUM_VERIFY = "#DaumWebMasterTool:435dc7e405fe7579c56d1d5862b6524ded549fb399f45efa902c819d5370e452:oW+yrwCS+9DULdsqgYwCxw==";
 const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n\n${DAUM_VERIFY}\n`;
 
-module.exports = { SITE, abs, thumbOf, assetUrl, bodies, headTags, sitemap, rss, robots, cleanBody };
+module.exports = { SITE, abs, thumbOf, assetUrl, bodies, summaryOf, headTags, sitemap, rss, robots, cleanBody };

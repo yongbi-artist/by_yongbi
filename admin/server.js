@@ -128,7 +128,8 @@ function cleanPost(b) {
     date: String(b.date || ""),
     image: String(b.image || ""),
     media: String(b.media || "").trim().slice(0, 300),     // [3단계] 대표 영상·음악 (파일 또는 유튜브 주소)
-    excerpt: String(b.excerpt || "").trim().slice(0, 300),
+    excerpt: String(b.excerpt || "").trim().slice(0, 300),  // 소제목 (글 페이지 제목 바로 아래) — 예전 이름 "요약"
+    summary: String(b.summary || "").trim().slice(0, 300),  // 요약 (검색 결과 설명·카드·목록·링크 미리보기, 비면 소제목)
     content: String(b.content || ""),
     html: roughClean(b.html),                               // 보이는 그대로 편집기로 쓴 본문
     tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => String(t).replace(/[#,]/g, "").trim().slice(0, 20)).filter(Boolean))].slice(0, 10),

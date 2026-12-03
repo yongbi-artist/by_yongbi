@@ -398,7 +398,7 @@ const toLocalInput = (iso) => {
 async function pageEdit(id) {
   const isNew = id === "new";
   let post = isNew
-    ? { title: "", category: "blog", date: today(), image: "", media: "", excerpt: "", content: "", html: "", tags: [], pinned: false, publishAt: "", status: "draft" }
+    ? { title: "", category: "blog", date: today(), image: "", media: "", excerpt: "", summary: "", content: "", html: "", tags: [], pinned: false, publishAt: "", status: "draft" }
     : await call("/api/posts/" + id);
   const draftKey = "by_yongbi:autosave:" + (isNew ? "new" : id);   // 자동 저장 칸 이름 (브라우저 안)
   let tags = [...(post.tags || [])];
@@ -423,7 +423,7 @@ async function pageEdit(id) {
       <div class="edit-grid">
         <div class="edit-main">
           <input class="title-input" name="title" placeholder="제목을 입력하세요" maxlength="120" aria-label="제목">
-          <label class="field">요약 <span class="hint">메인 카드에 보이는 한두 문장</span>
+          <label class="field">소제목 <span class="hint">글 페이지에서 제목 바로 아래 나오는 한 줄 (선택)</span>
             <textarea name="excerpt" rows="2" maxlength="300"></textarea>
           </label>
           <div id="rich"></div>
@@ -439,6 +439,14 @@ async function pageEdit(id) {
               <input type="date" name="date">
             </label>
             <label class="check-row"><input type="checkbox" name="pinned"> 맨 위에 고정 <span class="hint">글 목록의 고정 버튼과 같아요</span></label>
+          </section>
+
+          <section class="panel">
+            <h2>요약 <span class="hint">검색 결과에 보이는 설명</span></h2>
+            <label class="field"><span class="hint">검색 결과 설명 · 메인·카테고리 카드 · youtube 목록 · 카톡 링크 미리보기에 나와요. 비우면 본문 앞부분(약 100자)을 자동으로 써요</span>
+              <textarea name="summary" rows="4" maxlength="300" aria-label="요약"></textarea>
+            </label>
+            <p class="muted small sum-count" id="sum-count"></p>
           </section>
 
           <section class="panel">
@@ -486,7 +494,7 @@ async function pageEdit(id) {
     </form>`;
 
   const form = $("#editor");
-  for (const key of ["title", "excerpt", "category", "date", "image", "media"]) form[key].value = post[key] || "";
+  for (const key of ["title", "excerpt", "summary", "category", "date", "image", "media"]) form[key].value = post[key] || "";
   form.pinned.checked = !!post.pinned;
   form.publishAt.value = toLocalInput(post.publishAt);
 
@@ -595,7 +603,7 @@ async function pageEdit(id) {
 
   // --- 모든 입력값 모으기 ---
   const collect = () => ({
-    title: form.title.value, excerpt: form.excerpt.value, category: form.category.value, date: form.date.value,
+    title: form.title.value, excerpt: form.excerpt.value, summary: form.summary.value, category: form.category.value, date: form.date.value,
     image: form.image.value, media: form.media.value, pinned: form.pinned.checked,
     publishAt: form.publishAt.value, tags: [...tags], html: ed.getHTML(),
   });
@@ -613,6 +621,13 @@ async function pageEdit(id) {
   }
   form.addEventListener("input", (e) => { if (!e.target.closest(".re")) { dirty = true; autosave(); } });
   form.addEventListener("change", (e) => { if (!e.target.closest(".re")) { dirty = true; autosave(); } });
+  // 요약 글자 수 (검색 결과 설명은 길면 뒤가 잘려요)
+  const sumCount = () => {
+    const n = form.summary.value.trim().length;
+    $("#sum-count").textContent = n ? `${n}자 · 검색 결과에는 보통 앞의 80~100자 정도가 보여요` : "비어 있어서 본문 앞부분을 자동으로 써요 (본문이 없으면 소제목)";
+  };
+  form.summary.addEventListener("input", sumCount);
+  sumCount();
 
   // --- 저장하지 않고 닫았던 내용이 있으면 되살리기 안내 ---
   try {
@@ -632,11 +647,11 @@ async function pageEdit(id) {
         if (!act) return;
         if (act === "load") {
           const d = local.data;
-          for (const key of ["title", "excerpt", "category", "date", "image", "media", "publishAt"]) form[key].value = d[key] || "";
+          for (const key of ["title", "excerpt", "summary", "category", "date", "image", "media", "publishAt"]) form[key].value = d[key] || "";
           form.pinned.checked = !!d.pinned;
           tags = [...(d.tags || [])];
           ed.setHTML(d.html);
-          drawTags(); drawCover(); drawMedia(); drawPrimary();
+          drawTags(); drawCover(); drawMedia(); drawPrimary(); sumCount();
           syncedMedia = form.media.value.trim();   // 불러온 본문 그대로 (영상을 다시 넣지 않아요)
           dirty = true;
           toast("저장하지 않았던 내용을 불러왔어요");

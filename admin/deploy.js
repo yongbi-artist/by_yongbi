@@ -133,7 +133,7 @@ function writeRoutes() {
   const ytPages = Math.ceil(POSTS.filter((p) => p.category === "youtube").length / 10);
   for (let i = 2; i <= ytPages; i++) write(`main/youtube/${i}.html`, page({ title: `youtube ${i}페이지`, url: "main/youtube" }));
   for (const p of POSTS)
-    write(`main/post/${slugs[p.id]}.html`, page({ title: p.title, desc: p.excerpt, url: "main/post/" + slugs[p.id],
+    write(`main/post/${slugs[p.id]}.html`, page({ title: p.title, desc: SEO.summaryOf(p), url: "main/post/" + slugs[p.id],
       body: B.post(p), image: SEO.thumbOf(p), type: "article", post: p }));
   const tags = new Set(POSTS.flatMap((p) => p.tags || []));
   // 태그 페이지는 글 목록뿐이라 검색 결과에는 넣지 않아요(noindex), 링크는 따라가게 둬요
