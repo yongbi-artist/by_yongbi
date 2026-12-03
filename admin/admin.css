@@ -417,7 +417,7 @@ textarea { resize: vertical; line-height: 1.7; }
   border: 1px solid var(--line); border-radius: 12px;
   text-align: center;
 }
-.pv-avatar { width: 150px; height: auto; margin: 0 auto 22px; border-radius: 2px; display: block; box-shadow: 6px 6px 0 -1px var(--bg-2), 6px 6px 0 0 var(--accent); }   /* 블로그처럼 사진 전체 + 어긋난 액자선 */
+.pv-avatar { width: 150px; height: auto; aspect-ratio: 4 / 5; object-fit: cover; margin: 0 auto 22px; border-radius: 2px; display: block; box-shadow: 6px 6px 0 -1px var(--bg-2), 6px 6px 0 0 var(--accent); }   /* 블로그처럼 사진 전체 + 어긋난 액자선 */
 .pv-avatar.empty { height: 200px; }
 .pv-avatar.empty { background: var(--panel-2); box-shadow: none; }
 .pv-eyebrow { font-size: 0.65rem; letter-spacing: 0.3em; color: var(--accent); margin-bottom: 8px; }
@@ -441,7 +441,8 @@ textarea { resize: vertical; line-height: 1.7; }
 .persona-body { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 20px; align-items: start; }
 .persona-photo { display: grid; gap: 10px; }
 .persona-photo .avatar-pick { width: 100%; }
-.persona-photo .avatar-pick { aspect-ratio: 4 / 5; }      /* 블로그 사진 칸과 같은 4:5 → 위치 맞춘 그대로 보여요 */
+.persona-photo .avatar-pick, #avatar-button { aspect-ratio: 4 / 5; }
+#avatar-button img { object-fit: cover; }      /* 블로그 사진 칸과 같은 4:5 → 위치 맞춘 그대로 보여요 */
 .persona-photo .avatar-pick img { object-fit: cover; }   /* 카드 창처럼 꽉 차게 */
 
 /* 사진 위치 맞추기 창 (4:5 칸에서 끌기) */

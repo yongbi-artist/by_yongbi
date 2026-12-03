@@ -460,7 +460,8 @@ main { flex: 1; }
 .portrait-frame { position: relative; }
 .portrait img {
   width: 100%;
-  height: auto;                            /* 높이 자동 = 사진 전체가 원래 비율로 */
+  height: auto;
+  aspect-ratio: 4 / 5; object-fit: cover;  /* (2026-12-03) 4:5 칸 · 보일 부분은 관리자 "위치 맞추기"(avatarPos) */
   border-radius: 2px;
   box-shadow: var(--shadow-photo);
 }

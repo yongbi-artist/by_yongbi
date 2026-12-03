@@ -222,6 +222,7 @@ function cleanProfile(b) {
     name: text(b.name, 40),
     headline: text(b.headline, 80),
     avatar: text(b.avatar, 200),
+    avatarPos: /^(100|\d{1,2})% (100|\d{1,2})%$/.test(b.avatarPos || "") ? b.avatarPos : "",   // 프로필 사진 위치 (4:5 칸, object-position)
     bio: String(b.bio ?? "").slice(0, 5000),
     interests: (Array.isArray(b.interests) ? b.interests : []).map((t) => text(t, 20)).filter(Boolean).slice(0, 12),
     links: (Array.isArray(b.links) ? b.links : [])

@@ -1075,6 +1075,7 @@ async function pageProfile() {
               <button type="button" class="avatar-pick" id="avatar-button" aria-label="프로필 사진 고르기"></button>
               <div class="row-buttons">
                 <button type="button" class="btn small" id="pick-avatar">미디어에서 고르기</button>
+                <button type="button" class="btn small" id="move-avatar">위치 맞추기</button>
                 <button type="button" class="btn small ghost" id="clear-avatar">빼기</button>
               </div>
             </div>
@@ -1121,6 +1122,7 @@ async function pageProfile() {
 
   const form = $("#profile-form");
   for (const key of ["eyebrow", "name", "headline", "bio", "avatar"]) form[key].value = profile[key] || "";
+  let avatarPos = profile.avatarPos || "";   // 프로필 사진 위치 (4:5 칸, "가로% 세로%")
 
   // --- 미리보기 (블로그 yongbi 페이지 모양 흉내) ---
   const drawPreview = () => {
@@ -1142,7 +1144,7 @@ async function pageProfile() {
       return;
     }
     $("#preview").innerHTML = `
-      ${v("avatar") ? `<img class="pv-avatar" src="../${esc(v("avatar"))}" alt="">` : '<div class="pv-avatar empty"></div>'}
+      ${v("avatar") ? `<img class="pv-avatar" src="../${esc(v("avatar"))}" alt="" style="object-position:${esc(avatarPos || "50% 50%")}">` : '<div class="pv-avatar empty"></div>'}
       <p class="pv-eyebrow">${esc(v("eyebrow"))}</p>
       <h3 class="pv-headline">${esc(v("headline")) || '<span class="muted">인사말을 입력하세요</span>'}</h3>
       <div class="md pv-bio">${MD.render(v("bio"), { base: "../" })}</div>
@@ -1152,8 +1154,9 @@ async function pageProfile() {
 
   const drawAvatar = () => {
     $("#avatar-button").innerHTML = form.avatar.value
-      ? `<img src="../${esc(form.avatar.value)}" alt="">`
+      ? `<img src="../${esc(form.avatar.value)}" alt="" style="object-position:${esc(avatarPos || "50% 50%")}">`
       : "<span>＋<br>사진</span>";
+    $("#move-avatar").hidden = !form.avatar.value;
   };
 
   // --- 관심사 태그 ---
@@ -1220,11 +1223,19 @@ async function pageProfile() {
   // --- 프로필 사진 고르기 ---
   const pickAvatar = async () => {
     const m = await openPicker("image", { scope: pscope });
-    if (m) { form.avatar.value = m.path; dirty = true; drawAvatar(); drawPreview(); }
+    if (!m) return;
+    const pos = await askPhotoPos("../" + m.path, "");          // 4:5 가 아니면 위치 맞추기 창 (취소하면 안 바뀜)
+    if (pos === null) return;
+    form.avatar.value = m.path; avatarPos = pos; dirty = true; drawAvatar(); drawPreview();
   };
+  $("#move-avatar").addEventListener("click", async () => {
+    const pos = await askPhotoPos("../" + form.avatar.value, avatarPos, true);
+    if (pos === null) return;
+    avatarPos = pos; dirty = true; drawAvatar(); drawPreview();
+  });
   $("#avatar-button").addEventListener("click", pickAvatar);
   $("#pick-avatar").addEventListener("click", pickAvatar);
-  $("#clear-avatar").addEventListener("click", () => { form.avatar.value = ""; dirty = true; drawAvatar(); drawPreview(); });
+  $("#clear-avatar").addEventListener("click", () => { form.avatar.value = ""; avatarPos = ""; dirty = true; drawAvatar(); drawPreview(); });
 
   // --- 약력 카드 ---
   //   위: 카드 탭(누르면 그 카드 고치기) + "카드 추가" / 아래: 고르는 카드의 사진·이름·한 줄 소개·설명·약력 줄
@@ -1396,7 +1407,7 @@ async function pageProfile() {
   const save = async () => {
     const data = {
       eyebrow: form.eyebrow.value, name: form.name.value, headline: form.headline.value,
-      avatar: form.avatar.value, bio: form.bio.value,
+      avatar: form.avatar.value, avatarPos, bio: form.bio.value,
       interests, links: links.filter((l) => l.label.trim() || l.url.trim().replace(/^https:\/\/$/, "")),
       personas: personas.map((r) => ({ ...r, history: r.history.filter((h) => h.when.trim() || h.what.trim()) })),
     };

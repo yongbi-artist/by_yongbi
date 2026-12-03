@@ -483,7 +483,7 @@ function renderAboutSimple() {
     <section class="page about ${p.avatar ? "" : "no-photo"}">
       ${p.avatar ? `
       <figure class="portrait">
-        <div class="portrait-frame"><img src="${esc(p.avatar)}" alt="${esc(p.name)} 프로필 사진"></div>
+        <div class="portrait-frame"><img src="${esc(p.avatar)}" alt="${esc(p.name)} 프로필 사진" style="object-position: ${esc(p.avatarPos || "50% 50%")}"></div>
         <figcaption><span class="who">${esc(p.name)}</span>${p.eyebrow ? `<span class="role">${esc(p.eyebrow)}</span>` : ""}</figcaption>
       </figure>` : ""}
       <div class="about-text">
