@@ -39,15 +39,24 @@ const POSTS = [
     "id": "mx5l0eic14a526"
   },
   {
-    "title": "deepscene",
+    "title": "deepScene : 딥씬 | Latin, Salsa Groove Mix at Rawood",
     "category": "youtube",
     "date": "2026-12-02",
     "image": "",
     "media": "https://youtu.be/JT9geHYfxGk?si=OiunuO6q0DFXbKG5",
-    "excerpt": "노원 라우드",
+    "excerpt": "와인과 위스키에 가장 잘 어울리는 순간 음악을 곁들이다",
+    "summary": "",
     "content": "",
-    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JT9geHYfxGk\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
-    "tags": [],
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JT9geHYfxGk\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p>딥씬은 제가 디렉터로 함께 하고 있는 언더그라운드 예술 아카이브 프로젝트입니다.</p><p>가장 자유로운 표현 방법을 위해 서로 다른 공간에서 서로 다른 음악, 그리고 사람들이 만들어가고 있어요.</p><p>노원의 위스키바 라우드에서는 술과 가장 잘 어울릴 수 있는 음악을 선곡했습니다. 쌉싸름한 위스키에 쿠바의 향이 물씬 느껴지는 아프로큐반과 살사를 얹었습니다.</p><p>이날의 밤은 술이 마르지 않는 뜨거운 분위기였습니다. 이 뜨거운 밤을 더욱 무르익게 만들어준 음악을 즐겨보세요.</p>",
+    "tags": [
+      "딥씬",
+      "용삐",
+      "용비",
+      "노원 라우드",
+      "라우드",
+      "살사",
+      "아프로큐반"
+    ],
     "pinned": 1796183515734,
     "id": "mx5l36ux92c385"
   },
