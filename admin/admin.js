@@ -831,7 +831,7 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
     dialog.innerHTML = `
       <header class="picker-head">
         <h2>${opt.title}${multiple ? " (여러 개)" : ""}</h2>
-        ${scope ? `<button type="button" class="btn small ghost" data-scope aria-pressed="false">다른 글 사진도 보기</button>` : ""}
+        ${scope ? `<button type="button" class="btn small ghost" data-scope aria-pressed="false">${scope.more || "다른 글 사진도 보기"}</button>` : ""}
         <label class="btn small">＋ 새로 올리기<input type="file" multiple hidden accept="${opt.accept}"></label>
         <button type="button" class="close" aria-label="닫기">✕</button>
       </header>
@@ -868,7 +868,7 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
           <div class="media-thumb">${thumb(m)}${chosen.includes(m.path) ? `<span class="pick-no">${chosen.indexOf(m.path) + 1}</span>` : ""}</div>
           <span class="small">${esc(m.name)}</span>
         </button>`).join("") || (scope && !showAll
-          ? '<p class="muted">이 글에서 올린 파일이 아직 없어요. 오른쪽 위 "새로 올리기"로 올려 주세요.</p>'
+          ? `<p class="muted">${scope.empty || "이 글에서 올린 파일이 아직 없어요."} 오른쪽 위 "새로 올리기"로 올려 주세요.</p>`
           : '<p class="muted">파일이 없어요. 오른쪽 위 "새로 올리기"로 올려 주세요.</p>');
     };
 
@@ -877,7 +877,7 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
       if (sc) {
         showAll = !showAll;
         sc.setAttribute("aria-pressed", showAll);
-        sc.textContent = showAll ? "이 글 사진만 보기" : "다른 글 사진도 보기";
+        sc.textContent = showAll ? (scope.less || "이 글 사진만 보기") : (scope.more || "다른 글 사진도 보기");
         draw();
         return;
       }
@@ -907,6 +907,86 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
 
     dialog.showModal();
     await draw();
+  });
+}
+
+// 약력 카드 사진 위치 맞추기 (2026-12-03): 4:5 칸 안에서 사진을 끌어 보일 부분을 골라요
+//   돌려주는 값 = CSS object-position "가로% 세로%" (블로그도 같은 값으로 그려서 보이는 그대로 나와요), 취소하면 null
+//   always 가 아니면: 사진이 이미 4:5 에 맞을 때(움직일 곳이 거의 없을 때) 창을 띄우지 않고 가운데로
+function askPhotoPos(src, pos = "", always = false) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onerror = () => resolve(pos || "50% 50%");
+    img.onload = () => {
+      const ratio = img.naturalWidth / img.naturalHeight;
+      if (!always && Math.abs(ratio - 0.8) < 0.02) return resolve("50% 50%");
+      let [x, y] = (pos || "50% 50%").split(" ").map((v) => parseFloat(v));
+      const wide = ratio > 0.8;                        // 가로로 긴 사진 → 좌우로, 세로로 긴 사진 → 위아래로 움직여요
+      const dialog = document.createElement("dialog");
+      dialog.className = "picker ask photo-pos";
+      dialog.innerHTML = `
+        <div class="ask-body">
+          <h2>사진 위치 맞추기</h2>
+          <p class="muted small">사진이 4:5 칸보다 ${wide ? "옆으로 길어요. 사진을 <b>좌우로</b>" : "위아래로 길어요. 사진을 <b>위아래로</b>"} 끌어서 보일 부분을 맞춰 주세요. 칸 안에 보이는 그대로 블로그에 나와요. (방향키로도 움직여요)</p>
+          <div class="pos-frame" tabindex="0" role="slider" aria-label="사진 위치" aria-valuemin="0" aria-valuemax="100">
+            <img src="${esc(src)}" alt="" draggable="false">
+          </div>
+          <div class="row-buttons end">
+            <button type="button" class="btn ghost" data-center>가운데로</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn" data-cancel>취소</button>
+            <button type="button" class="btn primary" data-ok>이대로 쓰기</button>
+          </div>
+        </div>`;
+      document.body.append(dialog);
+      const frame = $(".pos-frame", dialog), pic = $("img", frame);
+      const draw = () => {
+        x = Math.round(Math.min(100, Math.max(0, x))); y = Math.round(Math.min(100, Math.max(0, y)));
+        pic.style.objectPosition = `${x}% ${y}%`;
+        frame.setAttribute("aria-valuenow", wide ? x : y);
+        frame.setAttribute("aria-valuetext", wide ? `왼쪽에서 ${x}%` : `위에서 ${y}%`);
+      };
+      // 끌기: 사진이 칸보다 남는 길이(넘치는 만큼)를 기준으로 % 를 바꿔요 → 손가락 아래 사진이 그대로 따라와요
+      const over = () => {
+        const W = frame.clientWidth, H = frame.clientHeight;
+        const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+        return [img.naturalWidth * s - W, img.naturalHeight * s - H];
+      };
+      frame.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        frame.setPointerCapture(e.pointerId);
+        frame.classList.add("dragging");
+        const [ox, oy] = over(), sx = e.clientX, sy = e.clientY, x0 = x, y0 = y;
+        const move = (ev) => {
+          if (ox > 1) x = x0 - ((ev.clientX - sx) / ox) * 100;
+          if (oy > 1) y = y0 - ((ev.clientY - sy) / oy) * 100;
+          draw();
+        };
+        const up = () => { frame.classList.remove("dragging"); frame.removeEventListener("pointermove", move); frame.removeEventListener("pointerup", up); frame.removeEventListener("pointercancel", up); };
+        frame.addEventListener("pointermove", move);
+        frame.addEventListener("pointerup", up);
+        frame.addEventListener("pointercancel", up);
+      });
+      frame.addEventListener("keydown", (e) => {
+        const step = e.shiftKey ? 10 : 2;
+        const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        if (wide) x += d[0] || d[1]; else y += d[1] || d[0];   // 움직일 수 있는 방향으로만 (←↑ = 앞쪽, →↓ = 뒤쪽)
+        draw();
+      });
+      let result = null;
+      dialog.addEventListener("click", (e) => {
+        if (e.target.closest("[data-center]")) { x = 50; y = 50; draw(); }
+        if (e.target.closest("[data-cancel]")) dialog.close();
+        if (e.target.closest("[data-ok]")) { result = `${x}% ${y}%`; dialog.close(); }
+      });
+      dialog.addEventListener("close", () => { dialog.remove(); resolve(result); });
+      draw();
+      dialog.showModal();
+      frame.focus();
+    };
+    img.src = src;
   });
 }
 
@@ -959,7 +1039,7 @@ async function pageProfile() {
   let links = (profile.links || []).map((l) => ({ ...l }));
   // [약력 카드] yongbi 페이지에서 사진을 넘기며 보는 모습들 (직장인 · DJ · 퍼커셔니스트 …) — 최대 6개, 순서 = 01, 02, 03…
   //   카드마다: 사진 · 이름 · 한 줄 소개 · 설명 · 약력 줄 · 메인 색(color) · 포트폴리오 PDF(portfolio)
-  const copyPersonas = (list) => (list || []).map((r) => ({ label: "", photo: "", color: "", portfolio: "", headline: "", bio: "", ...r, history: (r.history || []).map((h) => ({ ...h })) }));
+  const copyPersonas = (list) => (list || []).map((r) => ({ label: "", photo: "", photoPos: "", color: "", portfolio: "", headline: "", bio: "", ...r, history: (r.history || []).map((h) => ({ ...h })) }));
   let personas = copyPersonas(profile.personas);
   let cur = 0;   // 지금 고친 카드 번호
   const ROMAN = ["01", "02", "03", "04", "05", "06"];
@@ -1049,7 +1129,7 @@ async function pageProfile() {
     if (r) {
       $("#preview").style.setProperty("--pc", r.color || "var(--accent)");
       $("#preview").innerHTML = `
-        <div class="pv-photo">${r.photo ? `<img src="../${esc(r.photo)}" alt="">` : ""}</div>
+        <div class="pv-photo">${r.photo ? `<img src="../${esc(r.photo)}" alt="" style="object-position:${esc(r.photoPos || "50% 50%")}">` : ""}</div>
         <p class="pv-num">${ROMAN[cur]} / ${String(personas.length).padStart(2, "0")}</p>
         <h3 class="pv-role">${esc(r.label) || '<span class="muted">카드 이름</span>'}</h3>
         ${r.headline ? `<p class="pv-role-head">${esc(r.headline)}</p>` : ""}
@@ -1131,9 +1211,15 @@ async function pageProfile() {
     $("#links .link-row:last-child input").focus();
   });
 
+  // --- 고르기 창: 프로필에서 올린 파일 + 지금 프로필에 쓰는 파일만 (2026-12-03 사용자 요청, 글 사진은 "글에 올린 사진도 보기"로) ---
+  const pscope = {
+    owner: "profile",
+    used: () => new Set([form.avatar.value, ...personas.flatMap((r) => [r.photo, r.portfolio])].filter(Boolean)),
+    more: "글에 올린 사진도 보기", less: "프로필 사진만 보기", empty: "프로필에서 올린 파일이 아직 없어요.",
+  };
   // --- 프로필 사진 고르기 ---
   const pickAvatar = async () => {
-    const m = await openPicker("image");
+    const m = await openPicker("image", { scope: pscope });
     if (m) { form.avatar.value = m.path; dirty = true; drawAvatar(); drawPreview(); }
   };
   $("#avatar-button").addEventListener("click", pickAvatar);
@@ -1157,12 +1243,12 @@ async function pageProfile() {
     $("#persona-edit").innerHTML = `
       <div class="persona-body" role="tabpanel">
         <div class="persona-photo">
-          <button type="button" class="avatar-pick" data-photo aria-label="카드 사진 고르기">${r.photo ? `<img src="../${esc(r.photo)}" alt="">` : "<span>＋<br>사진</span>"}</button>
+          <button type="button" class="avatar-pick" data-photo aria-label="카드 사진 고르기">${r.photo ? `<img src="../${esc(r.photo)}" alt="" style="object-position:${esc(r.photoPos || "50% 50%")}">` : "<span>＋<br>사진</span>"}</button>
           <div class="row-buttons">
             <button type="button" class="btn small" data-photo>사진 고르기</button>
-            ${r.photo ? `<button type="button" class="btn small ghost" data-photo-clear>빼기</button>` : ""}
+            ${r.photo ? `<button type="button" class="btn small" data-photo-pos>위치 맞추기</button><button type="button" class="btn small ghost" data-photo-clear>빼기</button>` : ""}
           </div>
-          <p class="hint">세로 사진(4:5)이 가장 잘 맞아요. 모두 비슷한 분위기(배경·밝기)면 더 고급스러워 보여요</p>
+          <p class="hint">세로 사진(4:5)이 가장 잘 맞아요. 비율이 다르면 고를 때 보일 부분을 직접 맞출 수 있어요. 모두 비슷한 분위기(배경·밝기)면 더 고급스러워 보여요</p>
         </div>
         <div class="persona-fields">
           <div class="row-2">
@@ -1239,22 +1325,33 @@ async function pageProfile() {
     }
   });
   const pickPdf = async () => {
-    const m = await openPicker("doc");
+    const m = await openPicker("doc", { scope: pscope });
     if (m) { personas[cur].portfolio = m.path; dirty = true; drawPersonas(); }
   };
+  // 사진을 고르면, 4:5 칸에 딱 맞지 않을 때 바로 "사진 위치 맞추기" 창이 떠요 (취소하면 사진을 안 바꿔요)
   const pickPhoto = async () => {
-    const m = await openPicker("image");
-    if (m) { personas[cur].photo = m.path; dirty = true; drawPersonas(); }
+    const m = await openPicker("image", { scope: pscope });
+    if (!m) return;
+    const pos = await askPhotoPos("../" + m.path, "");
+    if (pos === null) return;
+    Object.assign(personas[cur], { photo: m.path, photoPos: pos }); dirty = true; drawPersonas();
+  };
+  const movePhoto = async () => {
+    const r = personas[cur];
+    const pos = await askPhotoPos("../" + r.photo, r.photoPos, true);
+    if (pos === null) return;
+    r.photoPos = pos; dirty = true; drawPersonas();
   };
   $("#persona-edit").addEventListener("click", (e) => {
     const r = personas[cur];
     const b = e.target.closest("button");
     if (!r || !b) return;
     if (b.hasAttribute("data-photo")) return pickPhoto();
+    if (b.hasAttribute("data-photo-pos")) return movePhoto();
     if (b.hasAttribute("data-color")) { r.color = b.dataset.color; dirty = true; return drawPersonas(); }
     if (b.hasAttribute("data-pdf")) return pickPdf();
     if (b.hasAttribute("data-pdf-clear")) { r.portfolio = ""; dirty = true; return drawPersonas(); }
-    if (b.hasAttribute("data-photo-clear")) { r.photo = ""; dirty = true; return drawPersonas(); }
+    if (b.hasAttribute("data-photo-clear")) { r.photo = ""; r.photoPos = ""; dirty = true; return drawPersonas(); }
     if (b.hasAttribute("data-hadd")) {
       r.history.push({ when: "", what: "" }); dirty = true; drawHistory(); drawPreview();
       return $("#history-edit .history-row:last-child input").focus();
@@ -1282,7 +1379,7 @@ async function pageProfile() {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.hasAttribute("data-add")) {
-      personas.push({ label: "", photo: "", color: "", portfolio: "", headline: "", bio: "", history: [{ when: "", what: "" }] });
+      personas.push({ label: "", photo: "", photoPos: "", color: "", portfolio: "", headline: "", bio: "", history: [{ when: "", what: "" }] });
       cur = personas.length - 1; dirty = true; drawPersonas();
       return $("#persona-edit [data-k=label]").focus();
     }

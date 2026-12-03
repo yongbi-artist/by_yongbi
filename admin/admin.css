@@ -441,7 +441,20 @@ textarea { resize: vertical; line-height: 1.7; }
 .persona-body { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 20px; align-items: start; }
 .persona-photo { display: grid; gap: 10px; }
 .persona-photo .avatar-pick { width: 100%; }
+.persona-photo .avatar-pick { aspect-ratio: 4 / 5; }      /* 블로그 사진 칸과 같은 4:5 → 위치 맞춘 그대로 보여요 */
 .persona-photo .avatar-pick img { object-fit: cover; }   /* 카드 창처럼 꽉 차게 */
+
+/* 사진 위치 맞추기 창 (4:5 칸에서 끌기) */
+.picker.photo-pos { width: min(440px, 92vw); }
+.pos-frame {
+  width: min(300px, 70vw); aspect-ratio: 4 / 5; margin: 4px auto;
+  overflow: hidden; border-radius: 2px; background: var(--bg);
+  outline: 1px solid var(--line); cursor: grab; touch-action: none;
+}
+.pos-frame.dragging { cursor: grabbing; }
+.photo-pos .spacer { flex: 1; }
+.pos-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pos-frame img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .persona-fields { min-width: 0; }
 .persona-fields .field:has(+ .history-edit) { margin-bottom: 8px; }
 .history-edit { display: grid; gap: 6px; margin-bottom: 12px; }

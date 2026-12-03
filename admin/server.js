@@ -234,6 +234,8 @@ function cleanProfile(b) {
     profile.personas = b.personas.slice(0, 6).map((r) => ({
       label: text(r?.label, 20),
       photo: text(r?.photo, 200),
+      // 사진 위치 (4:5 칸에서 보일 부분, CSS object-position "가로% 세로%") · 없으면 가운데
+      photoPos: /^(100|\d{1,2})% (100|\d{1,2})%$/.test(r?.photoPos || "") ? r.photoPos : "",
       color: /^#[0-9a-f]{6}$/i.test(r?.color || "") ? r.color.toLowerCase() : "",   // 페르소나 메인 색 (없으면 사이트 골드)
       portfolio: text(r?.portfolio, 200),                                             // 포트폴리오 PDF (올린 파일 경로)
       headline: text(r?.headline, 80),
