@@ -6,15 +6,22 @@
 
 const POSTS = [
   {
-    "title": "mixmix",
+    "title": "YONGBI / IT.SIDE MUSIC | MIXMIX SEOUL 2023",
     "category": "youtube",
     "date": "2026-12-02",
     "image": "",
     "media": "https://www.youtube.com/watch?v=DXimdoG9t5c&list=RDDXimdoG9t5c&start_radio=1",
-    "excerpt": "라틴의 향연",
+    "excerpt": "카리브 해의 뜨거운 태양이 생각나는 라틴 음악의 향연",
     "content": "",
-    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/DXimdoG9t5c\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
-    "tags": [],
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/DXimdoG9t5c\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p><span style=\"color: rgb(217, 160, 102); font-size: x-large; font-weight: bold\">친근하면서도 낯선 장르 - 라틴</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">라틴은 저에게는 커다란 애정이 있는 장르입니다. 디제이라는 직업에 관심을 가지게 되고 레슨을 시작하게 되었을 때 라틴 특유의 리드미컬함과 퍼커션 사운드에 크게 매료되었고, 그것이 지금에 이르러서는 아프로, 트라이벌까지 저에게 음악적 스펙트럼을 넓혀주는 KEY가 되었죠.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">라틴 음악은 어렵지 않습니다. 그리고 정열적이죠. 하지만 지구 반대편에 있는 음악인 만큼 우리에게는 익숙하면서도 조금은 멀게 느껴집니다.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">하지만 디제이를 시작한 이래로 지금까지 큰 애정을 가지고 있고 그 때문에 라틴음악에 더욱 큰 자부심과 정체성을 느끼며 지금까지 플레이해오고 있습니다.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">2023년 코로나 시기, 대한민국 최고의 라디오 채널 MIXMIX에서 촬영한 저의 영상은 제가 가진 라틴이라는 장르에 대한 영감을 담은 마스터피스이기도합니다.</span></p>",
+    "tags": [
+      "라틴",
+      "라틴음악",
+      "yongbi",
+      "용비",
+      "용삐",
+      "MIXMIX"
+    ],
     "pinned": 1796183511575,
     "id": "mx5kyvuq37f422"
   },
@@ -58,14 +65,14 @@ const POSTS = [
     "id": "mx5lbpg9944405"
   },
   {
-    "title": "루프세터 대구편",
+    "title": "LIGHT UP ON STAGE V \"결\" l 비오는날 카페에서 듣는 트라이벌 하우스",
     "category": "youtube",
     "date": "2026-11-30",
     "image": "",
     "media": "https://youtu.be/JtrvXmEAx2g?si=jX3o_Iv2DHo5SRdz",
-    "excerpt": "비오는 날 트라이벌하우스는 잘 어울렸나?",
+    "excerpt": "비가 추적추적 내리는 하늘. 진한 다크로스팅 커피 그리고 멀리서 들려오는 파동의 물결",
     "content": "",
-    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JtrvXmEAx2g\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p><a class=\"link-card\" href=\"https://www.youtube.com/watch?si=jX3o_Iv2DHo5SRdz&amp;v=JtrvXmEAx2g&amp;feature=youtu.be\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lc-text\"><span class=\"lc-title\">비오는날 카페에서 듣는 트라이벌 하우스 l Tribal House, Electronica DJ mix &amp; playlist l LIGHT UP ON STAGE V</span><span class=\"lc-desc\">LIGHT UP ON STAGE V | YONGBILive DJ Set at HOW R U COFFEE, Nam-gu, Daegu, South Korea.House / Tribal House / Electronic MusicProduced by LIGHT UP ON STAGE, L...</span><span class=\"lc-site\">YouTube</span></span><img src=\"https://i.ytimg.com/vi/JtrvXmEAx2g/hqdefault.jpg\" alt=\"\" loading=\"lazy\"></a></p><p><br></p><p>네 정말 잘 어울렸습니다.</p>",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JtrvXmEAx2g\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe><figcaption></figcaption></figure><p style=\"text-align: left\"><span style=\"color: rgb(217, 160, 102); font-size: 1.5em; font-weight: 600\">하늘에서 내리는 비 그리고 차분한 음악은 언제나 만족스러운 궁합이다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">대구 남구에서 진행한 LOOPSETTER의 프로젝트 LIGHT UP ON STAGE는 다양한 아티스트를 조명하고 그들의 음악을 소개하는 프로젝트입니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">이번 프로젝트의 소제목은 '결'으로 서로 다른 음악적 가치관을 가진 DJ들이 음악을 통해 자신의 이야기를 그려갑니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">저는 LIGHT UP ON STAGE&nbsp; '결' 프로젝트에서 차분하고 느린 템포의 트라이벌 , 다운템포 음악을 준비했습니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">아주 진한 다크 로스팅의 커피. 그리고 그 향 속에서 어우러지는 음악의 '결'을 함께 즐겨주시길 바래요.</span></p>",
     "tags": [],
     "pinned": 1796042953649,
     "id": "mx37u9pydda910"

@@ -19,7 +19,8 @@ const PROFILE = {
   "personas": [
     {
       "label": "직장인",
-      "photo": "assets/uploads/1795860076900-김영필.jpg",
+      "photo": "assets/uploads/1796276177123-김영필.jpg",
+      "photoPos": "",
       "color": "#ffffff",
       "portfolio": "",
       "headline": "평일 낮에는 일하는 사람",
@@ -41,7 +42,8 @@ const PROFILE = {
     },
     {
       "label": "DJ",
-      "photo": "assets/images/vinyl.jpg",
+      "photo": "assets/uploads/1796276200991-IMG_2771.jpg",
+      "photoPos": "",
       "color": "#1f3a7a",
       "portfolio": "",
       "headline": "밤에는 음악을 트는 사람",
@@ -63,7 +65,8 @@ const PROFILE = {
     },
     {
       "label": "퍼커셔니스트",
-      "photo": "assets/images/night-forest.jpg",
+      "photo": "assets/uploads/1796276247060-IMG_4464.jpg",
+      "photoPos": "",
       "color": "#1b5e3f",
       "portfolio": "",
       "headline": "손으로 리듬을 만드는 사람",
