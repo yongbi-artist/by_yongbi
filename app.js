@@ -53,7 +53,54 @@ const HOME_COLUMNS = CATS.filter((c) => c.home).map((c) => c.id);
   nav.querySelectorAll("a[data-cat], a[href^='main/']:not([href='main/yongbi'])").forEach((a) => a.remove());
   const links = CATS.map((c) => Object.assign(document.createElement("a"), { href: "main/" + c.id, textContent: c.name.toLowerCase() }));
   links.forEach((a) => a.dataset.cat = "");
-  nav.querySelector(".search").before(...links);
+  nav.querySelector("a[href='main/yongbi']").after(...links);
+  // 휴대폰: 메뉴 줄을 옆으로 밀 수 있을 때, 끝까지 밀면 오른쪽 흐림을 없애요
+  const row = nav.querySelector(".nav-links");
+  if (row) {
+    const edge = () => row.classList.toggle("at-end", row.scrollLeft + row.clientWidth >= row.scrollWidth - 2);
+    row.addEventListener("scroll", edge, { passive: true });
+    addEventListener("resize", edge);
+    setTimeout(edge);
+  }
+})();
+
+// [언어 바꾸기] 국기 버튼(한·영·중·일) → 구글 번역
+//   구글 번역 스크립트는 국기를 누른 사람(또는 전에 다른 말을 고른 사람)만 받아요 → 다른 방문자는 느려지지 않아요.
+//   고른 말은 구글이 쿠키(googtrans)에 기억해서, 다른 페이지로 가도 그 말로 보여요. 한국어 국기 = 쿠키 지우고 원래대로.
+//   메뉴·로고는 번역하지 않아요(index.html 의 notranslate).
+(function langSwitch() {
+  const box = document.querySelector(".langs");
+  if (!box) return;
+  const now = () => (document.cookie.match(/googtrans=\/ko\/([^;]+)/) || [])[1] || "ko";
+  const mark = () => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === now())));
+  let loading = null;
+  const load = () => loading || (loading = new Promise((done) => {
+    window.googleTranslateElementInit = () => {
+      new google.translate.TranslateElement({ pageLanguage: "ko", includedLanguages: "en,zh-CN,ja", autoDisplay: false }, "google_translate_element");
+      const wait = setInterval(() => { const c = document.querySelector(".goog-te-combo"); if (c) { clearInterval(wait); done(c); } }, 100);
+    };
+    const s = document.createElement("script");
+    s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+    document.head.append(s);
+  }));
+  const clear = () => {
+    const h = location.hostname;
+    for (const d of ["", h, "." + h, "." + h.split(".").slice(-2).join(".")])
+      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/" + (d ? "; domain=" + d : "");
+  };
+  box.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-lang]");
+    if (!b || b.dataset.lang === now()) return;
+    const lang = b.dataset.lang;
+    if (lang === "ko") { clear(); location.reload(); return; }
+    const combo = await load();
+    const pick = () => { combo.value = lang; combo.dispatchEvent(new Event("change")); };
+    pick();
+    setTimeout(() => { if (now() !== lang) pick(); mark(); }, 400);   // 구글이 처음 한 번은 못 알아들을 때가 있어요
+    mark();
+  });
+  if (now() !== "ko") load();   // 전에 다른 말을 골랐으면 바로 번역
+  mark();
 })();
 
 // 글의 썸네일: 직접 올린 대표 이미지 → 없으면 유튜브 썸네일 자동 사용
@@ -239,7 +286,7 @@ function sideBar(active) {
     `<a href="main/${c}"${c === active ? ' class="active" aria-current="true"' : ""}>${esc(LABELS[c].toLowerCase())}</a>`).join("");
   return `
     <aside class="post-side">
-      <nav aria-label="카테고리">${links}</nav>
+      <nav class="notranslate" translate="no" aria-label="카테고리">${links}</nav>
       ${SEARCH_TAGS_ON ? `<section class="side-box" aria-label="많이 검색된 태그">
         <h2>많이 검색된 태그</h2>
         <ul class="side-tags"><li class="side-empty">불러오는 중…</li></ul>
@@ -813,6 +860,12 @@ function route() {
   document.querySelectorAll(".nav a").forEach((a) => {
     a.classList.toggle("active", a.getAttribute("href") === "main/" + active);
   });
+  // 휴대폰: 지금 메뉴가 옆으로 밀려 안 보이면 보이는 곳까지 옮겨요
+  const row = document.querySelector(".nav-links"), on = row && row.querySelector("a.active");
+  if (on && row.scrollWidth > row.clientWidth) {
+    const l = on.offsetLeft - row.offsetLeft, r = l + on.offsetWidth;
+    if (l < row.scrollLeft || r > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - on.offsetWidth) / 2;
+  }
   window.scrollTo(0, 0);
 }
 
