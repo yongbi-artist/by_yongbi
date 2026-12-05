@@ -31,7 +31,15 @@ const ALLOWED = [`localhost:${PORT}`, `127.0.0.1:${PORT}`, ADMIN_HOST];
 const isRemote = (req) => req.headers.host === ADMIN_HOST;          // 인터넷(터널)으로 들어온 접속인지
 // 요청을 보낸 페이지 주소(Origin)가 "지금 이 주소"와 같은지 → 다른 사이트가 몰래 보내는 요청 차단
 const originOk = (req) => req.headers.origin === (isRemote(req) ? `https://${ADMIN_HOST}` : `http://${req.headers.host}`);
-const CATEGORIES = ["music", "blog", "review", "video", "youtube"];   // youtube: 영상 포트폴리오 (목록형 페이지)
+// [카테고리] (2026-12-05) 목록은 ../categories.js (블로그·배포·검색엔진용이 같이 읽어요). 관리자 "카테고리" 화면에서 고쳐요
+const CAT_DEFAULT = [
+  { id: "music", name: "Music", layout: "grid", home: true, color: "#a8a4ff" },
+  { id: "blog", name: "Blog", layout: "grid", home: true, color: "#74c0fc" },
+  { id: "review", name: "Review", layout: "grid", home: true, color: "#f28be0" },
+  { id: "video", name: "Video", layout: "grid", home: true, color: "#63e6e2" },
+  { id: "youtube", name: "YouTube", layout: "list", home: false, color: "#ff8585" },
+];
+const CAT_RESERVED = ["yongbi", "post", "tag", "main", "admin", "assets", "index", "404"];   // 블로그가 다른 데 쓰는 주소 이름
 const SESSION_HOURS = 8;                                    // 로그인 유지 시간
 
 // 확장자 → 미디어 종류
@@ -79,6 +87,43 @@ function savePosts(posts) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(DB_FILE, JSON.stringify(posts, null, 2), "utf8");
   exportPublic(posts);
+}
+
+// ---------- 카테고리 (categories.js) ----------
+const CAT_FILE = path.join(ROOT, "categories.js");
+function loadCats() {
+  try { return vm.runInNewContext(fs.readFileSync(CAT_FILE, "utf8") + ";CATEGORIES", {}); }
+  catch { return CAT_DEFAULT.map((c) => ({ ...c })); }
+}
+const catIds = () => loadCats().map((c) => c.id);
+function saveCats(list) {
+  const header = `/* =========================================================
+   카테고리 목록 — 관리자 페이지 "카테고리" 화면이 자동으로 만드는 파일이에요.
+   블로그(app.js)·관리자·배포·검색엔진용 페이지가 모두 이 목록을 읽어요.
+   (id = 주소 이름 main/<id> · name = 화면에 보이는 이름 · layout = "grid"(사진 상자) 또는 "list"(youtube 같은 영상 목록)
+    home = 메인 화면 카테고리 줄에 보이기 · color = 관리자 글 목록 색)
+   ========================================================= */
+
+`;
+  fs.writeFileSync(CAT_FILE, header + "const CATEGORIES = " + JSON.stringify(list, null, 2) + ";\n", "utf8");
+}
+// 받은 목록 검사 → { list } 또는 { error }
+function cleanCats(raw) {
+  if (!Array.isArray(raw) || !raw.length) return { error: "카테고리가 하나 이상 있어야 해요" };
+  if (raw.length > 12) return { error: "카테고리는 12개까지 만들 수 있어요" };
+  const list = [], seen = new Set();
+  for (const c of raw) {
+    const id = String(c?.id || "").trim().toLowerCase();
+    const name = String(c?.name || "").trim().slice(0, 30);
+    if (!/^[a-z0-9][a-z0-9-]{0,29}$/.test(id)) return { error: `주소 이름 "${id}"은(는) 영어 소문자·숫자·- 만 쓸 수 있어요 (30자까지, 맨 앞은 글자나 숫자)` };
+    if (CAT_RESERVED.includes(id)) return { error: `"${id}"은(는) 블로그가 이미 쓰는 주소라 쓸 수 없어요` };
+    if (seen.has(id)) return { error: `주소 이름 "${id}"이(가) 두 번 있어요` };
+    if (!name) return { error: `"${id}" 카테고리의 이름을 적어 주세요` };
+    seen.add(id);
+    list.push({ id, name, layout: c.layout === "list" ? "list" : "grid", home: !!c.home,
+      color: /^#[0-9a-f]{6}$/i.test(c.color || "") ? c.color.toLowerCase() : "#c8a04e" });
+  }
+  return { list };
 }
 
 // 발행된 글만 골라 블로그용 posts.js 로 내보내기
@@ -144,7 +189,7 @@ function cleanPost(b) {
     else post.publishAt = at.toISOString();
   }
   if (!post.title) return { error: "제목을 입력해 주세요" };
-  if (!CATEGORIES.includes(post.category)) return { error: "카테고리를 골라 주세요" };
+  if (!catIds().includes(post.category)) return { error: "카테고리를 골라 주세요" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(post.date)) return { error: "날짜 형식이 달라요" };
   if (post.image && !listMedia().some((m) => m.path === post.image && m.kind === "image"))
     return { error: "대표 이미지를 찾을 수 없어요" };
@@ -444,7 +489,7 @@ async function api(req, res, url) {
     const { ids, action, value } = await readJson(req);
     const pick = new Set(Array.isArray(ids) ? ids.map(String) : []);
     if (!pick.size) return send(res, 400, { error: "글을 하나 이상 골라 주세요" });
-    if (action === "category" && !CATEGORIES.includes(value)) return send(res, 400, { error: "옮길 카테고리를 골라 주세요" });
+    if (action === "category" && !catIds().includes(value)) return send(res, 400, { error: "옮길 카테고리를 골라 주세요" });
     const posts = loadPosts();
     const hit = posts.filter((p) => pick.has(p.id));
     if (!hit.length) return send(res, 404, { error: "고른 글을 찾을 수 없어요" });
@@ -551,6 +596,33 @@ async function api(req, res, url) {
   }
 
   // 프로필 보기 / 저장
+  // [카테고리] 목록 보기 · 저장하기
+  //   PUT body = { categories: [...], moves: { 지울카테고리: 옮길카테고리 } }
+  //   목록에서 빠진(지운) 카테고리에 글이 있으면(임시저장 글 포함) moves 로 옮길 곳을 꼭 알려 줘야 해요. 주소 이름(id)은 바꾸지 않아요
+  if (method === "GET" && pathname === "/api/categories") {
+    const counts = {};
+    for (const p of loadPosts()) counts[p.category] = (counts[p.category] || 0) + 1;
+    return send(res, 200, { categories: loadCats(), counts });
+  }
+  if (method === "PUT" && pathname === "/api/categories") {
+    const b = await readJson(req);
+    const r = cleanCats(b.categories);
+    if (r.error) return send(res, 400, { error: r.error });
+    const keep = new Set(r.list.map((c) => c.id));
+    const moves = b.moves && typeof b.moves === "object" ? b.moves : {};
+    const posts = loadPosts();
+    let moved = 0;
+    for (const p of posts) {
+      if (keep.has(p.category)) continue;
+      const to = String(moves[p.category] || "");
+      if (!keep.has(to)) return send(res, 400, { error: `"${p.category}" 카테고리의 글을 옮길 곳을 골라 주세요` });
+      p.category = to; p.updatedAt = now(); moved++;
+    }
+    saveCats(r.list);
+    if (moved) savePosts(posts);
+    return send(res, 200, { categories: r.list, moved });
+  }
+
   if (method === "GET" && pathname === "/api/profile") return send(res, 200, loadProfile());
   if (method === "PUT" && pathname === "/api/profile") {
     const { profile, error } = cleanProfile(await readJson(req));

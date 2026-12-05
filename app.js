@@ -34,10 +34,27 @@ const postHref = (p) => "main/post/" + encodeURIComponent(SLUGS[p.id]);
 const view = document.querySelector("#view");
 const searchInput = document.querySelector("#search");
 
-// 카테고리 영어 이름 → 화면에 보일 이름
-const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video", youtube: "YouTube" };
-// 메인 화면 칼럼 4칸에 나오는 카테고리 (youtube 는 자기 페이지에서 목록으로 보여 줘요)
-const HOME_COLUMNS = ["music", "blog", "review", "video"];
+// 카테고리 (2026-12-05): 관리자 "카테고리" 화면에서 고친 목록(categories.js 의 CATEGORIES)을 읽어요
+//   id = 주소 이름(main/<id>) · name = 화면에 보일 이름 · layout "grid"(사진 상자) / "list"(youtube 같은 영상 목록) · home = 메인 줄에 보이기
+const CATS = typeof CATEGORIES !== "undefined" && CATEGORIES.length ? CATEGORIES : [
+  { id: "music", name: "Music", layout: "grid", home: true }, { id: "blog", name: "Blog", layout: "grid", home: true },
+  { id: "review", name: "Review", layout: "grid", home: true }, { id: "video", name: "Video", layout: "grid", home: true },
+  { id: "youtube", name: "YouTube", layout: "list", home: false }];
+const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
+// 카테고리 주소 이름 → 화면에 보일 이름
+const LABELS = Object.fromEntries(CATS.map((c) => [c.id, c.name]));
+// 메인 화면 카테고리 줄에 나오는 카테고리 (관리자에서 "메인에 보이기"를 켠 것, 순서대로)
+const HOME_COLUMNS = CATS.filter((c) => c.home).map((c) => c.id);
+
+// 머리말 메뉴: yongbi 다음에 카테고리를 관리자에서 정한 순서대로 (배포 페이지에도 같은 메뉴가 미리 들어 있어요)
+(function buildNav() {
+  const nav = document.querySelector(".site-header .nav");
+  if (!nav) return;
+  nav.querySelectorAll("a[data-cat], a[href^='main/']:not([href='main/yongbi'])").forEach((a) => a.remove());
+  const links = CATS.map((c) => Object.assign(document.createElement("a"), { href: "main/" + c.id, textContent: c.name.toLowerCase() }));
+  links.forEach((a) => a.dataset.cat = "");
+  nav.querySelector(".search").before(...links);
+})();
 
 // 글의 썸네일: 직접 올린 대표 이미지 → 없으면 유튜브 썸네일 자동 사용
 //   유튜브 썸네일은 크기별로 이름이 달라요. 큰 것부터 차례로 시도해요
@@ -219,7 +236,7 @@ function boxCard(p) {
 //   글 본문 페이지와 카테고리 페이지(music·blog·review·video·youtube)가 같이 써요
 function sideBar(active) {
   const links = Object.keys(LABELS).map((c) =>
-    `<a href="main/${c}"${c === active ? ' class="active" aria-current="true"' : ""}>${c}</a>`).join("");
+    `<a href="main/${c}"${c === active ? ' class="active" aria-current="true"' : ""}>${esc(LABELS[c].toLowerCase())}</a>`).join("");
   return `
     <aside class="post-side">
       <nav aria-label="카테고리">${links}</nav>
@@ -237,7 +254,7 @@ function withSide(active, pageHTML) {
   if (SEARCH_TAGS_ON) fillSearchedTags();
 }
 
-// ④ 카테고리 페이지 (music / blog / review / video)
+// ④ 카테고리 페이지 (모양 "grid": 사진 상자)
 //   메인의 카테고리 줄과 같은 모양: 이탤릭 카테고리 이름 + 흰 밑줄 → 3:4 사진 상자(boxCard)를 3개씩 여러 줄로
 //   (youtube·yongbi 는 자기 모양이 따로 있어요)
 function renderCategory(cat) {
@@ -252,7 +269,7 @@ function renderCategory(cat) {
     </section>`);
 }
 
-// ④-2 youtube 페이지: 영상 포트폴리오 (목록형)
+// ④-2 목록형 카테고리 페이지 (모양 "list", 예: youtube 영상 포트폴리오)
 //   한 줄에 영상 하나: 왼쪽 16:9 썸네일 + 오른쪽 제목(굵고 크게)·설명(작고 얇게)
 //   영상 사이에는 천천히 흘러가는 필름 모양 구분선, 한 페이지에 10개씩 (main/youtube, main/youtube/2 …)
 const YT_PER_PAGE = 10;
@@ -273,12 +290,12 @@ function ytItem(p) {
     </article>`;
 }
 
-function renderYoutube(n) {
-  const list = pinFirst(sorted.filter((p) => p.category === "youtube"));
+function renderList(cat, n) {
+  const list = pinFirst(sorted.filter((p) => p.category === cat));
   const pages = Math.max(1, Math.ceil(list.length / YT_PER_PAGE));
   n = Math.min(Math.max(1, n || 1), pages);
   const items = list.slice((n - 1) * YT_PER_PAGE, n * YT_PER_PAGE);
-  const pageHref = (i) => i === 1 ? "main/youtube" : `main/youtube/${i}`;
+  const pageHref = (i) => i === 1 ? `main/${cat}` : `main/${cat}/${i}`;
   const pager = pages < 2 ? "" : `
     <nav class="pager" aria-label="페이지">
       ${n > 1 ? `<a href="${pageHref(n - 1)}">이전</a>` : ""}
@@ -286,13 +303,13 @@ function renderYoutube(n) {
         ? `<span aria-current="page">${i}</span>` : `<a href="${pageHref(i)}">${i}</a>`).join("")}
       ${n < pages ? `<a href="${pageHref(n + 1)}">다음</a>` : ""}
     </nav>`;
-  withSide("youtube", `
+  withSide(cat, `
     <section class="page yt-page">
       <div class="cat-row-head">
-        <h2>YouTube</h2>
-        <span class="cat-count">영상 ${list.length}편${pages > 1 ? ` · ${n} / ${pages} 페이지` : ""}</span>
+        <h2>${esc(LABELS[cat])}</h2>
+        <span class="cat-count">${list.length}개의 글${pages > 1 ? ` · ${n} / ${pages} 페이지` : ""}</span>
       </div>
-      ${items.length ? `<div class="yt-list">${FILM}${items.map(ytItem).join(FILM)}${FILM}</div>` : "<p>아직 영상이 없어요.</p>"}
+      ${items.length ? `<div class="yt-list">${FILM}${items.map(ytItem).join(FILM)}${FILM}</div>` : "<p>아직 글이 없어요.</p>"}
       ${pager}
     </section>`);
 }
@@ -765,8 +782,10 @@ function route() {
   searchInput.value = "";
   // 탭 제목: 배포 때 만든 페이지 제목과 같게 (검색엔진이 자바스크립트를 실행한 뒤의 제목도 읽어요)
   //   글은 renderPost 가 "글 제목 · yongbi.cloud" 로 따로 정해요
-  const section = page.startsWith("tag/") ? "#" + page.slice(4) : page.split("/")[0];
-  document.title = section && !page.startsWith("post/") ? `${section}${/^youtube\/\d+$/.test(page) ? ` ${page.split("/")[1]}페이지` : ""} · yongbi.cloud` : "yongbi.cloud";
+  const first = page.split("/")[0];
+  const section = page.startsWith("tag/") ? "#" + page.slice(4) : LABELS[first] ? LABELS[first].toLowerCase() : first;   // 카테고리는 화면 이름으로
+  const listPage = page.match(/^([\w-]+)\/(\d+)$/);   // 목록형 카테고리의 2쪽부터 (main/youtube/2)
+  document.title = section && !page.startsWith("post/") ? `${section}${listPage && CAT[listPage[1]]?.layout === "list" ? ` ${listPage[2]}페이지` : ""} · yongbi.cloud` : "yongbi.cloud";
   let active = page;
   if (page.startsWith("post/")) {
     const post = findPost(page.slice(5));
@@ -776,8 +795,11 @@ function route() {
     if (post && SLUGS[post.id] !== page.slice(5)) history.replaceState(null, "", postHref(post));
   }
   else if (page.startsWith("tag/")) renderTag(page.slice(4));
-  else if (/^youtube(\/\d+)?$/.test(page)) { renderYoutube(Number(page.split("/")[1]) || 1); active = "youtube"; }
-  else if (LABELS[page]) renderCategory(page);
+  else if (CAT[page.split("/")[0]] && CAT[page.split("/")[0]].layout === "list" && /^[\w-]+(\/\d+)?$/.test(page)) {
+    active = page.split("/")[0];
+    renderList(active, Number(page.split("/")[1]) || 1);
+  }
+  else if (CAT[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
   else if (page === "") {
     renderHome();

@@ -9,7 +9,15 @@
 // ---------------------------------------------------------
 const $ = (sel, el = document) => el.querySelector(sel);
 const page = $("#page");
-const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video", youtube: "YouTube" };
+// 카테고리 (2026-12-05): 서버(categories.js)에서 받아요. 관리자 "카테고리" 화면에서 고치면 다시 받아요
+let CATS = [];          // [{ id, name, layout, home, color }] 순서대로
+let LABELS = {};        // id → 화면 이름
+async function loadCategories() {
+  CATS = (await call("/api/categories")).categories;
+  LABELS = Object.fromEntries(CATS.map((c) => [c.id, c.name]));
+}
+const catOptions = () => CATS.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+const catColor = (id) => (CATS.find((c) => c.id === id) || {}).color || "var(--text-dim)";
 
 // "블로그 보기" 링크가 갈 곳
 //   인터넷(admin.yongbi.cloud)에서 열었으면 → 인터넷 블로그 https://yongbi.cloud/ (배포된 내용)
@@ -116,9 +124,10 @@ $("#logout").addEventListener("click", async () => {
   showAuth(false);
 });
 
-function showApp() {
+async function showApp() {
   $("#auth").hidden = true;
   $("#app").hidden = false;
+  try { await loadCategories(); } catch (err) { toast(err.message, "error"); }
   route();
   refreshDeployBadge();
 }
@@ -171,6 +180,7 @@ function route() {
   if (section === "posts" && id) return pageEdit(id);
   if (section === "media") return pageMedia();
   if (section === "profile") return pageProfile();
+  if (section === "categories") return pageCategories();
   if (section === "deploy") return pageDeploy();
   if (section === "settings") return pageSettings();
   return pagePosts();
@@ -207,7 +217,7 @@ async function pagePosts() {
       <input type="search" id="q" placeholder="제목으로 검색" aria-label="제목으로 검색">
       <select id="fcat" aria-label="카테고리">
         <option value="">모든 카테고리</option>
-        ${Object.keys(LABELS).map((c) => `<option value="${c}">${c}</option>`).join("")}
+        ${catOptions()}
       </select>
     </div>
 
@@ -219,7 +229,7 @@ async function pagePosts() {
       <label class="bulk-move">카테고리 이동
         <select id="bulk-cat" aria-label="옮길 카테고리">
           <option value="">고르기</option>
-          ${Object.keys(LABELS).map((c) => `<option value="${c}">${c}</option>`).join("")}
+          ${catOptions()}
         </select>
       </label>
       <button type="button" class="btn small" data-bulk="pin">고정</button>
@@ -270,9 +280,9 @@ async function pagePosts() {
           : MD.youtubeId(p.media || "") ? `<img class="row-thumb" src="https://i.ytimg.com/vi/${MD.youtubeId(p.media)}/hqdefault.jpg" alt="">`
           : '<span class="row-thumb empty"></span>'}</td>
         <td class="row-title"><a class="row-link" href="#/posts/${esc(p.id)}" title="눌러서 글 수정">${esc(p.title)}</a></td>
-        <td><span class="cat c-${esc(p.category)}">${esc(p.category)}</span></td>
+        <td><span class="cat c-cat" style="--c:${esc(catColor(p.category))}">${esc(LABELS[p.category] || p.category)}</span></td>
         <td>${esc(p.date)}</td>
-        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin c-${esc(p.category)}" title="${esc(p.category)} 카테고리 안에서 ${pinNo.get(p.id)}번째">고정 ${pinNo.get(p.id)}</span>` : ""}${hero && hero.id === p.id ? ` <span class="badge pin hero" title="메인 화면 맨 위 대표 글">메인 대표</span>` : ""}</td>
+        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin c-cat" style="--c:${esc(catColor(p.category))}" title="${esc(LABELS[p.category] || p.category)} 카테고리 안에서 ${pinNo.get(p.id)}번째">고정 ${pinNo.get(p.id)}</span>` : ""}${hero && hero.id === p.id ? ` <span class="badge pin hero" title="메인 화면 맨 위 대표 글">메인 대표</span>` : ""}</td>
         <td class="muted small">${p.updatedAt ? fmtTime(p.updatedAt) : "-"}</td>
         <td class="row-actions">
           <button type="button" class="btn small${pinNo.has(p.id) ? " pin-on" : ""}" data-pin aria-pressed="${pinNo.has(p.id)}">${pinNo.has(p.id) ? "고정 해제" : "고정"}</button>
@@ -433,7 +443,7 @@ async function pageEdit(id) {
           <section class="panel">
             <h2>정보</h2>
             <label class="field">카테고리
-              <select name="category">${Object.keys(LABELS).map((c) => `<option value="${c}">${c}</option>`).join("")}</select>
+              <select name="category">${catOptions()}</select>
             </label>
             <label class="field">날짜 <span class="hint">최신 날짜 글이 메인 대표가 돼요</span>
               <input type="date" name="date">
@@ -1506,6 +1516,150 @@ async function pageDeploy() {
     btn.disabled = false;
     btn.textContent = "🚀 블로그 배포하기";
   });
+}
+
+// ---------------------------------------------------------
+// ⑥-2 카테고리 (2026-12-05): 이름 바꾸기 · 순서 바꾸기 · 새로 만들기 · 지우기 · 모양 · 메인에 보이기 · 색
+//   저장하면 서버가 ../categories.js 를 다시 써요 → 블로그에 보이려면 배포
+//   주소 이름(id = main/<id>)은 만들 때만 정해요 (바꾸면 예전 주소·링크가 끊겨서)
+//   지울 카테고리에 글이 있으면(임시저장 포함) 옮길 카테고리를 꼭 골라야 저장돼요
+// ---------------------------------------------------------
+const CAT_PALETTE = ["#ffd43b", "#69db7c", "#ffa94d", "#b197fc", "#4dabf7", "#f783ac", "#63e6be", "#e599f7", "#a8a4ff", "#74c0fc", "#f28be0", "#63e6e2", "#ff8585"];
+
+async function pageCategories() {
+  let { categories: list, counts } = await call("/api/categories");
+  list = list.map((c) => ({ ...c }));
+  let removed = [];                                     // [{ cat, moveTo }] 지울 카테고리 (저장하기 전까지는 되살릴 수 있어요)
+  page.innerHTML = `
+    <header class="page-head">
+      <div>
+        <h1>카테고리</h1>
+        <p class="muted small">이름·순서·모양을 바꾸고 <b>저장하기</b>를 누르세요. 블로그에 보이게 하려면 그다음 <b>배포</b>해요.<br>
+          순서는 블로그 위 메뉴·사이드바·메인 화면 줄 순서예요. <b>주소 이름</b>(main/…)은 만들 때만 정할 수 있어요.</p>
+      </div>
+      <button type="button" class="btn primary" id="cat-save">저장하기</button>
+    </header>
+    <section class="panel">
+      <div class="cat-list" id="cat-list"></div>
+      <button type="button" class="btn small" id="cat-add">＋ 새 카테고리</button>
+    </section>
+    <section class="panel" id="cat-removed" hidden>
+      <h2>지울 카테고리 <span class="hint">저장하기를 눌러야 실제로 지워져요</span></h2>
+      <div id="cat-removed-list"></div>
+    </section>`;
+
+  const draw = () => {
+    $("#cat-list").innerHTML = list.map((c, i) => `
+      <div class="cat-item" data-i="${i}">
+        <div class="cat-move">
+          <button type="button" class="btn small ghost" data-move="-1" ${i === 0 ? "disabled" : ""} aria-label="${esc(c.name || "새 카테고리")} 위로">↑</button>
+          <button type="button" class="btn small ghost" data-move="1" ${i === list.length - 1 ? "disabled" : ""} aria-label="${esc(c.name || "새 카테고리")} 아래로">↓</button>
+        </div>
+        <label class="cat-color" title="관리자 글 목록에서 쓰는 색" style="--sw:${esc(c.color)}">
+          <input type="color" data-k="color" value="${esc(c.color)}" aria-label="${esc(c.name || "새 카테고리")} 색">
+        </label>
+        <label class="field cat-name">이름
+          <input data-k="name" maxlength="30" placeholder="예) Music, 여행" value="${esc(c.name)}">
+        </label>
+        <label class="field cat-id">주소 이름
+          ${c.isNew
+            ? `<span class="cat-url">main/<input data-k="id" maxlength="30" placeholder="travel" value="${esc(c.id)}" pattern="[a-z0-9][a-z0-9\\-]*" aria-label="주소 이름 (영어 소문자·숫자·-)"></span>`
+            : `<span class="cat-url muted">main/${esc(c.id)}</span>`}
+        </label>
+        <label class="field cat-layout">모양
+          <select data-k="layout">
+            <option value="grid"${c.layout === "grid" ? " selected" : ""}>사진 상자 (한 줄에 여러 개)</option>
+            <option value="list"${c.layout === "list" ? " selected" : ""}>목록 (youtube 처럼 한 줄에 하나)</option>
+          </select>
+        </label>
+        <label class="check-row cat-home"><input type="checkbox" data-k="home" ${c.home ? "checked" : ""}> 메인에 보이기</label>
+        <span class="muted small cat-count">글 ${counts[c.id] || 0}개</span>
+        <button type="button" class="btn small danger" data-del ${list.length <= 1 ? "disabled" : ""}>삭제</button>
+      </div>`).join("");
+    $("#cat-add").disabled = list.length >= 12;
+    $("#cat-removed").hidden = !removed.length;
+    $("#cat-removed-list").innerHTML = removed.map((r, i) => `
+      <div class="cat-gone" data-r="${i}">
+        <span><b>${esc(r.cat.name)}</b> <span class="muted small">main/${esc(r.cat.id)}</span></span>
+        ${counts[r.cat.id]
+          ? `<label class="field">글 ${counts[r.cat.id]}개를 옮길 곳 <span class="hint">임시저장 글 포함</span>
+              <select data-move-to><option value="">고르기</option>${list.filter((c) => !c.isNew || c.id).map((c) => `<option value="${esc(c.id)}"${r.moveTo === c.id ? " selected" : ""}>${esc(c.name || c.id)}</option>`).join("")}</select>
+            </label>`
+          : `<span class="muted small">글이 없어요</span>`}
+        <button type="button" class="btn small ghost" data-undo>되살리기</button>
+      </div>`).join("");
+  };
+
+  $("#cat-list").addEventListener("input", (e) => {
+    const row = e.target.closest(".cat-item"), k = e.target.dataset.k;
+    if (!row || !k) return;
+    const c = list[row.dataset.i];
+    c[k] = e.target.type === "checkbox" ? e.target.checked : k === "id" ? e.target.value.trim().toLowerCase() : e.target.value;
+    if (k === "color") row.querySelector(".cat-color").style.setProperty("--sw", c.color);
+    dirty = true;
+  });
+  $("#cat-list").addEventListener("change", (e) => {
+    const row = e.target.closest(".cat-item"), k = e.target.dataset.k;
+    if (!row || !k) return;
+    const c = list[row.dataset.i];
+    c[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    dirty = true;
+  });
+  $("#cat-list").addEventListener("click", (e) => {
+    const b = e.target.closest("button"), row = e.target.closest(".cat-item");
+    if (!b || !row) return;
+    const i = Number(row.dataset.i);
+    if (b.dataset.move) {
+      const j = i + Number(b.dataset.move);
+      [list[i], list[j]] = [list[j], list[i]];
+      dirty = true; draw();
+      return $(`#cat-list [data-i="${j}"] [data-move="${b.dataset.move}"]`)?.focus();
+    }
+    if (b.hasAttribute("data-del")) {
+      const [c] = list.splice(i, 1);
+      if (!c.isNew) removed.push({ cat: c, moveTo: "" });          // 새로 만들다 만 건 그냥 없애요
+      dirty = true; draw();
+    }
+  });
+  $("#cat-removed-list").addEventListener("change", (e) => {
+    const r = removed[e.target.closest("[data-r]")?.dataset.r];
+    if (r && e.target.hasAttribute("data-move-to")) { r.moveTo = e.target.value; dirty = true; }
+  });
+  $("#cat-removed-list").addEventListener("click", (e) => {
+    const box = e.target.closest("[data-r]");
+    if (!box || !e.target.closest("[data-undo]")) return;
+    const [r] = removed.splice(Number(box.dataset.r), 1);
+    list.push(r.cat); draw();
+  });
+  $("#cat-add").addEventListener("click", () => {
+    const used = new Set(list.map((c) => c.color));
+    list.push({ id: "", name: "", layout: "grid", home: true, color: CAT_PALETTE.find((c) => !used.has(c)) || CAT_PALETTE[0], isNew: true });
+    dirty = true; draw();
+    $("#cat-list .cat-item:last-child [data-k=name]").focus();
+  });
+  $("#cat-save").addEventListener("click", async () => {
+    // 저장 전에 화면에서 먼저 알려 줘요 (서버도 똑같이 검사해요)
+    const bad = list.find((c) => !c.name.trim()) || list.find((c) => c.isNew && !/^[a-z0-9][a-z0-9-]{0,29}$/.test(c.id));
+    if (bad) {
+      toast(!bad.name.trim() ? "카테고리 이름을 적어 주세요" : "주소 이름은 영어 소문자·숫자·- 만 쓸 수 있어요 (예: travel)", "error");
+      return $(`#cat-list [data-i="${list.indexOf(bad)}"] [data-k=${!bad.name.trim() ? "name" : "id"}]`)?.focus();
+    }
+    const lost = removed.find((r) => counts[r.cat.id] && !list.some((c) => c.id === r.moveTo));
+    if (lost) { toast(`"${lost.cat.name}"의 글을 옮길 카테고리를 골라 주세요`, "error"); return $(`#cat-removed [data-r="${removed.indexOf(lost)}"] select`)?.focus(); }
+    if (removed.length && !confirm(`카테고리 ${removed.map((r) => `"${r.cat.name}"`).join(", ")}을(를) 지울까요?${removed.some((r) => counts[r.cat.id]) ? "\n안에 있던 글은 고른 카테고리로 옮겨져요." : ""}`)) return;
+    try {
+      const r = await call("/api/categories", { method: "PUT", body: JSON.stringify({
+        categories: list.map(({ isNew, ...c }) => c),
+        moves: Object.fromEntries(removed.filter((x) => x.moveTo).map((x) => [x.cat.id, x.moveTo])),
+      }) });
+      dirty = false;
+      await loadCategories();
+      refreshDeployBadge();
+      toastDeploy(`카테고리를 저장했어요${r.moved ? ` · 글 ${r.moved}개를 옮겼어요` : ""} · 블로그에 보이게 하려면 배포하세요`);
+      pageCategories();
+    } catch (err) { toast(err.message, "error"); }
+  });
+  draw();
 }
 
 // ---------------------------------------------------------

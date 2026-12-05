@@ -28,7 +28,7 @@ const DOMAIN = "yongbi.cloud";                                    // Cloudflare 
 const SITE_URL = `https://${DOMAIN}/`;
 
 // 블로그 화면에 필요한 파일 (이것만 공개돼요)
-const PAGE_FILES = ["index.html", "styles.css", "content.css", "app.js", "slug.js", "md.js", "sanitize.js", "posts.js", "profile.js"];
+const PAGE_FILES = ["index.html", "styles.css", "content.css", "app.js", "slug.js", "md.js", "sanitize.js", "posts.js", "profile.js", "categories.js"];
 // 샘플 미디어 폴더는 통째로
 const SAMPLE_DIRS = ["assets/images", "assets/video", "assets/audio"];
 // assets/uploads 는 "발행된 글·프로필에서 실제로 쓰는 파일"만 → 임시저장 글의 사진은 안 올라가요
@@ -84,12 +84,20 @@ function writeRoutes() {
   const ver = Date.now().toString(36);
   lastVer = ver;
   prints = {};
-  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8")
-    .replace(/href="(styles|content)\.css"/g, `href="$1.css?v=${ver}"`);
   const vm = require("vm");
+  const SEO = require("./seo.js");
+  const CATS = SEO.catList();                                  // 관리자 "카테고리" 화면에서 정한 목록·순서
+  const escH = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8")
+    .replace(/href="(styles|content)\.css"/g, `href="$1.css?v=${ver}"`)
+    // 머리말 메뉴의 카테고리 링크를 지금 목록·순서로 (자바스크립트를 안 읽는 검색 로봇도 같은 메뉴를 봐요)
+    .replace(/(?:[ \t]*<a href="main\/[^"]*" data-cat>[^<]*<\/a>\r?\n)+/, (m) => {
+      const pad = (m.match(/^[ \t]*/) || [""])[0];
+      return CATS.map((c) => `${pad}<a href="main/${escH(c.id)}" data-cat>${escH(c.name.toLowerCase())}</a>
+`).join("");
+    });
   const POSTS = vm.runInNewContext(fs.readFileSync(path.join(ROOT, "posts.js"), "utf8") + ";POSTS");
   const PROFILE = vm.runInNewContext(fs.readFileSync(path.join(ROOT, "profile.js"), "utf8") + ";PROFILE");
-  const SEO = require("./seo.js");
   const escHtml = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const slugs = Slug.map(POSTS);
   const B = SEO.bodies(POSTS, PROFILE, slugs);
@@ -127,11 +135,14 @@ function writeRoutes() {
   write("404.html", page({ noindex: true }));           // 없는 주소는 검색에 넣지 않아요
   write("main/yongbi.html", page({ title: "yongbi", url: "main/yongbi", body: B.yongbi,
     desc: (PROFILE.personas || []).map((r) => r.label).filter(Boolean).join(" · ") || PROFILE.headline }));
-  for (const c of ["music", "blog", "review", "video", "youtube"])
-    write(`main/${c}.html`, page({ title: c, url: "main/" + c, body: B[c] }));
-  // youtube 는 10개씩 페이지를 나눠요 → main/youtube/2.html, 3.html … (내용은 첫 페이지와 겹쳐서 대표 주소는 첫 페이지)
-  const ytPages = Math.ceil(POSTS.filter((p) => p.category === "youtube").length / 10);
-  for (let i = 2; i <= ytPages; i++) write(`main/youtube/${i}.html`, page({ title: `youtube ${i}페이지`, url: "main/youtube" }));
+  for (const c of CATS) {
+    const name = c.name.toLowerCase();
+    write(`main/${c.id}.html`, page({ title: name, url: "main/" + c.id, body: B[c.id] }));
+    // 목록형(youtube 같은) 카테고리는 10개씩 페이지를 나눠요 → main/youtube/2.html … (대표 주소는 첫 페이지)
+    if (c.layout !== "list") continue;
+    const pages = Math.ceil(POSTS.filter((p) => p.category === c.id).length / 10);
+    for (let i = 2; i <= pages; i++) write(`main/${c.id}/${i}.html`, page({ title: `${name} ${i}페이지`, url: "main/" + c.id }));
+  }
   for (const p of POSTS)
     write(`main/post/${slugs[p.id]}.html`, page({ title: p.title, desc: SEO.summaryOf(p), url: "main/post/" + slugs[p.id],
       body: B.post(p), image: SEO.thumbOf(p), type: "article", post: p }));

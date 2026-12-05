@@ -13,8 +13,15 @@
    ========================================================= */
 const SITE = "https://yongbi.cloud";
 const SITE_NAME = "yongbi.cloud";
-const LABELS = { music: "Music", blog: "Blog", review: "Review", video: "Video", youtube: "YouTube" };
-const CATS = ["music", "blog", "review", "video", "youtube"];
+// 카테고리 (2026-12-05): 관리자 "카테고리" 화면이 만드는 categories.js 를 그때그때 읽어요 (배포 중에 바뀐 것도 반영)
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const CAT_FILE = path.join(__dirname, "..", "categories.js");
+function catList() {
+  try { return vm.runInNewContext(fs.readFileSync(CAT_FILE, "utf8") + ";CATEGORIES"); }
+  catch { return ["music", "blog", "review", "video", "youtube"].map((id) => ({ id, name: id, layout: id === "youtube" ? "list" : "grid" })); }
+}
+const CATS_NOW = () => catList().map((c) => c.id);
+const LABEL = (id) => (catList().find((c) => c.id === id) || {}).name || id;
 // 수수료 링크 → 안내 문구 (블로그 app.js 의 affNotes 와 같은 문구)
 const AFF_NOTES = [
   [/https:\/\/(link\.coupang\.com|coupa\.ng)\//i, "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."],
@@ -112,15 +119,15 @@ const date = (d) => String(d || "").slice(0, 10);
 const listItem = (p, slugs) => `<li><a href="${esc(abs("main/post/" + slugs[p.id]))}">${esc(p.title)}</a>${
   summaryOf(p) ? ` — ${esc(summaryOf(p))}` : ""} <time datetime="${esc(date(p.date))}">${esc(date(p.date))}</time></li>`;
 const postList = (list, slugs) => list.length ? `<ul>\n${list.map((p) => listItem(p, slugs)).join("\n")}\n</ul>` : "<p>아직 글이 없어요.</p>";
-const catNav = () => `<nav><ul>${CATS.map((c) => `<li><a href="${esc(abs("main/" + c))}">${LABELS[c]}</a></li>`).join("")}<li><a href="${esc(abs("main/yongbi"))}">yongbi</a></li></ul></nav>`;
+const catNav = () => `<nav><ul>${CATS_NOW().map((c) => `<li><a href="${esc(abs("main/" + c))}">${esc(LABEL(c))}</a></li>`).join("")}<li><a href="${esc(abs("main/yongbi"))}">yongbi</a></li></ul></nav>`;
 
 // ---------- 페이지별 내용 ----------
 function bodies(POSTS, PROFILE, slugs) {
   const sorted = [...POSTS].sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const out = {};
   out.main = `<h1>${SITE_NAME}</h1>\n<p>용비가 쓰는 글, 곡, 리뷰, 영상의 기록.</p>\n${catNav()}\n<h2>최근 글</h2>\n${postList(sorted, slugs)}`;
-  for (const c of CATS)
-    out[c] = `<h1>${LABELS[c]}</h1>\n${catNav()}\n${postList(sorted.filter((p) => p.category === c), slugs)}`;
+  for (const c of CATS_NOW())
+    out[c] = `<h1>${esc(LABEL(c))}</h1>\n${catNav()}\n${postList(sorted.filter((p) => p.category === c), slugs)}`;
 
   const P = PROFILE || {};
   const personas = (P.personas || []).filter((r) => r.label);
@@ -144,12 +151,12 @@ function bodies(POSTS, PROFILE, slugs) {
     if (yt && !body.includes(`v=${yt}`)) body = `<p><a href="https://www.youtube.com/watch?v=${yt}">유튜브 영상 보기</a></p>\n` + body;
     if (p.image && !body.includes(esc(assetUrl(p.image)))) body = `<img src="${esc(assetUrl(p.image))}" alt="${esc(p.title)}" loading="lazy">\n` + body;
     return `<article>
-<p><a href="${esc(abs("main/" + p.category))}">${LABELS[p.category] || esc(p.category)}</a> <time datetime="${esc(date(p.date))}">${esc(date(p.date))}</time></p>
+<p><a href="${esc(abs("main/" + p.category))}">${esc(LABEL(p.category))}</a> <time datetime="${esc(date(p.date))}">${esc(date(p.date))}</time></p>
 <h1>${esc(p.title)}</h1>
 ${p.excerpt ? `<p>${esc(p.excerpt)}</p>\n` : ""}${body}
 ${(p.tags || []).length ? `<ul>${p.tags.map((t) => `<li><a href="${esc(abs("main/tag/" + t))}">#${esc(t)}</a></li>`).join("")}</ul>` : ""}
 </article>
-${same.length ? `<h2>${LABELS[p.category] || ""} 다른 글</h2>\n${postList(same, slugs)}` : ""}`;
+${same.length ? `<h2>${esc(LABEL(p.category))} 다른 글</h2>\n${postList(same, slugs)}` : ""}`;
   };
   out.tag = (t) => `<h1>#${esc(t)}</h1>\n${postList(sorted.filter((p) => (p.tags || []).includes(t)), slugs)}`;
   return out;
@@ -187,7 +194,7 @@ function sitemap(POSTS, slugs) {
   const rows = [
     { loc: abs("main"), lastmod: latest(POSTS), pri: "1.0" },
     { loc: abs("main/yongbi"), pri: "0.6" },
-    ...CATS.filter((c) => POSTS.some((p) => p.category === c))
+    ...CATS_NOW().filter((c) => POSTS.some((p) => p.category === c))
       .map((c) => ({ loc: abs("main/" + c), lastmod: latest(POSTS.filter((p) => p.category === c)), pri: "0.7" })),
     ...POSTS.map((p) => ({ loc: abs("main/post/" + slugs[p.id]), lastmod: date(p.date), pri: "0.8" })),
   ];
@@ -216,7 +223,7 @@ ${list.map((p) => {
     <link>${esc(url)}</link>
     <guid isPermaLink="true">${esc(url)}</guid>
     <description>${esc([p.summary, text || p.excerpt].filter(Boolean).join(" — "))}</description>
-    <category>${esc(LABELS[p.category] || p.category)}</category>
+    <category>${esc(LABEL(p.category))}</category>
     <pubDate>${rfc(p.date)}</pubDate>
   </item>`;
   }).join("\n")}
@@ -228,4 +235,4 @@ ${list.map((p) => {
 const DAUM_VERIFY = "#DaumWebMasterTool:435dc7e405fe7579c56d1d5862b6524ded549fb399f45efa902c819d5370e452:oW+yrwCS+9DULdsqgYwCxw==";
 const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n\n${DAUM_VERIFY}\n`;
 
-module.exports = { SITE, abs, thumbOf, assetUrl, bodies, summaryOf, headTags, sitemap, rss, robots, cleanBody };
+module.exports = { SITE, abs, catList, thumbOf, assetUrl, bodies, summaryOf, headTags, sitemap, rss, robots, cleanBody };

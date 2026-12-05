@@ -198,12 +198,8 @@ textarea { resize: vertical; line-height: 1.7; }
 .pinned-row td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .pinned-row { background: var(--accent-soft); }
 .badge.pin.hero { background: var(--accent); color: var(--bg); border-color: var(--accent); }   /* 메인 대표 글: 골드로 채워서 구분 */
-/* 글 목록: 카테고리 이름 · 고정 배지를 카테고리 색으로 (메인 대표 배지는 골드 그대로) */
-#rows .c-youtube { --c: var(--cat-youtube); }
-#rows .c-review  { --c: var(--cat-review); }
-#rows .c-music   { --c: var(--cat-music); }
-#rows .c-blog    { --c: var(--cat-blog); }
-#rows .c-video   { --c: var(--cat-video); }
+/* 글 목록: 카테고리 이름 · 고정 배지를 카테고리 색으로 (메인 대표 배지는 골드 그대로)
+   (2026-12-05) 색은 카테고리마다 관리자 "카테고리" 화면에서 정해요 → 줄마다 style="--c:색" 으로 넣어요 */
 #rows .cat[class*="c-"] { color: var(--c); }
 #rows .badge.pin[class*="c-"]:not(.hero) { color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
 
@@ -565,3 +561,31 @@ dialog.post-preview::backdrop { background: rgb(0 0 0 / 0.7); }
 .post-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
 .post-preview iframe { flex: 1; width: 100%; border: 0; background: #111; }
+
+/* ---------- 카테고리 관리 (2026-12-05) ---------- */
+.cat-list { display: grid; gap: 10px; margin-bottom: 16px; }
+.cat-item {
+  display: grid; align-items: end; gap: 12px;
+  grid-template-columns: auto auto minmax(140px, 1.2fr) minmax(150px, 1fr) minmax(190px, 1fr) auto auto auto;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+}
+.cat-item .field { margin: 0; }
+.cat-move { display: flex; gap: 4px; padding-bottom: 2px; }
+.cat-color {
+  position: relative; width: 34px; height: 34px; margin-bottom: 2px; border-radius: 50%;
+  background: var(--sw); border: 2px solid var(--line); cursor: pointer; overflow: hidden;
+}
+.cat-color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; padding: 0; border: 0; }
+.cat-color:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cat-url { display: flex; align-items: center; gap: 2px; min-height: 40px; font-size: 0.9rem; color: var(--text); }
+.cat-url input { min-width: 0; flex: 1; }
+.cat-home { padding-bottom: 10px; white-space: nowrap; }
+.cat-count { padding-bottom: 10px; white-space: nowrap; }
+.cat-item [data-del] { margin-bottom: 4px; }
+.cat-gone { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cat-gone:first-child { border-top: 0; }
+.cat-gone .field { margin: 0; }
+@media (max-width: 1100px) {
+  .cat-item { grid-template-columns: auto auto 1fr 1fr; }
+  .cat-layout { grid-column: span 2; }
+}
