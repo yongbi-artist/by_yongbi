@@ -19,8 +19,8 @@
     <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
-    <link rel="stylesheet" href="styles.css?v=mxa3fdqh">
-    <link rel="stylesheet" href="content.css?v=mxa3fdqh">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <link rel="stylesheet" href="styles.css?v=mxa59ggy">
+    <link rel="stylesheet" href="content.css?v=mxa59ggy">   <!-- 글 본문 모양 (편집기와 똑같이) -->
     <!-- [검색엔진] 배포할 때 글 본문을 HTML 안(.prerender)에 미리 넣어 둬요 → 네이버처럼 자바스크립트를 잘 안 읽는 검색 로봇도 글을 읽어요.
          방문자 화면은 app.js 가 그리니까, 자바스크립트가 켜져 있으면 미리 넣은 글은 숨겨요 (같은 내용이 두 번 보이거나 깜빡이지 않게) -->
     <script>document.documentElement.classList.add("js");</script>
@@ -44,11 +44,10 @@
       <nav class="nav">
         <a href="main/yongbi">yongbi</a>
         <!-- 카테고리 메뉴: 배포할 때 categories.js 순서대로 다시 써요 (화면에서는 app.js 가 다시 그려요) -->
-        <a href="main/music" data-cat>music</a>
-        <a href="main/blog" data-cat>blog</a>
-        <a href="main/review" data-cat>review</a>
-        <a href="main/video" data-cat>video</a>
         <a href="main/youtube" data-cat>youtube</a>
+        <a href="main/music" data-cat>music</a>
+        <a href="main/blog" data-cat>life</a>
+        <a href="main/review" data-cat>review</a>
 
         <!-- 검색 영역: label로 감싸면 돋보기를 눌러도 입력칸이 선택됨 -->
         <label class="search">
@@ -84,7 +83,7 @@
 </section>
 <h2>관심사</h2>
 <ul><li>음악</li><li>유적지</li><li>여자배구</li><li>흥국생명 핑크스파이더스</li></ul>
-<nav><ul><li><a href="https://yongbi.cloud/main/music">Music</a></li><li><a href="https://yongbi.cloud/main/blog">Blog</a></li><li><a href="https://yongbi.cloud/main/review">Review</a></li><li><a href="https://yongbi.cloud/main/video">Video</a></li><li><a href="https://yongbi.cloud/main/youtube">YouTube</a></li><li><a href="https://yongbi.cloud/main/yongbi">yongbi</a></li></ul></nav>
+<nav><ul><li><a href="https://yongbi.cloud/main/youtube">YouTube</a></li><li><a href="https://yongbi.cloud/main/music">Music</a></li><li><a href="https://yongbi.cloud/main/blog">Life</a></li><li><a href="https://yongbi.cloud/main/review">Review</a></li><li><a href="https://yongbi.cloud/main/yongbi">yongbi</a></li></ul></nav>
 </div></main>
 
     <!-- [3단계] 사진 크게 보기 창. <dialog>는 화면 위에 뜨는 창을 만드는 태그예요 -->

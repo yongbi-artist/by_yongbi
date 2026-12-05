@@ -19,8 +19,8 @@
     <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
-    <link rel="stylesheet" href="styles.css?v=mxa3fdqh">
-    <link rel="stylesheet" href="content.css?v=mxa3fdqh">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <link rel="stylesheet" href="styles.css?v=mxa59ggy">
+    <link rel="stylesheet" href="content.css?v=mxa59ggy">   <!-- 글 본문 모양 (편집기와 똑같이) -->
     <!-- [검색엔진] 배포할 때 글 본문을 HTML 안(.prerender)에 미리 넣어 둬요 → 네이버처럼 자바스크립트를 잘 안 읽는 검색 로봇도 글을 읽어요.
          방문자 화면은 app.js 가 그리니까, 자바스크립트가 켜져 있으면 미리 넣은 글은 숨겨요 (같은 내용이 두 번 보이거나 깜빡이지 않게) -->
     <script>document.documentElement.classList.add("js");</script>
@@ -44,11 +44,10 @@
       <nav class="nav">
         <a href="main/yongbi">yongbi</a>
         <!-- 카테고리 메뉴: 배포할 때 categories.js 순서대로 다시 써요 (화면에서는 app.js 가 다시 그려요) -->
-        <a href="main/music" data-cat>music</a>
-        <a href="main/blog" data-cat>blog</a>
-        <a href="main/review" data-cat>review</a>
-        <a href="main/video" data-cat>video</a>
         <a href="main/youtube" data-cat>youtube</a>
+        <a href="main/music" data-cat>music</a>
+        <a href="main/blog" data-cat>life</a>
+        <a href="main/review" data-cat>review</a>
 
         <!-- 검색 영역: label로 감싸면 돋보기를 눌러도 입력칸이 선택됨 -->
         <label class="search">
@@ -61,7 +60,7 @@
     <!-- ② 본문: 비워두면 app.js가 글 데이터를 읽어서 여기에 채워 넣어요 -->
     <main id="view"><div class="prerender">
 <h1>YouTube</h1>
-<nav><ul><li><a href="https://yongbi.cloud/main/music">Music</a></li><li><a href="https://yongbi.cloud/main/blog">Blog</a></li><li><a href="https://yongbi.cloud/main/review">Review</a></li><li><a href="https://yongbi.cloud/main/video">Video</a></li><li><a href="https://yongbi.cloud/main/youtube">YouTube</a></li><li><a href="https://yongbi.cloud/main/yongbi">yongbi</a></li></ul></nav>
+<nav><ul><li><a href="https://yongbi.cloud/main/youtube">YouTube</a></li><li><a href="https://yongbi.cloud/main/music">Music</a></li><li><a href="https://yongbi.cloud/main/blog">Life</a></li><li><a href="https://yongbi.cloud/main/review">Review</a></li><li><a href="https://yongbi.cloud/main/yongbi">yongbi</a></li></ul></nav>
 <ul>
 <li><a href="https://yongbi.cloud/main/post/YONGBI-IT-SIDE-MUSIC-MIXMIX-SEOUL-2023">YONGBI / IT.SIDE MUSIC | MIXMIX SEOUL 2023</a> — 친근하면서도 낯선 장르 - 라틴 라틴은 저에게는 커다란 애정이 있는 장르입니다. 디제이라는 직업에 관심을 가지게 되고 레슨을 시작하게 되었을 때 라틴 특유의 리드미컬함과 퍼커션… <time datetime="2026-12-02">2026-12-02</time></li>
 <li><a href="https://yongbi.cloud/main/post/LIGHT-UP-ON-STAGE-l-Blinding-Light">LIGHT UP ON STAGE l Blinding Light</a> — 2021년 코로나19로 인해 온 세상이 멈추었을 때 멈추지 않은 단 한가지는 바로 음악이었습니다. 서로 만날 수 없는 힘겨운 상황에도 결코 포기하지 않는 마음을 담아 빛의 파동… <time datetime="2026-12-02">2026-12-02</time></li>

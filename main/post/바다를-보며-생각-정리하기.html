@@ -19,8 +19,8 @@
     <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
-    <link rel="stylesheet" href="styles.css?v=mxa3fdqh">
-    <link rel="stylesheet" href="content.css?v=mxa3fdqh">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <link rel="stylesheet" href="styles.css?v=mxa59ggy">
+    <link rel="stylesheet" href="content.css?v=mxa59ggy">   <!-- 글 본문 모양 (편집기와 똑같이) -->
     <!-- [검색엔진] 배포할 때 글 본문을 HTML 안(.prerender)에 미리 넣어 둬요 → 네이버처럼 자바스크립트를 잘 안 읽는 검색 로봇도 글을 읽어요.
          방문자 화면은 app.js 가 그리니까, 자바스크립트가 켜져 있으면 미리 넣은 글은 숨겨요 (같은 내용이 두 번 보이거나 깜빡이지 않게) -->
     <script>document.documentElement.classList.add("js");</script>
@@ -46,11 +46,10 @@
       <nav class="nav">
         <a href="main/yongbi">yongbi</a>
         <!-- 카테고리 메뉴: 배포할 때 categories.js 순서대로 다시 써요 (화면에서는 app.js 가 다시 그려요) -->
-        <a href="main/music" data-cat>music</a>
-        <a href="main/blog" data-cat>blog</a>
-        <a href="main/review" data-cat>review</a>
-        <a href="main/video" data-cat>video</a>
         <a href="main/youtube" data-cat>youtube</a>
+        <a href="main/music" data-cat>music</a>
+        <a href="main/blog" data-cat>life</a>
+        <a href="main/review" data-cat>review</a>
 
         <!-- 검색 영역: label로 감싸면 돋보기를 눌러도 입력칸이 선택됨 -->
         <label class="search">
@@ -63,14 +62,14 @@
     <!-- ② 본문: 비워두면 app.js가 글 데이터를 읽어서 여기에 채워 넣어요 -->
     <main id="view"><div class="prerender">
 <article>
-<p><a href="https://yongbi.cloud/main/blog">Blog</a> <time datetime="2026-11-06">2026-11-06</time></p>
+<p><a href="https://yongbi.cloud/main/blog">Life</a> <time datetime="2026-11-06">2026-11-06</time></p>
 <h1>바다를 보며 생각 정리하기</h1>
 <p>파도 소리를 들으면 머릿속이 조용해지는 느낌이 들어요.</p>
 <img src="https://yongbi.cloud/assets/images/ocean.jpg" alt="바다를 보며 생각 정리하기" loading="lazy">
 
 
 </article>
-<h2>Blog 다른 글</h2>
+<h2>Life 다른 글</h2>
 <ul>
 <li><a href="https://yongbi.cloud/main/post/20261128-FC%EC%84%9C%EC%9A%B8-VS-%EB%8C%80%EC%A0%84-%ED%95%98%EB%82%98-%EC%8B%9C%ED%8B%B0%EC%A6%8C-%EC%86%90%EC%A0%95%EB%B2%94">20261128 FC서울 VS 대전 하나 시티즌 손정범</a> — 서울의 일곱번째 별 그리고 서울의 초신성 손정범 <time datetime="2026-11-29">2026-11-29</time></li>
 <li><a href="https://yongbi.cloud/main/post/%EB%85%B8%EC%9D%84-%EC%A7%80%EB%8A%94-%EC%82%B0%EC%97%90-%EB%8B%A4%EB%85%80%EC%99%94%EC%96%B4%EC%9A%94">노을 지는 산에 다녀왔어요</a> — 해가 산 뒤로 넘어가면서 하늘이 보라색으로 물들었어요. 정말 예뻤던 하루의 기록. <time datetime="2026-11-20">2026-11-20</time></li>

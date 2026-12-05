@@ -129,15 +129,6 @@ const POSTS = [
     "content": ""
   },
   {
-    "title": "해 뜨는 언덕, 8초의 기록",
-    "category": "video",
-    "date": "2026-11-24",
-    "image": "assets/video/sunrise-poster.jpg",
-    "excerpt": "새벽 다섯 시 반, 언덕 위에서 해가 떠오르는 순간을 짧은 영상으로 담았어요.",
-    "id": "mx07eimb83i0",
-    "content": ""
-  },
-  {
     "title": "노을 지는 산에 다녀왔어요",
     "category": "blog",
     "date": "2026-11-20",
