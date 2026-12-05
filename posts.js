@@ -26,15 +26,24 @@ const POSTS = [
     "id": "mx5kyvuq37f422"
   },
   {
-    "title": "light up onstage",
+    "title": "LIGHT UP ON STAGE l Blinding Light",
     "category": "youtube",
     "date": "2026-12-02",
     "image": "",
     "media": "https://youtu.be/ZZVU7lP2QB4?si=MCYP1e3j7_uYEPI7",
-    "excerpt": "코로나를 이겨내는 법",
+    "excerpt": "빛과 음악으로 빚어낸 하모니",
+    "summary": "",
     "content": "",
-    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/ZZVU7lP2QB4\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
-    "tags": [],
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/ZZVU7lP2QB4\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p>2021년 코로나19로 인해 온 세상이 멈추었을 때 멈추지 않은 단 한가지는 바로 음악이었습니다.</p><p>서로 만날 수 없는 힘겨운 상황에도 결코 포기하지 않는 마음을 담아 빛의 파동 위에 음악을 담아내었습니다.&nbsp;</p><p>흐름을 이어가는 테크하우스 그리고 빛의 물결을 영상을 통해 확인하세요.</p>",
+    "tags": [
+      "테크하우스",
+      "용삐",
+      "용비",
+      "라이트업온스테이지",
+      "온스테이지",
+      "테크 하우스",
+      "tech house"
+    ],
     "pinned": 1796183593136,
     "id": "mx5l0eic14a526"
   },
@@ -61,15 +70,22 @@ const POSTS = [
     "id": "mx5l36ux92c385"
   },
   {
-    "title": "yongbi",
+    "title": "MIX by Yongbi l Rhythmical Jungle Tribal Downtempo, Live Djing at Home",
     "category": "youtube",
     "date": "2026-12-02",
     "image": "",
     "media": "https://youtu.be/a8GAA6TNzWk",
-    "excerpt": "yongbi",
+    "excerpt": "장르의 틀에 가두지 않고 무한한 확장성을 보여주는 홈 메이드 믹스",
+    "summary": "",
     "content": "",
-    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/a8GAA6TNzWk\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
-    "tags": [],
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/a8GAA6TNzWk\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p><b style=\"color: rgb(217, 160, 102); font-size: x-large\">실험적인 장르, 다양한 시도와 좋은 음악만 모아둔 홈 메이드 믹스</b></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">디제잉의 매력 중 하나는 언제든지 생각나는 느낌 그리고 음악을 한데 섞을 수 있다는 점입니다. 그리고 제한된 공간에서도 나만의 음악을 재창조 할 수 있다는 데 있지요.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">유튜브 'yongbi'채널에서는 외부에서의 플레잉이 아닌 집에서 직접 만든 홈 메이드 믹스를 업로드하고 있습니다.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">홈 메이드 믹스 'MIX by yongbi'에서는 좀 더 실험적인 음악과 장르, 그리고 좋은 컬렉션을 위주로 믹싱을 하고 어디서나 부담없이 감상할 수 있는 느낌을 모토로 하는 감상용 믹스를 제작하고 있습니다.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: medium\">들으면 기분이 좋아지는 음악, 영감이 떠오르는 음악들로 함께하겠습니다.</span></p>",
+    "tags": [
+      "용삐",
+      "믹스",
+      "용비",
+      "mix by yongbi",
+      "홈 메이드"
+    ],
     "pinned": 1796183590466,
     "id": "mx5lbpg9944405"
   },
