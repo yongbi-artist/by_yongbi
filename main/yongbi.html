@@ -19,8 +19,8 @@
     <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
-    <link rel="stylesheet" href="styles.css?v=mxa2s7r8">
-    <link rel="stylesheet" href="content.css?v=mxa2s7r8">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <link rel="stylesheet" href="styles.css?v=mxa37jlj">
+    <link rel="stylesheet" href="content.css?v=mxa37jlj">   <!-- 글 본문 모양 (편집기와 똑같이) -->
     <!-- [검색엔진] 배포할 때 글 본문을 HTML 안(.prerender)에 미리 넣어 둬요 → 네이버처럼 자바스크립트를 잘 안 읽는 검색 로봇도 글을 읽어요.
          방문자 화면은 app.js 가 그리니까, 자바스크립트가 켜져 있으면 미리 넣은 글은 숨겨요 (같은 내용이 두 번 보이거나 깜빡이지 않게) -->
     <script>document.documentElement.classList.add("js");</script>
@@ -43,11 +43,12 @@
 
       <nav class="nav">
         <a href="main/yongbi">yongbi</a>
-        <a href="main/music">music</a>
-        <a href="main/blog">blog</a>
-        <a href="main/review">review</a>
-        <a href="main/video">video</a>
-        <a href="main/youtube">youtube</a>
+        <!-- 카테고리 메뉴: 배포할 때 categories.js 순서대로 다시 써요 (화면에서는 app.js 가 다시 그려요) -->
+        <a href="main/music" data-cat>music</a>
+        <a href="main/blog" data-cat>blog</a>
+        <a href="main/review" data-cat>review</a>
+        <a href="main/video" data-cat>video</a>
+        <a href="main/youtube" data-cat>youtube</a>
 
         <!-- 검색 영역: label로 감싸면 돋보기를 눌러도 입력칸이 선택됨 -->
         <label class="search">
@@ -103,6 +104,7 @@
     <!-- 스크립트 불러오기
          posts.js    글 데이터
          profile.js  yongbi 소개 페이지 내용
+         categories.js 카테고리 목록 (관리자 "카테고리" 화면에서 고쳐요)
          slug.js     글 제목으로 주소 만들기
          md.js       예전 방식(마크다운) 본문을 HTML로
          sanitize.js 글 내용 안전 검사
@@ -112,7 +114,7 @@
          async = false → 적어 둔 순서대로 실행돼요 (글 데이터 → … → 화면 그리기) -->
     <script>
       const v = Date.now();
-      for (const file of ["posts.js", "profile.js", "slug.js", "md.js", "sanitize.js", "app.js"]) {
+      for (const file of ["posts.js", "profile.js", "categories.js", "slug.js", "md.js", "sanitize.js", "app.js"]) {
         const s = document.createElement("script");
         s.src = file + "?v=" + v;
         s.async = false;
