@@ -30,22 +30,33 @@
   <body>
     <!-- ① 헤더: 왼쪽 로고 + 오른쪽 메뉴 6개 (5개 링크 + 검색창) -->
     <header class="site-header">
-      <a class="logo" href="main">yongbi.cloud</a>   <!-- 메인 주소: yongbi.cloud/main -->
+      <a class="logo notranslate" href="main">yongbi.cloud</a>   <!-- 메인 주소: yongbi.cloud/main -->
 
-      <nav class="nav">
-        <a href="main/yongbi">yongbi</a>
-        <!-- 카테고리 메뉴: 배포할 때 categories.js 순서대로 다시 써요 (화면에서는 app.js 가 다시 그려요) -->
-        <a href="main/music" data-cat>music</a>
-        <a href="main/blog" data-cat>blog</a>
-        <a href="main/review" data-cat>review</a>
-        <a href="main/video" data-cat>video</a>
-        <a href="main/youtube" data-cat>youtube</a>
+      <nav class="nav notranslate" translate="no">   <!-- 메뉴는 번역하지 않아요 (영어 그대로) -->
+        <!-- 메뉴 줄: 휴대폰에서는 한 줄로 두고 손가락으로 옆으로 밀어요 -->
+        <div class="nav-links">
+          <a href="main/yongbi">yongbi</a>
+          <!-- 카테고리 메뉴: 배포할 때 categories.js 순서대로 다시 써요 (화면에서는 app.js 가 다시 그려요) -->
+          <a href="main/music" data-cat>music</a>
+          <a href="main/blog" data-cat>blog</a>
+          <a href="main/review" data-cat>review</a>
+          <a href="main/video" data-cat>video</a>
+          <a href="main/youtube" data-cat>youtube</a>
+        </div>
 
         <!-- 검색 영역: label로 감싸면 돋보기를 눌러도 입력칸이 선택됨 -->
         <label class="search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
           <input id="search" type="search" placeholder="Search" aria-label="글 검색">
         </label>
+        <!-- 언어 국기 버튼: 누르면 구글 번역이 그 말로 바꿔요 (app.js 의 "언어 바꾸기") -->
+        <div class="langs notranslate" role="group" aria-label="언어 선택">
+          <button type="button" data-lang="ko" title="한국어" aria-label="한국어"><svg viewBox="-36 -24 72 48"><rect x="-36" y="-24" width="72" height="48" fill="#fff"/><g transform="rotate(33.69)"><circle r="12" fill="#cd2e3a"/><path d="M-12 0a6 6 0 0 0 12 0a6 6 0 0 1 12 0a12 12 0 0 1-24 0z" fill="#0047a0"/></g><g stroke="#000" stroke-width="2.4"><g transform="rotate(-56.31) translate(0 -19)"><path d="M-6 0h12M-6-3.6h12M-6-7.2h12"/></g><g transform="rotate(56.31) translate(0 -19)"><path d="M-6 0h12M-6-3.6h12M-6-7.2h12"/></g><g transform="rotate(123.69) translate(0 -19)"><path d="M-6 0h12M-6-3.6h12M-6-7.2h12"/></g><g transform="rotate(-123.69) translate(0 -19)"><path d="M-6 0h12M-6-3.6h12M-6-7.2h12"/></g></g></svg></button>
+          <button type="button" data-lang="en" title="English" aria-label="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="uk-s"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="uk-t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#uk-s)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#uk-t)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></g></svg></button>
+          <button type="button" data-lang="zh-CN" title="中文" aria-label="中文"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#ee1c25"/><g fill="#ffff00"><path d="M5 2.2l1.18 3.62h3.8l-3.08 2.24 1.18 3.62L5 9.44l-3.08 2.24 1.18-3.62L.02 5.82h3.8z"/><circle cx="10" cy="2" r=".9"/><circle cx="12" cy="4" r=".9"/><circle cx="12" cy="7" r=".9"/><circle cx="10" cy="9" r=".9"/></g></svg></button>
+          <button type="button" data-lang="ja" title="日本語" aria-label="日本語"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></svg></button>
+        </div>
+        <div id="google_translate_element" hidden></div>
       </nav>
     </header>
 

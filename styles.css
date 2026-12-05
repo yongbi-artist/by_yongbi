@@ -103,19 +103,20 @@ a   { color: inherit; text-decoration: none; }
 }
 
 .nav { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
-.nav > a {
+.nav-links { display: contents; }   /* 넓은 화면: 감싼 칸이 없는 것처럼 메뉴가 그대로 한 줄에 (휴대폰은 아래 "옆으로 밀기") */
+:is(.nav, .nav-links) > a {
   position: relative;
   font-size: 0.95rem;          /* [다듬기] 글자 사이 벌림(자간) 없애고 본문 글씨 그대로 */
   color: var(--text-dim);
   white-space: nowrap;
   transition: color 0.2s var(--ease);
 }
-.nav > a:hover, .nav > a.active { color: var(--text); }
-.nav > a:active { opacity: 0.7; }
+:is(.nav, .nav-links) > a:hover, :is(.nav, .nav-links) > a.active { color: var(--text); }
+:is(.nav, .nav-links) > a:active { opacity: 0.7; }
 
 /* 메뉴 밑줄: ::after = 요소 뒤에 가짜 요소를 하나 만들어 꾸미기
    [다듬기] 너비(width)를 움직이던 것 → 크기 배율(transform)로: 더 부드럽고 가벼워요 */
-.nav > a::after {
+:is(.nav, .nav-links) > a::after {
   content: "";
   position: absolute; left: 0; right: 0; bottom: -6px;
   height: 1px;
@@ -124,7 +125,7 @@ a   { color: inherit; text-decoration: none; }
   transform-origin: left;
   transition: transform 0.25s var(--ease);
 }
-.nav > a:hover::after, .nav > a.active::after { transform: scaleX(1); }
+:is(.nav, .nav-links) > a:hover::after, :is(.nav, .nav-links) > a.active::after { transform: scaleX(1); }
 
 /* 검색창 */
 .search {
@@ -145,6 +146,38 @@ a   { color: inherit; text-decoration: none; }
 }
 .search input::placeholder { color: var(--text-dim); }
 
+/* 언어 국기 버튼 (한 · 영 · 중 · 일) — 고른 말은 또렷하게 + 골드 밑줄, 나머지는 흐리게 */
+.langs { display: flex; gap: 6px; align-items: center; }
+.langs button {
+  display: grid; place-items: center;
+  padding: 6px 3px;
+  background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+  cursor: pointer; opacity: 0.55;
+  transition: opacity 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.langs svg { display: block; width: 24px; height: 16px; outline: 1px solid var(--field-edge); }
+.langs button:hover { opacity: 1; }
+.langs button:focus-visible { opacity: 1; outline: 2px solid var(--focus); outline-offset: 2px; }
+.langs button[aria-pressed="true"] { opacity: 1; border-bottom-color: var(--accent); }
+/* 구글 번역이 붙이는 흰 상자·위쪽 띠·말풍선은 숨겨요 (우리 국기 버튼이 대신해요) */
+body > .skiptranslate, .goog-te-banner-frame, #goog-gt-tt, .goog-te-balloon-frame { display: none !important; }
+body { top: 0 !important; }
+.goog-text-highlight { background: none !important; box-shadow: none !important; }
+
+/* 휴대폰: 국기는 로고 줄 오른쪽, 메뉴는 한 줄로 두고 손가락으로 옆으로 밀기 */
+@media (max-width: 700px) {
+  .langs { position: absolute; top: 31px; right: 5vw; gap: 2px; }
+  .site-header .nav { width: 100%; }
+  .nav-links {
+    display: flex; flex: 0 0 100%; gap: 22px;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    padding: 4px 24px 10px 0; margin-bottom: -4px;
+    mask-image: linear-gradient(to right, var(--mask) calc(100% - 32px), transparent);   /* 오른쪽이 흐리면 "더 있어요" */
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links.at-end { mask-image: none; }   /* 끝까지 밀면 흐림 없앰 (app.js) */
+}
+
 /* 관리자 글쓰기 아이콘 (관리자 서버로 열었을 때만 나타남) */
 /* [골드+블랙] 글쓰기 버튼: 속은 검정 + 살짝 도드라진 양각
    색은 상단 메뉴와 통일 → 테두리는 검색창과 같은 선, 연필은 메뉴 글씨색. 마우스를 올리면 메뉴처럼 밝아지기만 해요 (움직임 없음) */
@@ -161,7 +194,7 @@ a   { color: inherit; text-decoration: none; }
 .write:active { transform: scale(0.94); box-shadow: var(--emboss-press); }
 .write svg { width: 18px; height: 18px; fill: none; stroke: var(--text-dim); stroke-width: 2; stroke-linejoin: round; transition: stroke 0.2s var(--ease); }
 .write:hover svg { stroke: var(--text); }
-.nav > a.write::after { display: none; }   /* 메뉴 글씨용 밑줄은 동그란 버튼에는 안 그려요 */
+:is(.nav, .nav-links) > a.write::after { display: none; }   /* 메뉴 글씨용 밑줄은 동그란 버튼에는 안 그려요 */
 
 /* ④ 공통 영역 */
 main { flex: 1; }
@@ -274,8 +307,12 @@ main { flex: 1; }
 @media (max-width: 800px) {
   /* 좁은 화면: 한 줄로 쌓기 — 사진(조금 작게) 위, 글씨 아래 */
   .feature-split { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px 5vw 64px; }
-  .feature-photo { max-width: 280px; }
+  .feature-photo { width: 100%; }               /* 태블릿: 폭 가득, 가로로 넓은 칸 */
+  .feature-photo img { aspect-ratio: 16 / 10; }
   .feature-text { padding-top: 0; }
+}
+@media (max-width: 600px) {
+  .feature-photo img { aspect-ratio: 3 / 4; }   /* 휴대폰: 아래 카테고리 사진처럼 세로 칸, 폭 가득 */
 }
 
 /* 흘러가는 최신 글 띠 — 화면 양끝까지 꽉 차게 */
