@@ -208,6 +208,7 @@ function renderHome() {
 // ③-0 대표 글 (bombmagazine 글 머리 참고): 왼쪽 = 3:4 사진, 오른쪽 = 글씨(왼쪽 정렬)
 function featureSplit(post) {
   const link = `${postHref(post)}`;
+  const lead = post.excerpt || sumOf(post);   // 메인 대표 글 아래 글: 소제목 (없으면 요약 → 본문 앞부분)
   return `
     <section class="feature-split" aria-label="대표 글">
       <a class="feature-photo" href="${link}" tabindex="-1" aria-hidden="true">
@@ -216,7 +217,7 @@ function featureSplit(post) {
       <div class="feature-text">
         <a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
         <h2><a href="${link}">${esc(post.title)}</a></h2>
-        ${sumOf(post) ? `<p class="feature-lead">${esc(sumOf(post))}</p>` : ""}
+        ${lead ? `<p class="feature-lead">${esc(lead)}</p>` : ""}
         <time datetime="${post.date}">${fmt(post.date)}</time>
         <a class="more" href="${link}">글 읽기</a>
       </div>
