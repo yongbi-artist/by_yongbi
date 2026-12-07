@@ -51,7 +51,7 @@
 - **등록 표시는 지우지 말 것:** Cloudflare DNS TXT `google-site-verification`, `index.html`의 `naver-site-verification`, robots.txt 의 `#DaumWebMasterTool`(`seo.js` `DAUM_VERIFY`), IndexNow 열쇠 `c3b3ac3cca0653bbb62b78e2ebd05b27.txt`.
 - **시험 방법:** 사용자에게 보여 줄 땐 **진짜 관리자**(새로고침)로 확인하게 하기 — 시험용 복사본 비밀번호(testpass123)를 설명 없이 알려 주면 "비밀번호를 바꿨냐"고 오해함. 내 시험은 `%TEMP%\yongbi-admintest`(포트 3001)에서. 쿠팡 검색 시험은 scratchpad 의 `run-test-server.js`가 `.env`에서 열쇠를 메모리로만 넘김(파일 복사 안 함). 시험용 복사본의 글·사진 데이터는 진짜와 다름(예전 깨진 쿠팡 박스 등).
 - **시험할 때 주의:** 사이트를 속이는 접속(브라우저·카톡 흉내 User-Agent) 쓰지 않기. 배포·푸시는 사용자가 말할 때만. `server.js`·`deploy.js`·`seo.js`를 고치면 관리자 서버를 다시 켜야 함(`stop-admin.cmd` 전체 경로로 실행 → `wscript admin\start-hidden.vbs`), 다시 켜면 사용자가 다시 로그인해야 한다고 꼭 알리기.
-- `c:\Users\kyp02\my-homepage\` 에 시험 스크린샷(png)이 많이 쌓여 있음(`about-*.png`, `layout-*.png`, `coupang-*.png` 등). 지우려면 사용자 승인.
+- `c:\Users\kyp02\my-homepage\` 의 시험 스크린샷 png 111개는 2026-12-07 사용자 승인으로 휴지통에 보냄. 새로 생기는 스크린샷도 지우려면 사용자 승인. `.playwright-mcp\` 폴더는 그대로 둠.
 
 ## 꼭 지킬 규칙
 - **항상 한국어로 대답하기.** 사용자는 웹 개발을 배우는 초보라서 쉬운 말로 설명해야 해요.
