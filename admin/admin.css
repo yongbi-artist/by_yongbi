@@ -197,8 +197,7 @@ textarea { resize: vertical; line-height: 1.7; }
 .badge.pin { color: var(--accent); }
 .pinned-row td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .pinned-row { background: var(--accent-soft); }
-.badge.pin.hero { background: var(--accent); color: var(--bg); border-color: var(--accent); }   /* 메인 대표 글: 골드로 채워서 구분 */
-/* 글 목록: 카테고리 이름 · 고정 배지를 카테고리 색으로 (메인 대표 배지는 골드 그대로)
+/* 글 목록: 카테고리 이름 · 고정 배지를 카테고리 색으로
    (2026-12-05) 색은 카테고리마다 관리자 "카테고리" 화면에서 정해요 → 줄마다 style="--c:색" 으로 넣어요 */
 #rows .cat[class*="c-"] { color: var(--c); }
 #rows .badge.pin[class*="c-"]:not(.hero) { color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }

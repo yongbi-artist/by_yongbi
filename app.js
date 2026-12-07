@@ -21,7 +21,7 @@ if (PREVIEW) {
 const sorted = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
 
 // [글 고정] 관리자 글 목록에서 "고정"한 글은 맨 위에, 고정한 순서대로 (pinned = 고정한 시각, 작을수록 먼저)
-//   쓰는 곳: 메인 대표 글(1번 고정 글), 메인 칼럼, 카테고리 페이지, youtube 목록
+//   쓰는 곳: 메인 카테고리 줄, 카테고리 페이지, youtube 목록 (메인 맨 위 대표 글은 고정과 상관없이 가장 최신 글)
 const pinValue = (p) => (p.pinned === true ? 1 : Number(p.pinned) || 0);
 const pinFirst = (list) => [...list].sort((a, b) =>
   (pinValue(a) || Number.MAX_SAFE_INTEGER) - (pinValue(b) || Number.MAX_SAFE_INTEGER) || b.date.localeCompare(a.date));
@@ -193,8 +193,8 @@ function card(post, size = "") {
 // ③ 메인(홈) — 매거진 구조
 //    위: 최신 글이 오른쪽에서 왼쪽으로 흘러가는 띠 → 가운데: 대표 글 1개 → 아래: 카테고리별 칼럼
 function renderHome() {
-  // [편집기 업그레이드] "메인 대표 글로 고정" 한 글이 있으면 그 글이 대표, 없으면 최신 글
-  const first = pinFirst(sorted)[0];   // 고정 글이 있으면 1번 고정 글, 없으면 최신 글
+  // 메인 대표 글 = 가장 최신 글 (2026-12-07 사용자 결정: 고정은 카테고리 안에서만 쓰고, 메인 대표는 따로 정하지 않아요)
+  const first = sorted[0];
   // [다듬기] 대표 글은 띠와 칼럼에서 빼요 → 같은 사진이 한 화면에 여러 번 나오지 않게
   const others = sorted.filter((p) => p !== first);
   view.innerHTML = `

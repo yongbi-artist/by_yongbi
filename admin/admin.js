@@ -201,7 +201,7 @@ async function pagePosts() {
     <header class="page-head">
       <div>
         <h1>글 목록</h1>
-        <p class="muted small">마음에 드는 글은 <b>고정</b>을 눌러 블로그 맨 위에 올려 두세요. 번호는 <b>카테고리마다 따로</b> 누른 순서대로 1, 2, 3… 이에요. 가장 먼저 고정한 글은 <b>메인 대표</b> 글이 돼요.</p>
+        <p class="muted small">마음에 드는 글은 <b>고정</b>을 눌러 블로그 맨 위에 올려 두세요. 번호는 <b>카테고리마다 따로</b> 누른 순서대로 1, 2, 3… 이에요. 메인 화면 맨 위 대표 글은 고정과 상관없이 <b>가장 최신 글</b>이에요.</p>
         <p class="muted">전체 ${posts.length}개 · 발행 ${published}개 · 예약 ${posts.filter((p) => p.status === "scheduled").length}개 · 임시저장 ${posts.filter((p) => p.status === "draft").length}개</p>
       </div>
       <a class="btn primary" href="#/posts/new">＋ 새 글 쓰기</a>
@@ -269,7 +269,6 @@ async function pagePosts() {
     for (const p of [...posts].filter(pinValue).sort((a, b) => pinValue(a) - pinValue(b)))
       pinNo.set(p.id, (perCat[p.category] = (perCat[p.category] || 0) + 1));
     // 메인 화면 맨 위 "대표 글" = 카테고리와 상관없이 가장 먼저 고정한 발행 글 (블로그 app.js 의 pinFirst 와 같은 규칙)
-    const hero = [...posts].filter((p) => pinValue(p) && p.status === "published").sort((a, b) => pinValue(a) - pinValue(b))[0];
     const list = posts.filter((p) =>
       (!status || p.status === status) && (!cat || p.category === cat) && p.title.toLowerCase().includes(q));
     visible = list;
@@ -282,7 +281,7 @@ async function pagePosts() {
         <td class="row-title"><a class="row-link" href="#/posts/${esc(p.id)}" title="눌러서 글 수정">${esc(p.title)}</a></td>
         <td><span class="cat c-cat" style="--c:${esc(catColor(p.category))}">${esc(LABELS[p.category] || p.category)}</span></td>
         <td>${esc(p.date)}</td>
-        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin c-cat" style="--c:${esc(catColor(p.category))}" title="${esc(LABELS[p.category] || p.category)} 카테고리 안에서 ${pinNo.get(p.id)}번째">고정 ${pinNo.get(p.id)}</span>` : ""}${hero && hero.id === p.id ? ` <span class="badge pin hero" title="메인 화면 맨 위 대표 글">메인 대표</span>` : ""}</td>
+        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin c-cat" style="--c:${esc(catColor(p.category))}" title="${esc(LABELS[p.category] || p.category)} 카테고리 안에서 ${pinNo.get(p.id)}번째">고정 ${pinNo.get(p.id)}</span>` : ""}</td>
         <td class="muted small">${p.updatedAt ? fmtTime(p.updatedAt) : "-"}</td>
         <td class="row-actions">
           <button type="button" class="btn small${pinNo.has(p.id) ? " pin-on" : ""}" data-pin aria-pressed="${pinNo.has(p.id)}">${pinNo.has(p.id) ? "고정 해제" : "고정"}</button>
@@ -448,7 +447,7 @@ async function pageEdit(id) {
             <label class="field">날짜 <span class="hint">최신 날짜 글이 메인 대표가 돼요</span>
               <input type="date" name="date">
             </label>
-            <label class="check-row"><input type="checkbox" name="pinned"> 맨 위에 고정 <span class="hint">글 목록의 고정 버튼과 같아요</span></label>
+            <label class="check-row"><input type="checkbox" name="pinned"> 카테고리 맨 위에 고정 <span class="hint">글 목록의 고정 버튼과 같아요</span></label>
           </section>
 
           <section class="panel">
