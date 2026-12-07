@@ -523,6 +523,28 @@ async function api(req, res, url) {
     return send(res, 200, post);
   }
 
+  // [고정 순서 바꾸기] { rank: 2 } → 이 글을 같은 카테고리 고정 글 중 2번째로
+  //   그 카테고리 고정 글들이 가진 순서 숫자들을 그대로 두고, 새 순서대로 나눠 줘요
+  //   → 다른 카테고리는 그대로, 나중에 새로 고정한 글은 여전히 맨 뒤에 붙어요
+  const orderMatch = pathname.match(/^\/api\/posts\/([a-z0-9]+)\/pin-order$/);
+  if (method === "PUT" && orderMatch) {
+    const posts = loadPosts();
+    const post = posts.find((p) => p.id === orderMatch[1]);
+    if (!post) return send(res, 404, { error: "글을 찾을 수 없어요" });
+    if (!pinValue(post)) return send(res, 400, { error: "고정한 글만 순서를 바꿀 수 있어요" });
+    const group = posts.filter((p) => p.category === post.category && pinValue(p)).sort((a, b) => pinValue(a) - pinValue(b));
+    const rank = Math.round(Number((await readJson(req)).rank));
+    if (!(rank >= 1 && rank <= group.length)) return send(res, 400, { error: `1부터 ${group.length} 사이로 골라 주세요` });
+    const values = group.map(pinValue);
+    for (let i = 1; i < values.length; i++) if (values[i] <= values[i - 1]) values[i] = values[i - 1] + 1;   // 같은 숫자(예전 true=1)가 겹치지 않게
+    const order = group.filter((p) => p !== post);
+    order.splice(rank - 1, 0, post);
+    order.forEach((p, i) => { p.pinned = values[i]; });
+    savePosts(posts);
+    console.log(`  📌 고정 순서 ${rank}번: ${post.title}`);
+    return send(res, 200, { ok: true });
+  }
+
   // 글 삭제
   if (method === "DELETE" && idMatch) {
     const posts = loadPosts();

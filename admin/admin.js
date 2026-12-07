@@ -268,7 +268,14 @@ async function pagePosts() {
     const perCat = {};
     for (const p of [...posts].filter(pinValue).sort((a, b) => pinValue(a) - pinValue(b)))
       pinNo.set(p.id, (perCat[p.category] = (perCat[p.category] || 0) + 1));
-    // 메인 화면 맨 위 "대표 글" = 카테고리와 상관없이 가장 먼저 고정한 발행 글 (블로그 app.js 의 pinFirst 와 같은 규칙)
+    // [고정 순서 직접 정하기] 고정 배지 = 번호 고르기 칸. 고르면 그 카테고리 고정 글 중 그 번째로 옮겨요
+    //   카테고리 안 고정 글이 하나뿐이면 고를 게 없으니 그냥 배지
+    const pinSelect = (p, no, total) => {
+      const label = `${LABELS[p.category] || p.category} 카테고리 안 고정 순서`;
+      if (total < 2) return `<span class="badge pin c-cat" style="--c:${esc(catColor(p.category))}" title="${esc(label)}">고정 1</span>`;
+      const opts = Array.from({ length: total }, (_, i) => `<option value="${i + 1}"${i + 1 === no ? " selected" : ""}>고정 ${i + 1}</option>`).join("");
+      return `<select class="badge pin pin-order c-cat" style="--c:${esc(catColor(p.category))}" data-pin-order aria-label="${esc(label)}" title="${esc(label)}: 번호를 고르면 그 자리로 옮겨요">${opts}</select>`;
+    };
     const list = posts.filter((p) =>
       (!status || p.status === status) && (!cat || p.category === cat) && p.title.toLowerCase().includes(q));
     visible = list;
@@ -281,7 +288,7 @@ async function pagePosts() {
         <td class="row-title"><a class="row-link" href="#/posts/${esc(p.id)}" title="눌러서 글 수정">${esc(p.title)}</a></td>
         <td><span class="cat c-cat" style="--c:${esc(catColor(p.category))}">${esc(LABELS[p.category] || p.category)}</span></td>
         <td>${esc(p.date)}</td>
-        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` <span class="badge pin c-cat" style="--c:${esc(catColor(p.category))}" title="${esc(LABELS[p.category] || p.category)} 카테고리 안에서 ${pinNo.get(p.id)}번째">고정 ${pinNo.get(p.id)}</span>` : ""}</td>
+        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` ${pinSelect(p, pinNo.get(p.id), perCat[p.category])}` : ""}</td>
         <td class="muted small">${p.updatedAt ? fmtTime(p.updatedAt) : "-"}</td>
         <td class="row-actions">
           <button type="button" class="btn small${pinNo.has(p.id) ? " pin-on" : ""}" data-pin aria-pressed="${pinNo.has(p.id)}">${pinNo.has(p.id) ? "고정 해제" : "고정"}</button>
@@ -360,6 +367,20 @@ async function pagePosts() {
   }));
   $("#q").addEventListener("input", draw);
   $("#fcat").addEventListener("change", draw);
+
+  // 고정 순서 고르기 칸: 번호를 바꾸면 서버에 알리고 목록을 다시 받아요
+  $("#rows").addEventListener("change", async (e) => {
+    const sel = e.target.closest("[data-pin-order]");
+    if (!sel) return;
+    const post = posts.find((p) => p.id === sel.closest("tr[data-id]").dataset.id);
+    try {
+      await call(`/api/posts/${post.id}/pin-order`, { method: "PUT", body: JSON.stringify({ rank: Number(sel.value) }) });
+      posts = (await call("/api/posts")).sort(byPin);
+      draw();
+      toast(`"${post.title}" 고정 ${sel.value}번으로 옮겼어요`);
+      refreshDeployBadge();
+    } catch (err) { toast(err.message, "error"); draw(); }
+  });
 
   // 표 안 버튼: 고정 · 삭제
   $("#rows").addEventListener("click", async (e) => {
