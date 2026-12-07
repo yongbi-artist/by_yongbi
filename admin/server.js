@@ -39,7 +39,7 @@ const CAT_DEFAULT = [
   { id: "video", name: "Video", layout: "grid", home: true, color: "#63e6e2" },
   { id: "youtube", name: "YouTube", layout: "list", home: false, color: "#ff8585" },
 ];
-const CAT_RESERVED = ["yongbi", "post", "tag", "main", "admin", "assets", "index", "404"];   // 블로그가 다른 데 쓰는 주소 이름
+const CAT_RESERVED = ["yongbi", "privacy", "post", "tag", "main", "admin", "assets", "index", "404"];   // 블로그가 다른 데 쓰는 주소 이름
 const SESSION_HOURS = 8;                                    // 로그인 유지 시간
 
 // 확장자 → 미디어 종류

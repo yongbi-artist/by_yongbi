@@ -813,6 +813,16 @@ function navCard(p, label, cls = "") {
     </a>`;
 }
 
+// ⑥-3 개인정보처리방침 (/main/privacy, 바닥글 링크): 내용은 privacy.js, 모양은 글 본문과 같게
+function renderPrivacy() {
+  document.title = "개인정보처리방침 · yongbi.cloud";
+  view.innerHTML = `
+    <article class="post privacy">
+      <header class="post-head"><h1>${esc(PRIVACY.title)}</h1></header>
+      <div class="post-content rich">${PRIVACY.html}</div>
+    </article>`;
+}
+
 // ⑦ 주소의 /main/ 뒷부분을 보고 어떤 화면을 그릴지 결정 (= 간단한 "라우터")
 //    /main → 메인, /main/music → 카테고리, /main/yongbi → 소개,
 //    /main/post/글-제목 → 글, /main/tag/여행 → 태그
@@ -850,6 +860,7 @@ function route() {
   }
   else if (CAT[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
+  else if (page === "privacy") renderPrivacy();
   else if (page === "") {
     renderHome();
     // [메인 주소] 메인은 yongbi.cloud/main 이에요. yongbi.cloud/ 로 들어와도 주소창을 /main 으로 바꿔 줘요

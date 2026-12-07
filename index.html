@@ -75,7 +75,7 @@
 
     <footer class="site-footer">
       <span class="logo">yongbi.cloud</span>
-      <p>&copy; 2026 yongbi.cloud</p>
+      <p><a class="footer-link" href="main/privacy">개인정보처리방침</a><span aria-hidden="true"> · </span>&copy; 2026<span class="footer-name"> yongbi.cloud</span></p>
     </footer>
 
     <!-- ③ 스크립트: 데이터(posts.js) 먼저, 그다음 화면 그리기(app.js) — 순서 중요! -->
@@ -92,7 +92,7 @@
          async = false → 적어 둔 순서대로 실행돼요 (글 데이터 → … → 화면 그리기) -->
     <script>
       const v = Date.now();
-      for (const file of ["posts.js", "profile.js", "categories.js", "slug.js", "md.js", "sanitize.js", "app.js"]) {
+      for (const file of ["posts.js", "profile.js", "categories.js", "privacy.js", "slug.js", "md.js", "sanitize.js", "app.js"]) {
         const s = document.createElement("script");
         s.src = file + "?v=" + v;
         s.async = false;

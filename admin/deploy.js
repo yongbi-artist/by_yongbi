@@ -28,7 +28,7 @@ const DOMAIN = "yongbi.cloud";                                    // Cloudflare 
 const SITE_URL = `https://${DOMAIN}/`;
 
 // 블로그 화면에 필요한 파일 (이것만 공개돼요)
-const PAGE_FILES = ["index.html", "styles.css", "content.css", "app.js", "slug.js", "md.js", "sanitize.js", "posts.js", "profile.js", "categories.js"];
+const PAGE_FILES = ["index.html", "styles.css", "content.css", "app.js", "slug.js", "md.js", "sanitize.js", "posts.js", "profile.js", "categories.js", "privacy.js"];
 // 샘플 미디어 폴더는 통째로
 const SAMPLE_DIRS = ["assets/images", "assets/video", "assets/audio"];
 // assets/uploads 는 "발행된 글·프로필에서 실제로 쓰는 파일"만 → 임시저장 글의 사진은 안 올라가요
@@ -135,6 +135,9 @@ function writeRoutes() {
   write("404.html", page({ noindex: true }));           // 없는 주소는 검색에 넣지 않아요
   write("main/yongbi.html", page({ title: "yongbi", url: "main/yongbi", body: B.yongbi,
     desc: (PROFILE.personas || []).map((r) => r.label).filter(Boolean).join(" · ") || PROFILE.headline }));
+  // 개인정보처리방침 (2026-12-07): 내용은 privacy.js 하나로 블로그 화면과 같게
+  const PRIVACY = vm.runInNewContext(fs.readFileSync(path.join(ROOT, "privacy.js"), "utf8") + ";PRIVACY");
+  write("main/privacy.html", page({ title: PRIVACY.title, desc: PRIVACY.desc, url: "main/privacy", body: `<h1>${escHtml(PRIVACY.title)}</h1>\n${PRIVACY.html}` }));
   for (const c of CATS) {
     const name = c.name.toLowerCase();
     write(`main/${c.id}.html`, page({ title: name, url: "main/" + c.id, body: B[c.id] }));

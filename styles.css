@@ -684,6 +684,9 @@ main { flex: 1; }
   font-size: 0.85rem;
 }
 .site-footer .logo { font-size: 1.2rem; }
+/* 바닥글 링크(개인정보처리방침): 평소엔 ©와 같은 흐린 글자, 올리면 밝게 + 밑줄 */
+.footer-link { color: inherit; text-decoration: none; }
+.footer-link:hover, .footer-link:focus-visible { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ⑧ 작은 화면 (4단계에서 자세히 배울 부분 — 맛보기) */
 @media (max-width: 800px) {
@@ -695,6 +698,8 @@ main { flex: 1; }
   .interests, .profile-links { justify-content: center; }
   .nav { gap: 18px; }
   .site-footer { padding: 10px 5vw; }   /* 휴대폰도 한 줄(로고 · ©): 늘 보이는 칸이라 낮게 */
+  .site-footer p { white-space: nowrap; }
+  .site-footer .footer-name { display: none; }   /* 왼쪽 로고와 같은 글자라 휴대폰에선 빼서 한 줄로 */
 }
 
 /* =========================================================
