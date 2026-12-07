@@ -195,13 +195,14 @@ function card(post, size = "") {
 function renderHome() {
   // 메인 대표 글 = 가장 최신 글 (2026-12-07 사용자 결정: 고정은 카테고리 안에서만 쓰고, 메인 대표는 따로 정하지 않아요)
   const first = sorted[0];
-  // [다듬기] 대표 글은 띠와 칼럼에서 빼요 → 같은 사진이 한 화면에 여러 번 나오지 않게
+  // 대표 글은 흘러가는 띠에서만 빼요 (바로 아래 대표 글과 겹치지 않게)
+  // 카테고리 줄은 그 카테고리의 최신 글을 빠짐없이 보여 줘요 (2026-12-07 사용자 요청: 대표 글도 자기 카테고리 줄에 나와요)
   const others = sorted.filter((p) => p !== first);
   view.innerHTML = `
     ${ticker(others.slice(0, 10))}
     ${featureSplit(first)}
     <section class="cat-rows" aria-label="카테고리별 새 글">
-      ${HOME_COLUMNS.map((cat) => catRow(cat, pinFirst(others))).join("")}
+      ${HOME_COLUMNS.map((cat) => catRow(cat, pinFirst(sorted))).join("")}
     </section>`;
 }
 

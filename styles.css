@@ -808,8 +808,10 @@ main { flex: 1; }
 
 /* 본문 */
 .post-content { max-width: var(--post-text); margin: 0 auto; font-size: 1.15rem; line-height: 1.9; color: var(--text-body); }
-/* 본문 속 영상(유튜브·비메오·내 영상)·갤러리·"전체" 크기 사진은 글 폭을 넘어 맨 위 영상과 같은 폭으로 */
-.post-content > figure:is(.youtube, .vimeo, .video, .gallery, .size-full),
+/* 영상(유튜브·비메오·내 영상)은 본문 글과 같은 폭 (2026-12-07 사용자 요청: 글보다 넓게 삐져나오지 않게, 맨 위 영상도 같게) */
+.post-hero:has(.embed, video) { max-width: var(--post-text); margin-left: auto; margin-right: auto; }
+/* 갤러리·"전체" 크기 사진은 글 폭을 넘어 넓게 */
+.post-content > figure:is(.gallery, .size-full),
 .post-content > .cols {   /* 단 나누기(2단·3단)도 넓게 */
   --wide: min(1024px, 100cqi);
   width: var(--wide); max-width: none;
