@@ -288,7 +288,7 @@ async function pagePosts() {
         <td class="row-title"><a class="row-link" href="#/posts/${esc(p.id)}" title="눌러서 글 수정">${esc(p.title)}</a></td>
         <td><span class="cat c-cat" style="--c:${esc(catColor(p.category))}">${esc(LABELS[p.category] || p.category)}</span></td>
         <td>${esc(p.date)}</td>
-        <td><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? ` ${pinSelect(p, pinNo.get(p.id), perCat[p.category])}` : ""}</td>
+        <td><div class="status-stack"><span class="badge ${p.status}">${esc(statusLabel(p))}</span>${pinNo.has(p.id) ? pinSelect(p, pinNo.get(p.id), perCat[p.category]) : ""}</div></td>
         <td class="muted small">${p.updatedAt ? fmtTime(p.updatedAt) : "-"}</td>
         <td class="row-actions">
           <button type="button" class="btn small${pinNo.has(p.id) ? " pin-on" : ""}" data-pin aria-pressed="${pinNo.has(p.id)}">${pinNo.has(p.id) ? "고정 해제" : "고정"}</button>
@@ -373,10 +373,22 @@ async function pagePosts() {
     const sel = e.target.closest("[data-pin-order]");
     if (!sel) return;
     const post = posts.find((p) => p.id === sel.closest("tr[data-id]").dataset.id);
+    // 바뀌기 전 번호를 적어 둬요 → 다시 그린 뒤 번호가 바뀐 줄에 색을 칠해서 "어디로 갔는지" 보이게
+    const ranks = () => new Map([...$("#rows").querySelectorAll("tr[data-id]")].map((tr) =>
+      [tr.dataset.id, tr.querySelector("[data-pin-order]")?.value]));
+    const before = ranks();
+    before.set(post.id, null);   // 고른 칸은 이미 새 값이라 비교에서 빼요
     try {
       await call(`/api/posts/${post.id}/pin-order`, { method: "PUT", body: JSON.stringify({ rank: Number(sel.value) }) });
       posts = (await call("/api/posts")).sort(byPin);
       draw();
+      // 옮긴 글 = 진한 색(pin-moved), 그 때문에 번호가 밀린 글 = 옅은 색(pin-shifted). 3초 뒤 천천히 사라져요
+      for (const [id, no] of ranks()) {
+        const tr = $("#rows").querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+        if (id === post.id) tr.classList.add("pin-moved");
+        else if (no && before.get(id) && before.get(id) !== no) tr.classList.add("pin-shifted");
+      }
+      $("#rows").querySelector(".pin-moved")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       toast(`"${post.title}" 고정 ${sel.value}번으로 옮겼어요`);
       refreshDeployBadge();
     } catch (err) { toast(err.message, "error"); draw(); }
