@@ -14,7 +14,7 @@ const POSTS = [
     "excerpt": "찬란했던 Janaese 80's은 끝났지만 나의 Janaese 80's는 끝나지 않았다.",
     "summary": "",
     "content": "",
-    "html": "<p><br></p><figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/lIT_HDABvaM\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p>아직 밤의 여운이 가지 않은 오전 6시의 새벽. 나는 출근길에 항상 Youtube Music으로 여러가지 음악을 듣고는 한다.</p><p>요즘 같은 추운날이면 묘하게 퓨쳐 펑크가 생각난다. 새벽까지 빛나는 네온사인에 꺼질 줄 모르는 환희가 가득한 80년대 일본을 담은 느낌의 퓨쳐 펑크.</p><p>묵직한 킥드럼 사운드가 귀에 맴돌고, 나는 지하철 안에서 내가 지내보지 못한 그 시절을 상상해보며 출근을 한다.</p><p>マクロスMACROSS 82-99 (이하&nbsp;<span style=\"font-size: 1.02rem\">MACROSS 82-99)의 작업물은 꽤나 인상적이었다. 일본인도 아닌 멕시코사람인 그가 일본의 감성을 정말 트렌디하게 녹여낸 것 같다. 완벽하게 100%는 아니더라도 그 시절을 정확히 꿰뚫고 있는 것 같은 느낌.</span></p><p>그의 이 시절 음악에 대한 사람은 아래 블로그의 인터뷰 번역에서도 확인해볼 수 있다.</p><a class=\"link-card\" href=\"https://m.blog.naver.com/porkpitch/221090628564\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lc-text\"><span class=\"lc-title\">マクロスMACROSS 82-99 인터뷰 번역</span><span class=\"lc-desc\">『AKIRA』、「베이퍼웨이브」、「프렌치 디스코」――퓨쳐 펑크 개척자의 배경에 다가가는 인터뷰&amp;#12...</span><span class=\"lc-site\">네이버 블로그 | sad vacation</span></span><img src=\"https://ssl.pstatic.net/static/blog/icon/og_270x270.png\" alt=\"\" loading=\"lazy\"></a>",
+    "html": "<p><br></p><figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/lIT_HDABvaM\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p><span style=\"font-size: medium\">아직 밤의 여운이 가지 않은 오전 6시의 새벽. 나는 출근길에 항상 Youtube Music으로 여러가지 음악을 듣고는 한다.</span></p><p><span style=\"font-size: medium\">요즘 같은 추운날이면 묘하게 퓨쳐 펑크가 생각난다. 새벽까지 빛나는 네온사인에 꺼질 줄 모르는 환희가 가득한 80년대 일본을 담은 느낌의 퓨쳐 펑크.</span></p><p><span style=\"font-size: medium\">묵직한 킥드럼 사운드가 귀에 맴돌고, 나는 지하철 안에서 내가 지내보지 못한 그 시절을 상상해보며 출근을 한다.</span></p><p><span style=\"font-size: medium\">マクロスMACROSS 82-99 (이하&nbsp;MACROSS 82-99)의 작업물은 꽤나 인상적이었다. 일본인도 아닌 멕시코사람인 그가 일본의 감성을 정말 트렌디하게 녹여낸 것 같다.&nbsp;</span></p><p><span style=\"font-size: medium\">완벽하게 100%는 아니더라도 그 시절을 정확히 꿰뚫고 있는 것 같은 느낌.</span></p><p><span style=\"font-size: medium\">그의 이 시절 음악에 대한 사랑은 아래 블로그의 인터뷰 번역에서도 확인해볼 수 있다.</span></p><a class=\"link-card\" href=\"https://m.blog.naver.com/porkpitch/221090628564\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lc-text\"><span class=\"lc-title\">マクロスMACROSS 82-99 인터뷰 번역</span><span class=\"lc-desc\">『AKIRA』、「베이퍼웨이브」、「프렌치 디스코」――퓨쳐 펑크 개척자의 배경에 다가가는 인터뷰&amp;#12...</span><span class=\"lc-site\">네이버 블로그 | sad vacation</span></span><img src=\"https://ssl.pstatic.net/static/blog/icon/og_270x270.png\" alt=\"\" loading=\"lazy\"></a>",
     "tags": [
       "MACROSS 82-99",
       "マクロスMACROSS 82-99",
@@ -43,7 +43,7 @@ const POSTS = [
       "용삐",
       "MIXMIX"
     ],
-    "pinned": 1796183511575,
+    "pinned": 1796609870101,
     "id": "mx5kyvuq37f422"
   },
   {
@@ -65,7 +65,7 @@ const POSTS = [
       "테크 하우스",
       "tech house"
     ],
-    "pinned": 1796183593136,
+    "pinned": 1796609878730,
     "id": "mx5l0eic14a526"
   },
   {
@@ -87,7 +87,7 @@ const POSTS = [
       "살사",
       "아프로큐반"
     ],
-    "pinned": 1796183515734,
+    "pinned": 1796609877606,
     "id": "mx5l36ux92c385"
   },
   {
@@ -107,7 +107,7 @@ const POSTS = [
       "mix by yongbi",
       "홈 메이드"
     ],
-    "pinned": 1796183590466,
+    "pinned": 1796609876723,
     "id": "mx5lbpg9944405"
   },
   {
@@ -120,7 +120,7 @@ const POSTS = [
     "content": "",
     "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JtrvXmEAx2g\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe><figcaption></figcaption></figure><p style=\"text-align: left\"><span style=\"color: rgb(217, 160, 102); font-size: 1.5em; font-weight: 600\">하늘에서 내리는 비 그리고 차분한 음악은 언제나 만족스러운 궁합이다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">대구 남구에서 진행한 LOOPSETTER의 프로젝트 LIGHT UP ON STAGE는 다양한 아티스트를 조명하고 그들의 음악을 소개하는 프로젝트입니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">이번 프로젝트의 소제목은 '결'으로 서로 다른 음악적 가치관을 가진 DJ들이 음악을 통해 자신의 이야기를 그려갑니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">저는 LIGHT UP ON STAGE&nbsp; '결' 프로젝트에서 차분하고 느린 템포의 트라이벌 , 다운템포 음악을 준비했습니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">아주 진한 다크 로스팅의 커피. 그리고 그 향 속에서 어우러지는 음악의 '결'을 함께 즐겨주시길 바래요.</span></p>",
     "tags": [],
-    "pinned": 1796608280140,
+    "pinned": 1796609855633,
     "id": "mx37u9pydda910"
   },
   {
