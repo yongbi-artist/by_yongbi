@@ -155,6 +155,8 @@ function writeRoutes() {
   write("robots.txt", SEO.robots());
   write("rss.xml", SEO.rss(POSTS, slugs));
   write(IndexNow.KEY_FILE, IndexNow.KEY);   // IndexNow 열쇠 파일 (공개용)
+  // 구글 애드센스 판매자 확인 파일 (2026-12-07): "이 사이트 광고는 이 게시자 것" 이라고 알려요. ID 는 index.html 의 애드센스 코드와 같게
+  write("ads.txt", "google.com, pub-3180242427929834, DIRECT, f08c47fec0942fa0\n");
   return n;
 }
 
