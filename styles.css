@@ -56,6 +56,9 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* [다듬기] 가로 스크롤이 절대 생기지 않게 (hidden 대신 clip) */
 html, body { overflow-x: clip; }
+/* 스크롤바 자리를 늘 비워 둬요: 글이 짧아 스크롤바가 없는 페이지(music 등)와 긴 페이지(메인·youtube·yongbi)의
+   화면 너비가 15px 달라서 메뉴·글 칸이 페이지마다 살짝 옆으로 밀려 보이던 문제 (2026-12-07) */
+html { scrollbar-gutter: stable; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -668,15 +671,19 @@ main { flex: 1; }
 .profile-links a:active { opacity: 0.75; }
 
 /* ⑦ 푸터 */
+/* 바닥글: 스크롤해도 늘 화면 아래에 붙어 있어요 (2026-12-07, 나중에 광고 칸을 넣을 자리)
+   sticky = 글 끝까지 내리면 원래 자리에 놓이고, 그 전에는 화면 아래에 붙어 따라와요. 늘 보이니까 높이는 낮게 */
 .site-footer {
+  position: sticky; bottom: 0; z-index: 9;
   display: flex; justify-content: space-between; align-items: center;
   margin-top: 80px;
-  padding: 44px 5vw;
+  padding: 14px 5vw;
+  border-top: 1px solid var(--line);
   background: var(--bg-deep);
   color: var(--text-dim);
   font-size: 0.85rem;
 }
-.site-footer .logo { font-size: 1.4rem; }
+.site-footer .logo { font-size: 1.2rem; }
 
 /* ⑧ 작은 화면 (4단계에서 자세히 배울 부분 — 맛보기) */
 @media (max-width: 800px) {
@@ -687,7 +694,7 @@ main { flex: 1; }
   .about-rule { margin: 24px auto; }
   .interests, .profile-links { justify-content: center; }
   .nav { gap: 18px; }
-  .site-footer { flex-direction: column; gap: 10px; text-align: center; }
+  .site-footer { padding: 10px 5vw; }   /* 휴대폰도 한 줄(로고 · ©): 늘 보이는 칸이라 낮게 */
 }
 
 /* =========================================================

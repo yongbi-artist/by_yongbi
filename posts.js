@@ -120,7 +120,7 @@ const POSTS = [
     "content": "",
     "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/JtrvXmEAx2g\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe><figcaption></figcaption></figure><p style=\"text-align: left\"><span style=\"color: rgb(217, 160, 102); font-size: 1.5em; font-weight: 600\">하늘에서 내리는 비 그리고 차분한 음악은 언제나 만족스러운 궁합이다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">대구 남구에서 진행한 LOOPSETTER의 프로젝트 LIGHT UP ON STAGE는 다양한 아티스트를 조명하고 그들의 음악을 소개하는 프로젝트입니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">이번 프로젝트의 소제목은 '결'으로 서로 다른 음악적 가치관을 가진 DJ들이 음악을 통해 자신의 이야기를 그려갑니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">저는 LIGHT UP ON STAGE&nbsp; '결' 프로젝트에서 차분하고 느린 템포의 트라이벌 , 다운템포 음악을 준비했습니다.</span></p><p style=\"text-align: left\"><span style=\"color: rgb(243, 233, 220); font-size: medium\">아주 진한 다크 로스팅의 커피. 그리고 그 향 속에서 어우러지는 음악의 '결'을 함께 즐겨주시길 바래요.</span></p>",
     "tags": [],
-    "pinned": 1796042953649,
+    "pinned": 1796608280140,
     "id": "mx37u9pydda910"
   },
   {
@@ -139,51 +139,6 @@ const POSTS = [
     ],
     "pinned": false,
     "id": "mx1i9k46393965"
-  },
-  {
-    "title": "비 오는 밤, 로파이 한 곡",
-    "category": "music",
-    "date": "2026-11-27",
-    "image": "assets/images/night-forest.jpg",
-    "excerpt": "창밖에 빗소리가 들리는 밤이면 꼭 꺼내 듣는 잔잔한 곡. 별이 보이는 숲을 상상하며 들어보세요.",
-    "id": "mx07eimbiqto",
-    "content": ""
-  },
-  {
-    "title": "노을 지는 산에 다녀왔어요",
-    "category": "blog",
-    "date": "2026-11-20",
-    "image": "assets/images/sunset-mountains.jpg",
-    "excerpt": "해가 산 뒤로 넘어가면서 하늘이 보라색으로 물들었어요. 정말 예뻤던 하루의 기록.",
-    "id": "mx07eimbeoci",
-    "content": ""
-  },
-  {
-    "title": "바다 앞 작은 카페, 솔직 후기",
-    "category": "review",
-    "date": "2026-11-15",
-    "image": "assets/images/coffee.jpg",
-    "excerpt": "통창 너머로 바다가 보이는 카페. 라떼 맛, 좌석, 분위기까지 꼼꼼하게 적어봤어요.",
-    "id": "mx07eimbny20",
-    "content": ""
-  },
-  {
-    "title": "요즘 자주 돌리는 LP 세 장",
-    "category": "music",
-    "date": "2026-11-11",
-    "image": "assets/images/vinyl.jpg",
-    "excerpt": "턴테이블을 들이고 나서 생긴 작은 습관. 아침마다 고르는 레코드 이야기.",
-    "id": "mx07eimbae99",
-    "content": ""
-  },
-  {
-    "title": "바다를 보며 생각 정리하기",
-    "category": "blog",
-    "date": "2026-11-06",
-    "image": "assets/images/ocean.jpg",
-    "excerpt": "파도 소리를 들으면 머릿속이 조용해지는 느낌이 들어요.",
-    "id": "mx07eimbtvbx",
-    "content": ""
   },
   {
     "title": "도심 루프탑 야경 리뷰",
