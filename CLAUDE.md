@@ -4,7 +4,7 @@
 
 ## ⭐ 지금 상태 (2026-12-07, 대화 끝날 때 정리)
 - **인터넷(yongbi.cloud)에 마지막 배포:** site `4b9d17a` (2026-12-07, 파일 76개, CLI `node admin/deploy.js`). 아래 작업 **전부 배포됨**.
-- **2026-12-07 (배포함 `4b9d17a`, 깃허브 푸시 아직):** ① 메인 아래 카테고리 줄 = 대표 글 포함 그 카테고리 최신 글(`renderHome` 의 `catRow(cat, pinFirst(sorted))`, 대표 글은 흐르는 띠에서만 뺌). ② 영상(본문 속·맨 위 대표 영상) = 본문 글 폭 760px(`styles.css` `.post-hero:has(.embed, video)`, 넓게 규칙에서 youtube·vimeo·video 뺌). 갤러리·전체 사진·단 나누기는 그대로 1024px.
+- **2026-12-07 (배포함 `4b9d17a`, 깃허브 main `ee13997` 푸시함):** ① 메인 아래 카테고리 줄 = 대표 글 포함 그 카테고리 최신 글(`renderHome` 의 `catRow(cat, pinFirst(sorted))`, 대표 글은 흐르는 띠에서만 뺌). ② 영상(본문 속·맨 위 대표 영상) = 본문 글 폭 760px(`styles.css` `.post-hero:has(.embed, video)`, 넓게 규칙에서 youtube·vimeo·video 뺌). 갤러리·전체 사진·단 나누기는 그대로 1024px.
 - **깃허브 `main`에 올라간 마지막 것:** `d719ce0` (2026-12-07). 코드 변경은 전부 푸시됨. 이 `CLAUDE.md` 마지막 정리만 커밋 안 함(다음 작업 기준점 커밋에 같이 넣으면 됨).
 - **관리자 서버:** 2026-12-05 에 최신 server·deploy·seo 로 다시 켬. 그 뒤 서버 쪽 파일은 안 고침 → 다시 켤 필요 없음. 관리자 화면 파일(admin.js·css)은 새로고침만 하면 됨.
 - **시험용 복사본** `%TEMP%yongbi-admintest` (포트 3001): 대화 끝에 꺼 둠. 다시 쓸 땐 진짜 블로그 파일·`posts.js`·`categories.js`·`assets/uploads/` 를 먼저 복사(새로 올린 사진이 없으면 썸네일이 깨져 보임 — 12-07 사용자가 "에러"로 착각). 웨일로 휴대폰·태블릿 보기: `--app=주소 --window-size=420,900`(휴대폰)·`784,1000`(태블릿).
