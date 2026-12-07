@@ -21,8 +21,8 @@
     <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
-    <link rel="stylesheet" href="styles.css?v=mxcnxobg">
-    <link rel="stylesheet" href="content.css?v=mxcnxobg">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <link rel="stylesheet" href="styles.css?v=mxco5iyz">
+    <link rel="stylesheet" href="content.css?v=mxco5iyz">   <!-- 글 본문 모양 (편집기와 똑같이) -->
     <!-- [검색엔진] 배포할 때 글 본문을 HTML 안(.prerender)에 미리 넣어 둬요 → 네이버처럼 자바스크립트를 잘 안 읽는 검색 로봇도 글을 읽어요.
          방문자 화면은 app.js 가 그리니까, 자바스크립트가 켜져 있으면 미리 넣은 글은 숨겨요 (같은 내용이 두 번 보이거나 깜빡이지 않게) -->
     <script>document.documentElement.classList.add("js");</script>
@@ -91,7 +91,7 @@
 
     <footer class="site-footer">
       <span class="logo">yongbi.cloud</span>
-      <p>&copy; 2026 yongbi.cloud</p>
+      <p><a class="footer-link" href="main/privacy">개인정보처리방침</a><span aria-hidden="true"> · </span>&copy; 2026<span class="footer-name"> yongbi.cloud</span></p>
     </footer>
 
     <!-- ③ 스크립트: 데이터(posts.js) 먼저, 그다음 화면 그리기(app.js) — 순서 중요! -->
@@ -108,7 +108,7 @@
          async = false → 적어 둔 순서대로 실행돼요 (글 데이터 → … → 화면 그리기) -->
     <script>
       const v = Date.now();
-      for (const file of ["posts.js", "profile.js", "categories.js", "slug.js", "md.js", "sanitize.js", "app.js"]) {
+      for (const file of ["posts.js", "profile.js", "categories.js", "privacy.js", "slug.js", "md.js", "sanitize.js", "app.js"]) {
         const s = document.createElement("script");
         s.src = file + "?v=" + v;
         s.async = false;

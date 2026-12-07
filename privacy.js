@@ -1,0 +1,48 @@
+// 개인정보처리방침 (2026-12-07 처음 만듦) — 블로그 /main/privacy 페이지와 배포(검색엔진용 본문)가 같이 써요
+//   문의 이메일은 CONTACT 한 곳만 바꾸면 돼요. 비어 있으면 이메일 줄은 안 나와요
+//   ⚠ 블로그가 쓰는 바깥 서비스(광고·번역·글꼴·플레이어·제휴 링크)가 바뀌면 이 내용도 같이 고쳐요
+const PRIVACY = (() => {
+  const CONTACT = "contact@yongbi.cloud";
+  const UPDATED = "2026년 12월 7일";
+  const a = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text || href}</a>`;
+  const html = `
+<p>yongbi.cloud(이하 "이 블로그")는 방문자의 개인정보를 소중히 여기며, 「개인정보 보호법」 등 관련 법령을 지키기 위해 노력합니다. 이 방침은 이 블로그를 이용할 때 어떤 정보가 어떻게 다루어지는지 알려 드립니다.</p>
+
+<h2>1. 이 블로그가 직접 모으는 개인정보</h2>
+<p>이 블로그에는 회원가입, 댓글, 문의 양식이 없습니다. 그래서 이름, 이메일, 전화번호 같은 개인정보를 직접 모으거나 저장하지 않습니다.</p>
+
+<h2>2. 광고 (Google 애드센스)</h2>
+<p>이 블로그는 Google 애드센스 광고를 싣습니다.</p>
+<ul>
+<li>Google을 비롯한 제3자 광고 업체는 쿠키를 사용하여, 방문자가 이 블로그나 다른 웹사이트를 이전에 방문한 기록을 바탕으로 광고를 보여 줍니다.</li>
+<li>Google은 광고 쿠키를 사용하여 방문자가 이 블로그나 인터넷의 다른 사이트를 방문한 기록에 따라 Google과 파트너가 광고를 보여 줄 수 있게 합니다.</li>
+<li>맞춤 광고는 ${a("https://adssettings.google.com", "Google 광고 설정")}에서 끌 수 있습니다. 제3자 업체의 맞춤 광고 쿠키는 ${a("https://www.aboutads.info/choices/", "www.aboutads.info")}에서 끌 수 있습니다.</li>
+<li>Google이 이 정보를 어떻게 쓰는지는 ${a("https://policies.google.com/technologies/partner-sites", "Google 파트너 사이트 정보 사용 방식")}에서 볼 수 있습니다.</li>
+</ul>
+
+<h2>3. 그 밖에 이 블로그가 쓰는 바깥 서비스</h2>
+<p>아래 서비스는 각 회사의 서버에서 직접 불러옵니다. 이때 방문자의 IP 주소, 브라우저 정보 같은 접속 정보가 그 회사에 전달될 수 있으며, 각 회사의 개인정보처리방침을 따릅니다.</p>
+<ul>
+<li><strong>번역 (Google 번역)</strong> — 위쪽 국기 버튼을 누르면 Google 번역을 불러오고, 고른 언어를 기억하기 위해 <code>googtrans</code> 쿠키를 저장합니다. 한국어 국기를 누르면 이 쿠키를 지웁니다.</li>
+<li><strong>글꼴 (Google Fonts, jsDelivr)</strong> — 글자 모양 파일을 받아 옵니다.</li>
+<li><strong>영상·음악 (YouTube, Vimeo, SoundCloud, Spotify, Instagram)</strong> — 글 안에 들어간 플레이어와 썸네일은 각 서비스에서 불러오며, 재생할 때 그 서비스의 쿠키가 쓰일 수 있습니다.</li>
+<li><strong>제휴 링크 (쿠팡 파트너스, 네이버 쇼핑 커넥트)</strong> — 일부 글에는 제휴 링크가 있으며, 이를 통해 구매하면 이 블로그 운영자가 일정액의 수수료를 받습니다. 링크를 누르면 해당 쇼핑몰이 쿠키로 구매를 확인하며, 이 블로그는 구매자의 개인정보를 받지 않습니다.</li>
+<li><strong>사이트 운영 (GitHub Pages, Cloudflare)</strong> — 이 블로그는 GitHub Pages에 올려 두고, 도메인은 Cloudflare로 연결합니다. 이 과정에서 보안과 운영을 위해 접속 기록(IP 주소, 접속 시각, 브라우저 정보)이 남을 수 있습니다.</li>
+</ul>
+
+<h2>4. 쿠키를 거부하는 방법</h2>
+<p>브라우저 설정에서 쿠키 저장을 거부하거나 저장된 쿠키를 지울 수 있습니다. 쿠키를 거부해도 글을 읽는 데에는 문제가 없지만, 번역 언어 기억이나 일부 플레이어가 제대로 동작하지 않을 수 있습니다.</p>
+
+<h2>5. 문의</h2>
+<p>개인정보와 관련한 문의는 아래로 연락해 주세요.</p>
+<ul>
+<li>운영자: yongbi</li>
+${CONTACT ? `<li>이메일: <a href="mailto:${CONTACT}">${CONTACT}</a></li>` : ""}
+</ul>
+
+<h2>6. 방침의 변경</h2>
+<p>이 방침이 바뀌면 이 페이지에 바로 알립니다.</p>
+<p>시행일: ${UPDATED}</p>
+`;
+  return { title: "개인정보처리방침", desc: "yongbi.cloud 개인정보처리방침: 광고(Google 애드센스)·쿠키·바깥 서비스 안내", html };
+})();
