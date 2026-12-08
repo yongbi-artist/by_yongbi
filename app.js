@@ -333,7 +333,8 @@ function ytItem(p) {
       </a>
       <div class="yt-text">
         <h3><a href="${href}">${esc(p.title)}</a></h3>
-        ${sumOf(p) ? `<p class="yt-desc">${esc(sumOf(p))}</p>` : ""}
+        ${p.excerpt ? `<p class="yt-lead">${esc(p.excerpt)}</p>` : ""}
+        ${sumOf(p) && sumOf(p) !== p.excerpt ? `<p class="yt-desc">${esc(sumOf(p))}</p>` : ""}
         <time datetime="${p.date}">${fmt(p.date)}</time>
       </div>
     </article>`;

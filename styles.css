@@ -952,6 +952,12 @@ iframe.yt-live { transform: scale(1.04); }
 }
 .yt-text h3 a { transition: color 0.2s ease; }
 .yt-item:hover h3 a, .yt-text h3 a:focus-visible { color: var(--accent); }
+/* 소제목 (2026-12-08 사용자 요청): 제목과 설명 사이, 금색 */
+.yt-lead {
+  margin-top: 10px;
+  font-weight: 500; font-size: 1.05rem; line-height: 1.6;
+  color: var(--accent);
+}
 .yt-desc {
   margin-top: 14px;
   font-weight: 300; font-size: 1rem; line-height: 1.75;
