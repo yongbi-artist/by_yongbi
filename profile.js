@@ -8,6 +8,7 @@ const PROFILE = {
   "name": "yongbi",
   "headline": "안녕하세요, 용삐입니다.",
   "avatar": "assets/uploads/1795860076900-김영필.jpg",
+  "avatarPos": "",
   "bio": "글을 쓰고 곡을 씁니다.\n기록하는 것 자체에 큰 의미를 두고 있진 않지만\n내가 걸어가는 발자취가 큰 의미가 있기를 바랍니다.",
   "interests": [
     "음악",
@@ -19,8 +20,8 @@ const PROFILE = {
   "personas": [
     {
       "label": "직장인",
-      "photo": "assets/uploads/1796276177123-김영필.jpg",
-      "photoPos": "",
+      "photo": "assets/uploads/1796773988936-IMG_8570.jpg",
+      "photoPos": "50% 65%",
       "color": "#ffffff",
       "portfolio": "",
       "headline": "평일 낮에는 일하는 사람",
@@ -44,7 +45,7 @@ const PROFILE = {
       "label": "DJ",
       "photo": "assets/uploads/1796276200991-IMG_2771.jpg",
       "photoPos": "",
-      "color": "#1f3a7a",
+      "color": "#38c6f4",
       "portfolio": "",
       "headline": "밤에는 음악을 트는 사람",
       "bio": "하우스와 트라이벌 하우스, 일렉트로니카를 오가며 공간에 어울리는 흐름을 만듭니다. 카페와 작은 무대에서 주로 플레이해요.",
@@ -65,9 +66,9 @@ const PROFILE = {
     },
     {
       "label": "퍼커셔니스트",
-      "photo": "assets/uploads/1796276247060-IMG_4464.jpg",
-      "photoPos": "",
-      "color": "#1b5e3f",
+      "photo": "assets/uploads/1796773794453-KakaoTalk_20261209_084820244.jpg",
+      "photoPos": "50% 50%",
+      "color": "#2fd4a0",
       "portfolio": "",
       "headline": "손으로 리듬을 만드는 사람",
       "bio": "카혼과 젬베, 핸드 퍼커션으로 밴드와 합주합니다. 노래 뒤에서 박자를 단단하게 받쳐 주는 일을 좋아해요.",

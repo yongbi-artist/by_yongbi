@@ -12,6 +12,23 @@
     <!-- 새 글 목록(RSS): 네이버 서치어드바이저·구독 앱이 새 글을 빨리 알아요. 배포 때 rss.xml 을 만들어요 -->
     <!-- 구글 애드센스 (2026-12-07 연결): 게시자 ID ca-pub-3180242427929834 · 사이트 확인과 광고에 써요. 짝꿍 파일 ads.txt 는 배포 때 만들어요(deploy.js) -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3180242427929834" crossorigin="anonymous"></script>
+    <!-- 구글 애널리틱스 GA4 (방문 통계): GA_ID 에 측정 ID(G-…)를 넣으면 켜져요. 비어 있으면 아무것도 안 해요
+         yongbi.cloud 에서 볼 때만 세요 → 컴퓨터 안(localhost)·관리자 미리보기(?preview=1)는 방문으로 안 세요
+         글을 옮겨 다니는 것(주소만 바뀌는 것)은 GA4 의 "브라우저 기록 기반 페이지 변경"(기본 켜짐)이 세요 -->
+    <script>
+      (function () {
+        var GA_ID = "";
+        if (!GA_ID || !/^(www\.)?yongbi\.cloud$/.test(location.hostname) || /[?&]preview=1/.test(location.search)) return;
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { dataLayer.push(arguments); };
+        gtag("js", new Date());
+        gtag("config", GA_ID);
+      })();
+    </script>
     <link rel="alternate" type="application/rss+xml" title="yongbi.cloud" href="https://yongbi.cloud/rss.xml">
 
     <!-- 웹폰트: 로고·약력 이름용 이탤릭(Playfair Display) + 약력 한글 이름용 나눔명조(Nanum Myeongjo) + 영어 제목용 Space Grotesk + 한글 Pretendard -->
@@ -21,8 +38,8 @@
     <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
-    <link rel="stylesheet" href="styles.css?v=mxeju2a7">
-    <link rel="stylesheet" href="content.css?v=mxeju2a7">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <link rel="stylesheet" href="styles.css?v=mxfcvyy7">
+    <link rel="stylesheet" href="content.css?v=mxfcvyy7">   <!-- 글 본문 모양 (편집기와 똑같이) -->
     <!-- [검색엔진] 배포할 때 글 본문을 HTML 안(.prerender)에 미리 넣어 둬요 → 네이버처럼 자바스크립트를 잘 안 읽는 검색 로봇도 글을 읽어요.
          방문자 화면은 app.js 가 그리니까, 자바스크립트가 켜져 있으면 미리 넣은 글은 숨겨요 (같은 내용이 두 번 보이거나 깜빡이지 않게) -->
     <script>document.documentElement.classList.add("js");</script>
@@ -87,6 +104,7 @@
 <li>맞춤 광고는 <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google 광고 설정</a>에서 끌 수 있습니다. 제3자 업체의 맞춤 광고 쿠키는 <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener">www.aboutads.info</a>에서 끌 수 있습니다.</li>
 <li>Google이 이 정보를 어떻게 쓰는지는 <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">Google 파트너 사이트 정보 사용 방식</a>에서 볼 수 있습니다.</li>
 </ul>
+
 
 <h2>3. 그 밖에 이 블로그가 쓰는 바깥 서비스</h2>
 <p>아래 서비스는 각 회사의 서버에서 직접 불러옵니다. 이때 방문자의 IP 주소, 브라우저 정보 같은 접속 정보가 그 회사에 전달될 수 있으며, 각 회사의 개인정보처리방침을 따릅니다.</p>
