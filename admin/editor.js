@@ -720,7 +720,40 @@
       const b = e.target.closest("[data-cmd]");
       if (b) actions[b.dataset.cmd](b);
     });
-    blockSel.addEventListener("change", () => exec("formatBlock", blockSel.value));
+    blockSel.addEventListener("change", () => {
+      exec("formatBlock", blockSel.value);
+      if (/^h[234]$/.test(blockSel.value)) cleanHeadings();
+    });
+    // [제목 모양 지키기] (2026-12-08 사용자: 글을 골라 제목으로 바꿔도 반응이 없어요)
+    //   본문 글자에 크기(span style="font-size")가 걸려 있으면 브라우저가 제목으로 바꾸면서
+    //   그 크기에 "font-weight: normal" 까지 붙여 원래 모양을 지켜 버려요 → 제목이 돼도 본문과 똑같이 보였어요
+    //   → 고른 범위에 걸친 제목 안의 글자 크기·굵기 설정을 지워 제목 모양이 그대로 보이게 해요
+    function cleanHeadings() {
+      const s = getSelection();
+      if (!s.rangeCount) return;
+      const r = s.getRangeAt(0);
+      let touched = false;
+      const hit = [...body.querySelectorAll("h2, h3, h4")].filter((h) => r.intersectsNode(h));
+      for (const h of hit) {
+        for (const el of h.querySelectorAll("[style]")) {
+          el.style.removeProperty("font-size");
+          el.style.removeProperty("font-weight");
+          if (!el.getAttribute("style").trim()) el.removeAttribute("style");
+          touched = true;
+        }
+        for (const el of h.querySelectorAll("span:not([class]):not([style])")) el.replaceWith(...el.childNodes);   // 빈 껍데기 span 풀기
+        for (const el of h.querySelectorAll("font[size]")) el.removeAttribute("size");
+      }
+      if (!touched) return;
+      // span 을 풀면 고른 범위가 흐트러질 수 있어서, 바꾼 제목들 전체를 다시 골라 둬요
+      const nr = document.createRange();
+      nr.setStart(hit[0], 0);
+      nr.setEnd(hit[hit.length - 1], hit[hit.length - 1].childNodes.length);
+      s.removeAllRanges();
+      s.addRange(nr);
+      saveRange();
+      changed();
+    }
     sizeSel.addEventListener("change", () => exec("fontSize", sizeSel.value));
 
     // ---------- 고른 블록 전용 도구 (사진 크기, 표 줄 추가 등) ----------
