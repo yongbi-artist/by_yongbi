@@ -3,7 +3,7 @@
 새 대화를 시작하면 Claude가 이 파일을 먼저 읽어요. 지금까지 한 일과 지켜야 할 규칙을 모아 두었어요.
 
 ## ⭐ 지금 상태 (2026-12-07, 대화 끝날 때 정리)
-- **인터넷(yongbi.cloud)에 마지막 배포:** site `6f057aa` (2026-12-08, 애드센스·개인정보처리방침·aespa 글 제목 고친 것까지)
+- **인터넷(yongbi.cloud)에 마지막 배포:** site `d43ffe3` (2026-12-08, 파일 85개 — youtube 목록 소제목까지)
 - **2026-12-07: 고정 순서 직접 정하기 (배포함 `97b0823`, 깃허브 main 푸시함, 관리자 서버 다시 켬):** 관리자 글 목록의 "고정 N" 배지 = 번호 고르는 칸(`admin.js` `pinSelect`, 카테고리 안 고정 글 2개 이상일 때만, `admin.css` `select.pin-order`). 고르면 `PUT /api/posts/:id/pin-order {rank}`(`server.js`) → 그 카테고리 고정 글들의 pinned 숫자를 새 순서대로 나눠 줌(다른 카테고리 그대로, 새로 고정한 글은 여전히 맨 뒤). 시험용 3001 에서 API·화면 확인함. ⚠ 사용자가 "반영 안 됨"이라 한 건 블로그에 배포를 안 해서였음(관리자 순서 ≠ 인터넷 posts.js) — 순서 바꾼 뒤 배포해야 블로그에 보인다고 안내. 그 뒤 **번호 바꾼 직후 색 표시** 추가(옮긴 줄 `pin-moved` 진한 골드 + 왼쪽 굵은 띠, 밀려난 줄 `pin-shifted` 옅은 골드, 3초 뒤 원래 색, `admin.css` `@keyframes pin-flash`). 상태 칸 `.status-stack`(inline-grid): 고정 칸 폭 = 위 발행됨 배지 폭(고정 칸에 `contain: inline-size`, 51.9px 같음 확인). Playwright MCP 가 다른 창에 잡혀 있으면 scratchpad `pin-ui-test.js` 처럼 npx 캐시의 playwright 로 크롬을 따로 띄워 시험.
 - **2026-12-07 (배포함 `4b9d17a`, 깃허브 main `ee13997` 푸시함):** ① 메인 아래 카테고리 줄 = 대표 글 포함 그 카테고리 최신 글(`renderHome` 의 `catRow(cat, pinFirst(sorted))`, 대표 글은 흐르는 띠에서만 뺌). ② 영상(본문 속·맨 위 대표 영상) = 본문 글 폭 760px(`styles.css` `.post-hero:has(.embed, video)`, 넓게 규칙에서 youtube·vimeo·video 뺌). 갤러리·전체 사진·단 나누기는 그대로 1024px.
 - **깃허브 `main`에 올라간 마지막 것:** `d719ce0` (2026-12-07). 코드 변경은 전부 푸시됨. 이 `CLAUDE.md` 마지막 정리만 커밋 안 함(다음 작업 기준점 커밋에 같이 넣으면 됨).
@@ -54,6 +54,8 @@
 - `c:\Users\kyp02\my-homepage\` 의 시험 스크린샷 png 111개는 2026-12-07 사용자 승인으로 휴지통에 보냄. 새로 생기는 스크린샷도 지우려면 사용자 승인. `.playwright-mcp\` 폴더는 그대로 둠.
 
 - **2026-12-08: 편집기 제목 바꾸기 고침 (깃허브 main 푸시함, 관리자 화면 파일만 → 새로고침):** 글자 크기(span font-size)가 걸린 글을 골라 "큰/중간/작은 제목"으로 바꾸면 브라우저가 `font-weight: normal`까지 붙여 본문과 똑같이 보였음(사용자: "반응이 없어", aespa 글의 h4 "차갑고 강렬한…"이 실제로 그렇게 저장됨). `editor.js` `cleanHeadings`: 제목으로 바꾼 뒤 고른 범위의 h2~h4 안 font-size·font-weight 지우고 빈 span 풀기. 이미 저장된 그 줄은 사용자가 골라서 "본문" → "작은 제목"으로 다시 고르면 고쳐짐(시험함).
+
+- **2026-12-08: youtube 목록에 소제목 (배포함 `d43ffe3`, 깃허브 main 푸시함):** 제목과 설명(요약) 사이에 글의 소제목(`excerpt`)을 금색(`--accent`)으로(`app.js` `ytItem` 의 `.yt-lead`, `styles.css`). 소제목이 없으면 안 나옴, 설명이 소제목과 같으면 설명은 뺌. youtube 글 5개 모두 소제목 있음.
 
 ## 꼭 지킬 규칙
 - **항상 한국어로 대답하기.** 사용자는 웹 개발을 배우는 초보라서 쉬운 말로 설명해야 해요.
