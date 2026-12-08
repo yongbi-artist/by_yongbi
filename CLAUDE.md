@@ -3,7 +3,7 @@
 새 대화를 시작하면 Claude가 이 파일을 먼저 읽어요. 지금까지 한 일과 지켜야 할 규칙을 모아 두었어요.
 
 ## ⭐ 지금 상태 (2026-12-07, 대화 끝날 때 정리)
-- **인터넷(yongbi.cloud)에 마지막 배포:** site `4484ec3` (2026-12-07, 파일 79개 — 애드센스 코드·ads.txt·개인정보처리방침 포함) (2026-12-07, 파일 76개, CLI `node admin/deploy.js`). 아래 작업 **전부 배포됨**.
+- **인터넷(yongbi.cloud)에 마지막 배포:** site `6f057aa` (2026-12-08, 애드센스·개인정보처리방침·aespa 글 제목 고친 것까지)
 - **2026-12-07: 고정 순서 직접 정하기 (배포함 `97b0823`, 깃허브 main 푸시함, 관리자 서버 다시 켬):** 관리자 글 목록의 "고정 N" 배지 = 번호 고르는 칸(`admin.js` `pinSelect`, 카테고리 안 고정 글 2개 이상일 때만, `admin.css` `select.pin-order`). 고르면 `PUT /api/posts/:id/pin-order {rank}`(`server.js`) → 그 카테고리 고정 글들의 pinned 숫자를 새 순서대로 나눠 줌(다른 카테고리 그대로, 새로 고정한 글은 여전히 맨 뒤). 시험용 3001 에서 API·화면 확인함. ⚠ 사용자가 "반영 안 됨"이라 한 건 블로그에 배포를 안 해서였음(관리자 순서 ≠ 인터넷 posts.js) — 순서 바꾼 뒤 배포해야 블로그에 보인다고 안내. 그 뒤 **번호 바꾼 직후 색 표시** 추가(옮긴 줄 `pin-moved` 진한 골드 + 왼쪽 굵은 띠, 밀려난 줄 `pin-shifted` 옅은 골드, 3초 뒤 원래 색, `admin.css` `@keyframes pin-flash`). 상태 칸 `.status-stack`(inline-grid): 고정 칸 폭 = 위 발행됨 배지 폭(고정 칸에 `contain: inline-size`, 51.9px 같음 확인). Playwright MCP 가 다른 창에 잡혀 있으면 scratchpad `pin-ui-test.js` 처럼 npx 캐시의 playwright 로 크롬을 따로 띄워 시험.
 - **2026-12-07 (배포함 `4b9d17a`, 깃허브 main `ee13997` 푸시함):** ① 메인 아래 카테고리 줄 = 대표 글 포함 그 카테고리 최신 글(`renderHome` 의 `catRow(cat, pinFirst(sorted))`, 대표 글은 흐르는 띠에서만 뺌). ② 영상(본문 속·맨 위 대표 영상) = 본문 글 폭 760px(`styles.css` `.post-hero:has(.embed, video)`, 넓게 규칙에서 youtube·vimeo·video 뺌). 갤러리·전체 사진·단 나누기는 그대로 1024px.
 - **깃허브 `main`에 올라간 마지막 것:** `d719ce0` (2026-12-07). 코드 변경은 전부 푸시됨. 이 `CLAUDE.md` 마지막 정리만 커밋 안 함(다음 작업 기준점 커밋에 같이 넣으면 됨).
