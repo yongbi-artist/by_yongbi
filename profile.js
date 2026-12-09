@@ -20,8 +20,8 @@ const PROFILE = {
   "personas": [
     {
       "label": "직장인",
-      "photo": "assets/uploads/1796773988936-IMG_8570.jpg",
-      "photoPos": "50% 65%",
+      "photo": "assets/uploads/1796776716816-111.jpg",
+      "photoPos": "50% 50%",
       "color": "#ffffff",
       "portfolio": "",
       "headline": "평일 낮에는 일하는 사람",
