@@ -44,6 +44,7 @@
     gallery: I('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>'),
     media: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>'),
     embed: I('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 6l-2 12"/>'),
+    file: I('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/>'),
     card: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h4"/><rect x="15" y="9" width="3" height="6"/>'),
     shop: I('<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
     cols: I('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16"/>'),
@@ -90,6 +91,18 @@
     if (m.kind === "image") return `<figure class="img size-l align-center"><img src="${src}" alt="" loading="lazy"><figcaption></figcaption></figure>`;
     if (m.kind === "video") return `<figure class="media video"><video src="${src}" controls playsinline preload="metadata"></video><figcaption></figcaption></figure>`;
     return `<figure class="media audio"><audio src="${src}" controls preload="metadata"></audio><figcaption></figcaption></figure>`;
+  }
+
+  // [파일 받기 카드] (2026-12-11) 본문에서 PDF 를 내려받게: 누르면 파일이 저장돼요(download)
+  //   m = 미디어 목록의 파일 { path, name, size }, label = 카드에 보일 이름(없으면 파일 이름에서 올린 시각을 뺀 것)
+  const fileLabel = (m) => m.name.replace(/^\d{10,}-/, "").replace(/\.[^.]+$/, "").replace(/_/g, " ").trim() || "파일";
+  const fileSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB");
+  function fileHTML(m, label = fileLabel(m)) {
+    const ext = (m.name.match(/\.([^.]+)$/) || [, "file"])[1].toUpperCase();
+    return `<figure class="file"><a class="file-dl" href="${esc(rootPath(m.path))}" download="${esc(label)}.${esc(ext.toLowerCase())}">` +
+      `<span class="file-ic">${esc(ext)}</span>` +
+      `<span class="file-info"><strong class="file-name">${esc(label)}</strong><small class="file-meta">${esc(ext)} · ${fileSize(m.size || 0)}</small></span>` +
+      `<span class="file-btn">내려받기</span></a></figure>`;
   }
 
   function galleryHTML(images) {
@@ -408,6 +421,7 @@
           ${btn("image", "사진", ICON.image + "<span>사진</span>")}
           ${btn("gallery", "사진 여러 장", ICON.gallery + "<span>갤러리</span>")}
           ${btn("media", "영상·음악 (링크 또는 내 파일)", ICON.media + "<span>영상·음악</span>")}
+          ${opts.pick ? btn("file", "파일 받기 (PDF 를 올리거나 골라서, 방문자가 내려받는 카드)", ICON.file + "<span>파일</span>") : ""}
           ${btn("embed", "HTML 코드 넣기 (쿠팡 파트너스 iframe·HTML 코드, 퍼가기 코드 등)", ICON.embed + "<span>HTML</span>")}
           ${btn("card", "링크 카드 (외부 링크 → 플레이어 또는 사진 카드)", ICON.card + "<span>링크 카드</span>")}
           ${opts.coupangSearch ? btn("coupang", "쿠팡 상품 검색해서 사진 박스 넣기 (파트너스 링크)", ICON.shop + "<span>쿠팡 상품</span>") : ""}
@@ -634,6 +648,13 @@
         }
         restoreRange();
       },
+      file: async () => {
+        // 고르기 창에서 PDF 를 올리거나 고르면 → 내려받기 카드 (카드 이름은 "이름 바꾸기"로 고쳐요)
+        saveRange();
+        const m = await opts.pick("doc");
+        if (m) { insertBlock(fileHTML(m)); note("파일 받기 카드를 넣었어요. 카드를 누르면 이름을 바꿀 수 있어요"); }
+        else restoreRange();
+      },
       embed: async () => {
         saveRange();
         const code = await ask({ title: "HTML 코드 넣기", multiline: true,
@@ -831,8 +852,9 @@
         html = `<span class="label">갤러리</span>` + [2, 3, 4].map((n) => cbtn("cols-" + n, n + "열", cols === n)).join("") +
           cbtn("add-images", "사진 더하기") + `<span class="sep"></span>` + move;
       } else if (b) {
-        const name = b.matches("a.link-card") ? "링크 카드" : b.matches("figure.embed") ? "임베드" : "영상·음악";
-        html = `<span class="label">${name}</span>` + (b.matches("a.link-card") ? cbtn("card-edit", "카드 고치기") + `<span class="sep"></span>` : "") + move;
+        const name = b.matches("a.link-card") ? "링크 카드" : b.matches("figure.file") ? "파일 받기" : b.matches("figure.embed") ? "임베드" : "영상·음악";
+        html = `<span class="label">${name}</span>` + (b.matches("a.link-card") ? cbtn("card-edit", "카드 고치기") + `<span class="sep"></span>`
+          : b.matches("figure.file") ? cbtn("file-name", "이름 바꾸기") + `<span class="sep"></span>` : "") + move;
       } else if (cell) {
         html = `<span class="label">표</span>` + cbtn("row-add", "줄 추가") + cbtn("col-add", "칸 추가") +
           cbtn("row-del", "줄 빼기") + cbtn("col-del", "칸 빼기") + del("표 삭제");
@@ -1107,6 +1129,19 @@
       else if (act === "add-images") {
         const list = await opts.pick("image", true);
         (list || []).forEach((m) => block.querySelector(".gallery-grid").insertAdjacentHTML("beforeend", `<img src="${esc(rootPath(m.path))}" alt="" loading="lazy">`));
+      }
+      else if (act === "file-name") {
+        // 파일 받기 카드: 보이는 이름 + 받을 때 저장되는 파일 이름을 같이 바꿔요
+        const a = block.querySelector("a.file-dl");
+        const ext = (a.getAttribute("download").match(/\.[^.]+$/) || [".pdf"])[0];
+        const v = await ask({ title: "파일 이름 바꾸기", hint: "카드에 보이는 이름이에요. 방문자가 내려받을 때도 이 이름으로 저장돼요.",
+          value: block.querySelector(".file-name").textContent, check: (x) => (x.trim() ? "" : "이름을 넣어 주세요") });
+        if (!v) return;
+        snapshot();
+        const label = v.replace(/[\\/:*?"<>|]/g, "").trim().slice(0, 100) || "파일";
+        block.querySelector(".file-name").textContent = label;
+        a.setAttribute("download", label + ext);
+        changed();
       }
       else if (act === "card-edit") {
         const c = await askCard(readCard(block), { pick: opts.pick });

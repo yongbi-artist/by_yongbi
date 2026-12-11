@@ -75,7 +75,7 @@
 .re-body figcaption:empty::before { content: attr(data-placeholder); color: var(--text-dim); opacity: 0.6; }
 .re-body iframe { pointer-events: none; }                          /* 편집 중엔 클릭이 블록 고르기로 */
 .re-body figure.is-selected iframe { pointer-events: auto; }
-.re-body a.link-card { cursor: pointer; }
+.re-body a.link-card, .re-body a.file-dl { cursor: pointer; }
 
 /* 아래 상태줄: 글자 수 · 자동 저장 */
 .re-status {

@@ -3,7 +3,7 @@
 새 대화를 시작하면 Claude가 이 파일을 먼저 읽어요. 지금까지 한 일과 지켜야 할 규칙을 모아 두었어요.
 
 ## ⭐ 지금 상태 (2026-12-07, 대화 끝날 때 정리)
-- **인터넷(yongbi.cloud)에 마지막 배포:** site `d43ffe3` (2026-12-08, 파일 85개 — youtube 목록 소제목까지)
+- **인터넷(yongbi.cloud)에 마지막 배포:** site `c260aec` (2026-12-11, 파일 85개 — 본문 PDF 받기 카드 모양·안전 검사까지)
 - **2026-12-07: 고정 순서 직접 정하기 (배포함 `97b0823`, 깃허브 main 푸시함, 관리자 서버 다시 켬):** 관리자 글 목록의 "고정 N" 배지 = 번호 고르는 칸(`admin.js` `pinSelect`, 카테고리 안 고정 글 2개 이상일 때만, `admin.css` `select.pin-order`). 고르면 `PUT /api/posts/:id/pin-order {rank}`(`server.js`) → 그 카테고리 고정 글들의 pinned 숫자를 새 순서대로 나눠 줌(다른 카테고리 그대로, 새로 고정한 글은 여전히 맨 뒤). 시험용 3001 에서 API·화면 확인함. ⚠ 사용자가 "반영 안 됨"이라 한 건 블로그에 배포를 안 해서였음(관리자 순서 ≠ 인터넷 posts.js) — 순서 바꾼 뒤 배포해야 블로그에 보인다고 안내. 그 뒤 **번호 바꾼 직후 색 표시** 추가(옮긴 줄 `pin-moved` 진한 골드 + 왼쪽 굵은 띠, 밀려난 줄 `pin-shifted` 옅은 골드, 3초 뒤 원래 색, `admin.css` `@keyframes pin-flash`). 상태 칸 `.status-stack`(inline-grid): 고정 칸 폭 = 위 발행됨 배지 폭(고정 칸에 `contain: inline-size`, 51.9px 같음 확인). Playwright MCP 가 다른 창에 잡혀 있으면 scratchpad `pin-ui-test.js` 처럼 npx 캐시의 playwright 로 크롬을 따로 띄워 시험.
 - **2026-12-07 (배포함 `4b9d17a`, 깃허브 main `ee13997` 푸시함):** ① 메인 아래 카테고리 줄 = 대표 글 포함 그 카테고리 최신 글(`renderHome` 의 `catRow(cat, pinFirst(sorted))`, 대표 글은 흐르는 띠에서만 뺌). ② 영상(본문 속·맨 위 대표 영상) = 본문 글 폭 760px(`styles.css` `.post-hero:has(.embed, video)`, 넓게 규칙에서 youtube·vimeo·video 뺌). 갤러리·전체 사진·단 나누기는 그대로 1024px.
 - **깃허브 `main`에 올라간 마지막 것:** `d719ce0` (2026-12-07). 코드 변경은 전부 푸시됨. 이 `CLAUDE.md` 마지막 정리만 커밋 안 함(다음 작업 기준점 커밋에 같이 넣으면 됨).
@@ -58,6 +58,8 @@
 - **2026-12-08: youtube 목록에 소제목 (배포함 `d43ffe3`, 깃허브 main 푸시함):** 제목과 설명(요약) 사이에 글의 소제목(`excerpt`)을 금색(`--accent`)으로(`app.js` `ytItem` 의 `.yt-lead`, `styles.css`). 소제목이 없으면 안 나옴, 설명이 소제목과 같으면 설명은 뺌. youtube 글 5개 모두 소제목 있음.
 
 - **2026-12-08: 구글 애널리틱스(GA4) 준비만 함 (측정 ID 기다리는 중, 배포·푸시 아직):** 사용자가 analytics.google.com 에서 속성·웹 스트림 만들고 측정 ID(G-…) 주기로 함(내가 GA 계정에 못 들어감). ID 받으면 ① `index.html` 의 `GA_ID = ""` 에 넣기 ② `privacy.js` 의 `ANALYTICS = true` + `UPDATED` 날짜 바꾸기(방문 통계 절 3번이 생기고 뒤 번호가 밀림) ③ 배포. 코드는 yongbi.cloud·www 에서만, `?preview=1` 이면 안 셈. 주소만 바뀌는 페이지 이동은 GA4 기본 "브라우저 기록 기반 페이지 변경"이 셈(GA 화면 향상된 측정 켜져 있는지 확인).
+
+- **2026-12-11: 본문 PDF 파일 받기 (배포함 `c260aec`, 깃허브 main 푸시함, 서버 안 고침 → 관리자 새로고침만):** 편집기 "파일" 버튼(`editor.js` `actions.file`, `ICON.file`) → PDF 고르기 창(`admin.js` `PICKER.doc`, PDF 하나 고르기는 올리면 바로 들어감) → 본문에 `<figure class="file"><a class="file-dl" href="/assets/uploads/…pdf" download="이름.pdf">` 카드(`fileHTML`: PDF 표시 · 이름 · 크기 · 골드 "내려받기 ↓"). 카드를 누르면 "이름 바꾸기"(보이는 이름 + 저장 이름 같이, `file-name`). `sanitize.js`: a 에 `download` 허락하되 `assets/uploads/` 파일에만. 모양 `content.css` "파일 받기 카드". 배포는 `usedUploads` 가 글 속 PDF 를 자동으로 올림(서버 업로드 한도 100MB, GitHub 파일 한도도 100MB). 시험용 3001 에서 올리기 → 카드 → 이름 바꾸기 → 발행 → 블로그에서 "용비 포트폴리오 2026.pdf"로 내려받기까지 확인. 발행엔 대표 이미지/영상이 필요(원래 규칙).
 
 ## 꼭 지킬 규칙
 - **항상 한국어로 대답하기.** 사용자는 웹 개발을 배우는 초보라서 쉬운 말로 설명해야 해요.

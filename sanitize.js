@@ -7,6 +7,7 @@
    - <script>, <style>, onclick 같은 위험한 것은 통째로 지워요
    - 스타일은 글자색·형광펜·정렬·글자 크기만 허락해요
    - <iframe>(다른 사이트 화면)은 유튜브·사운드클라우드·스포티파이·비메오·인스타그램 주소만 허락해요
+   - 링크의 "내려받기(download)"는 우리 사이트에 올린 파일(assets/uploads)에만 허락해요
    ========================================================= */
 (function () {
   // 태그 → 그 태그에 허락한 속성들
@@ -15,7 +16,7 @@
     STRONG: [], B: [], EM: [], I: [], U: [], S: [], DEL: [], STRIKE: [], MARK: [], SUB: [], SUP: [],
     CODE: [], PRE: [], BLOCKQUOTE: [], CITE: [],
     UL: [], OL: [], LI: [],
-    A: ["href", "target", "rel", "referrerpolicy"],
+    A: ["href", "target", "rel", "referrerpolicy", "download"],   // download: 본문 파일 받기 카드 (우리 사이트에 올린 파일만, 아래에서 확인)
     SPAN: [], DIV: [],
     FIGURE: [], FIGCAPTION: [],
     IMG: ["src", "alt", "loading", "width", "height"],
@@ -79,6 +80,11 @@
         if (v && rule.test(v)) kept.push(`${prop}: ${v}`);
       }
       kept.length ? el.setAttribute("style", kept.join("; ")) : el.removeAttribute("style");
+    }
+    // [파일 받기] download 는 우리가 올린 파일(assets/uploads/…)에만, 받는 이름은 파일 이름에 못 쓰는 글자를 빼고
+    if (tag === "A" && el.hasAttribute("download")) {
+      if (!/^\/?assets\/uploads\/[^/?#]+$/.test(el.getAttribute("href") || "")) el.removeAttribute("download");
+      else el.setAttribute("download", el.getAttribute("download").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim().slice(0, 120));
     }
     // 바깥으로 가는 링크는 새 탭 + 안전 설정
     if (tag === "A" && /^https?:/i.test(el.getAttribute("href") || "")) {

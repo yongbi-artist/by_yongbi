@@ -872,7 +872,7 @@ const PICKER = {
   all: { title: "넣을 미디어 고르기", accept: ACCEPT, ok: (m) => m.kind !== "doc" },
   image: { title: "이미지 고르기", accept: "image/jpeg,image/png,image/webp,image/gif", ok: (m) => m.kind === "image" },
   av: { title: "영상·음악 고르기", accept: "video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg", ok: (m) => m.kind === "video" || m.kind === "audio" },
-  doc: { title: "포트폴리오 PDF 고르기", accept: "application/pdf", ok: (m) => m.kind === "doc" },
+  doc: { title: "PDF 파일 고르기 (새 파일은 위 올리기로)", accept: "application/pdf", ok: (m) => m.kind === "doc" },
 };
 
 // auto: 대표 이미지 고르기 때만 { thumb: 유튜브 썸네일 주소 또는 "", on: 지금 자동 사용 중인지 } → 맨 앞에 "자동 사용" 칸
@@ -958,7 +958,9 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
         up.forEach((m) => { if (!chosen.includes(m.path)) chosen.push(m.path); });
         if (chosen.length) $("[data-count]", dialog).textContent = `${chosen.length}개 골랐어요`;
       }
-      draw(true);                                        // 새 파일이 생겼으니 목록을 다시 받아요
+      // PDF 하나 고르기: 올리면 바로 그 파일로 (한 번 더 누를 필요 없이, 2026-12-11)
+      if (!multiple && onlyKind === "doc" && up.length === 1) { resolve(up[0]); dialog.close(); return; }
+      draw(true);                                       // 새 파일이 생겼으니 목록을 다시 받아요
     });
     dialog.addEventListener("close", () => { dialog.remove(); resolve(null); });
 
