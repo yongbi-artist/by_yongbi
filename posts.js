@@ -6,6 +6,26 @@
 
 const POSTS = [
   {
+    "title": "aespa - Kiss n Tell 드럼 악보",
+    "category": "music",
+    "date": "2026-12-11",
+    "image": "assets/uploads/1796977089637-kiss_n_tell_drums_1.jpg",
+    "media": "https://www.youtube.com/watch?v=J7ybJafPKE4&list=RDJ7ybJafPKE4&start_radio=1",
+    "excerpt": "",
+    "summary": "",
+    "content": "",
+    "html": "<p><br></p><figure class=\"file\"><a class=\"file-dl\" href=\"/assets/uploads/1796976682829-kiss_n_tell_drums.pdf\" download=\"kiss n tell drums.pdf\"><span class=\"file-ic\">PDF</span><span class=\"file-info\"><strong class=\"file-name\">kiss n tell drums</strong>PDF · 557KB</span><span class=\"file-btn\">내려받기</span></a></figure><p>aespa의 Kiss n Tell의 드럼 악보(채보, \n\ndrum sheet)입니다.</p><p>기존에는 한땀한땀 듣고 찍었던 것을 이번에는 아래 있는 유튜브의 드럼 솔로 영상을 기반으로 AI프롬프트를 활용해 만들어 보았습니다.</p><p>만든 채보를 기반으로 연주해보았는데, 사람이 칠 수 없는 그런 고스트 노트가 있진 않았구요. 그냥 제 실력이슈였습니다.</p><p>내려받기 누르시면 PDF파일 다운로드 가능합니다.</p><figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/J7ybJafPKE4\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure>",
+    "tags": [
+      "kiss n tell 드럼",
+      "kiss n tell 드럼악보",
+      "드럼 악보",
+      "드럼 채보",
+      "aespa - kiss n tell"
+    ],
+    "pinned": 0,
+    "id": "mxipu78m63df9b"
+  },
+  {
     "title": "aespa - KISS N TELL",
     "category": "music",
     "date": "2026-12-08",

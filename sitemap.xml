@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://yongbi.cloud/main</loc><lastmod>2026-12-08</lastmod><priority>1.0</priority></url>
+  <url><loc>https://yongbi.cloud/main</loc><lastmod>2026-12-11</lastmod><priority>1.0</priority></url>
   <url><loc>https://yongbi.cloud/main/yongbi</loc><priority>0.6</priority></url>
   <url><loc>https://yongbi.cloud/main/youtube</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
-  <url><loc>https://yongbi.cloud/main/music</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://yongbi.cloud/main/music</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
   <url><loc>https://yongbi.cloud/main/blog</loc><lastmod>2026-11-29</lastmod><priority>0.7</priority></url>
   <url><loc>https://yongbi.cloud/main/review</loc><lastmod>2026-11-01</lastmod><priority>0.7</priority></url>
+  <url><loc>https://yongbi.cloud/main/post/aespa-Kiss-n-Tell-%EB%93%9C%EB%9F%BC-%EC%95%85%EB%B3%B4</loc><lastmod>2026-12-11</lastmod><priority>0.8</priority></url>
   <url><loc>https://yongbi.cloud/main/post/aespa-KISS-N-TELL</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
   <url><loc>https://yongbi.cloud/main/post/%E3%83%9E%E3%82%AF%E3%83%AD%E3%82%B9MACROSS-82-99-%E3%80%8E82-99-F-M%E3%80%8F</loc><lastmod>2026-12-07</lastmod><priority>0.8</priority></url>
   <url><loc>https://yongbi.cloud/main/post/YONGBI-IT-SIDE-MUSIC-MIXMIX-SEOUL-2023</loc><lastmod>2026-12-02</lastmod><priority>0.8</priority></url>
