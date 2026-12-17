@@ -10,8 +10,58 @@
    필요한 연결(bindings) — deploy-contact.js 가 넣어요
    MAIL             : Cloudflare 이메일 보내기 (받는 사람 = contact@yongbi.cloud 가 넘겨주는 운영자 메일함, Email Routing 에 확인된 주소)
    TURNSTILE_SECRET : Turnstile 비밀 열쇠 (.env 에만 있고 화면·깃허브에는 안 올라가요)
+   STATS            : 방문 세기 저장소 (Durable Object, 아래 Stats)
+   STATS_KEY        : 관리자 서버만 통계를 읽을 수 있게 하는 열쇠 (.env 에만 있어요)
+
+   방문 세기 (2026-12-17 추가) — 관리자 "통계" 페이지용
+   POST /pv    블로그(app.js countView)가 페이지를 볼 때마다 보내요: { p: 페이지 이름, v: 첫 페이지면 1, r: 들어온 사이트 이름 }
+               저장하는 것 = 날짜(한국 시간)·페이지·유입 경로 종류·횟수뿐. IP·쿠키·브라우저 정보는 저장하지 않아요
+   GET  /stats?days=90   관리자 서버만 (Authorization: Bearer STATS_KEY)
    ========================================================= */
 import { EmailMessage } from "cloudflare:email";
+import { DurableObject } from "cloudflare:workers";
+
+// ---------- 방문 세기 저장소 (SQLite 가 들어 있는 Durable Object, 무료 요금제에서 쓸 수 있어요) ----------
+const KEEP_DAYS = 400;                                   // 이보다 오래된 기록은 지워요
+const kstDay = (ms = Date.now()) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
+export class Stats extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS views (d TEXT, p TEXT, n INTEGER, PRIMARY KEY (d, p));
+      CREATE TABLE IF NOT EXISTS visits (d TEXT, s TEXT, p TEXT, n INTEGER, PRIMARY KEY (d, s, p));`);
+  }
+  hit(p, s) {
+    const d = kstDay();
+    this.sql.exec("INSERT INTO views VALUES (?, ?, 1) ON CONFLICT (d, p) DO UPDATE SET n = n + 1", d, p);
+    if (s) this.sql.exec("INSERT INTO visits VALUES (?, ?, ?, 1) ON CONFLICT (d, s, p) DO UPDATE SET n = n + 1", d, s, p);
+    if (Math.random() < 0.01) {
+      const old = kstDay(Date.now() - KEEP_DAYS * 86400_000);
+      this.sql.exec("DELETE FROM views WHERE d < ?", old);
+      this.sql.exec("DELETE FROM visits WHERE d < ?", old);
+    }
+  }
+  read(since) {
+    return {
+      views: this.sql.exec("SELECT d, p, n FROM views WHERE d >= ? ORDER BY d", since).toArray(),
+      visits: this.sql.exec("SELECT d, s, p, n FROM visits WHERE d >= ? ORDER BY d", since).toArray(),
+    };
+  }
+}
+
+// 들어온 사이트 이름 → 유입 경로 종류. 모르는 사이트는 "ref:사이트이름" 으로 남겨요 (관리자에서 "기타" 안에 보여 줌)
+function source(host) {
+  host = String(host || "").toLowerCase().slice(0, 80);
+  if (!host || /(^|\.)yongbi\.cloud$/.test(host)) return "direct";
+  if (/(^|\.)google\.[a-z.]+$|googlequicksearchbox/.test(host)) return "google";
+  if (/(^|\.)naver\.(com|me)$|nhn\.android|naver\.search/.test(host)) return "naver";
+  if (/(^|\.)(daum\.net|kakao\.com)$/.test(host)) return "daum";
+  if (/(^|\.)bing\.com$/.test(host)) return "bing";
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return "youtube";
+  if (/(^|\.)(instagram\.com|facebook\.com|threads\.net|threads\.com|x\.com|t\.co|twitter\.com|tiktok\.com|linkedin\.com)$|lnkd\.in$/.test(host)) return "sns";
+  return /^[a-z0-9.-]+$/.test(host) ? "ref:" + host : "other";
+}
+const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|python|curl|wget/i;
 
 const SITE = "https://yongbi.cloud";
 const FROM = "noreply@yongbi.cloud";          // 보내는 사람 (yongbi.cloud 주소여야 Cloudflare 가 보내 줘요)
@@ -19,7 +69,7 @@ const LIMIT = { name: 60, email: 120, message: 5000 };
 
 const cors = (origin) => ({
   "Access-Control-Allow-Origin": origin === SITE || origin === "https://www.yongbi.cloud" ? origin : SITE,
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Vary": "Origin",
 });
@@ -37,6 +87,8 @@ export default {
     const origin = req.headers.get("Origin") || "";
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
+    if (url.pathname === "/pv") return countView(req, env, origin);
+    if (url.pathname === "/stats") return readStats(req, env, url);
     if (url.pathname !== "/send" || req.method !== "POST") return json(404, { error: "없는 주소예요" }, origin);
     if (origin !== SITE && origin !== "https://www.yongbi.cloud") return json(403, { error: "yongbi.cloud 에서만 보낼 수 있어요" }, origin);
 
@@ -87,3 +139,31 @@ export default {
     return json(200, { ok: true }, origin);
   },
 };
+
+// ---------- 방문 세기 ----------
+const statsBox = (env) => env.STATS.get(env.STATS.idFromName("yongbi.cloud"));
+
+async function countView(req, env, origin) {
+  const ok = new Response(null, { status: 204, headers: cors(origin) });
+  if (req.method !== "POST") return json(404, { error: "없는 주소예요" }, origin);
+  if (origin !== SITE && origin !== "https://www.yongbi.cloud") return ok;      // 다른 사이트에서 온 건 조용히 버려요
+  if (BOT_UA.test(req.headers.get("User-Agent") || "")) return ok;
+  let d;
+  try { d = JSON.parse((await req.text()).slice(0, 600)); } catch { return ok; }
+  const p = String(d.p || "");
+  if (!/^[^\s<>"'`\\]{1,120}$/.test(p)) return ok;
+  await statsBox(env).hit(p, d.v ? source(d.r) : "");
+  return ok;
+}
+
+async function readStats(req, env, url) {
+  const key = env.STATS_KEY || "";
+  const got = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/, "");
+  const a = new TextEncoder().encode(got), b = new TextEncoder().encode(key);
+  let same = key.length >= 20 && a.length === b.length;
+  for (let i = 0; i < b.length; i++) same = same && a[i] === b[i];
+  if (!same) return new Response(JSON.stringify({ error: "열쇠가 맞지 않아요" }), { status: 401, headers: { "Content-Type": "application/json; charset=utf-8" } });
+  const days = Math.min(KEEP_DAYS, Math.max(1, Number(url.searchParams.get("days")) || 90));
+  const data = await statsBox(env).read(kstDay(Date.now() - (days - 1) * 86400_000));
+  return new Response(JSON.stringify({ today: kstDay(), ...data }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+}

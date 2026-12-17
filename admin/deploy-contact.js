@@ -5,11 +5,14 @@
    ① contact@yongbi.cloud 가 메일을 넘겨주는 운영자 메일함을 Email Routing 규칙에서 찾기 (그 주소로만 보낼 수 있게 묶어요)
    ② Worker "by-yongbi-contact" 올리기 (메일 보내기 MAIL + Turnstile 비밀 열쇠 + 받는 주소)
    ③ 주소 contact.yongbi.cloud 를 이 Worker 에 연결
+   ⑤ (2026-12-17) 방문 세기 저장소(Durable Object "Stats") + 통계 읽기 열쇠 STATS_KEY 연결.
+      STATS_KEY 가 .env 에 없으면 새로 만들어 .env 맨 아래에 한 줄 덧붙여요 (다른 줄은 건드리지 않아요)
    .env 에 필요한 것: CLOUDFLARE_API_TOKEN, TURNSTILE_SECRET (값은 화면에 출력하지 않아요)
    토큰 권한: 계정 > Workers 스크립트(편집) / 영역 > Workers 경로(편집), DNS(편집), 이메일 라우팅 규칙(읽기)
    ========================================================= */
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const ROOT = path.resolve(__dirname, "..");
 const ZONE = "yongbi.cloud";
@@ -24,6 +27,13 @@ const env = Object.fromEntries(
 );
 const TOKEN = env.CLOUDFLARE_API_TOKEN;
 if (!TOKEN) { console.log("  .env 에 CLOUDFLARE_API_TOKEN 이 없어요"); process.exit(1); }
+if (!env.STATS_KEY) {
+  env.STATS_KEY = crypto.randomBytes(32).toString("hex");
+  const file = path.join(ROOT, ".env");
+  const cur = fs.readFileSync(file, "utf8");
+  fs.appendFileSync(file, (cur.endsWith("\n") || !cur ? "" : "\n") + "STATS_KEY=" + env.STATS_KEY + "\n");
+  console.log("  .env 에 통계 열쇠(STATS_KEY)를 새로 덧붙였어요 (값은 화면에 안 보여요)");
+}
 if (!env.TURNSTILE_SECRET) { console.log("  .env 에 TURNSTILE_SECRET 이 없어요 (Turnstile 비밀 키를 한 줄 넣어 주세요)"); process.exit(1); }
 
 async function cf(p, opts = {}) {
@@ -50,6 +60,9 @@ async function cf(p, opts = {}) {
     console.log("      찾았어요 (주소는 화면에 안 보여요)");
 
     console.log("  ③ Worker 올리는 중…");
+    // 방문 세기 저장소는 처음 한 번만 "새로 만들기(migration)" 를 보내요. 이미 만들었으면(v1) 그대로 둬요
+    const scripts = await cf(`/accounts/${acc}/workers/scripts`);
+    const tag = (scripts.find((x) => x.id === SCRIPT) || {}).migration_tag || "";
     const code = fs.readFileSync(path.join(ROOT, "worker", "contact.js"), "utf8");
     const form = new FormData();
     form.append("metadata", new Blob([JSON.stringify({
@@ -59,7 +72,10 @@ async function cf(p, opts = {}) {
         { type: "send_email", name: "MAIL", destination_address: to },
         { type: "secret_text", name: "TURNSTILE_SECRET", text: env.TURNSTILE_SECRET },
         { type: "plain_text", name: "MAIL_TO", text: to },
+        { type: "durable_object_namespace", name: "STATS", class_name: "Stats" },
+        { type: "secret_text", name: "STATS_KEY", text: env.STATS_KEY },
       ],
+      ...(tag ? {} : { migrations: { new_tag: "v1", new_sqlite_classes: ["Stats"] } }),
     })], { type: "application/json" }));
     form.append("contact.js", new Blob([code], { type: "application/javascript+module" }), "contact.js");
     await cf(`/accounts/${acc}/workers/scripts/${SCRIPT}`, { method: "PUT", body: form });
@@ -70,6 +86,7 @@ async function cf(p, opts = {}) {
       body: JSON.stringify({ hostname: HOST, service: SCRIPT, zone_id: zone.id, environment: "production" }),
     });
     console.log(`  완료! 블로그 /main/contact 양식이 https://${HOST}/send 로 보내요 (처음엔 1~2분 걸릴 수 있어요)`);
+    console.log(`        방문 세기: https://${HOST}/pv · 통계 읽기: https://${HOST}/stats (열쇠 필요)`);
   } catch (e) {
     console.log("  [!] 실패: " + e.message + (e.where ? `  (${e.where.split("?")[0].replace(/[0-9a-f]{32}/g, "…")})` : ""));
     if (["10000", 10000, "9109", 9109].includes(e.code) || /auth/i.test(e.message))

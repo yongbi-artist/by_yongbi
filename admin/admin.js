@@ -183,6 +183,7 @@ function route() {
   if (section === "categories") return pageCategories();
   if (section === "deploy") return pageDeploy();
   if (section === "settings") return pageSettings();
+  if (section === "stats") return pageStats();
   return pagePosts();
 }
 
@@ -1695,6 +1696,281 @@ async function pageCategories() {
   });
   draw();
 }
+
+// ---------------------------------------------------------
+// ⑥-3 통계 (2026-12-17): 방문(유입 경로·조회수) + 구글 검색 성적(서치콘솔) 추이
+//   데이터: 서버 /api/stats → 방문 기록(Cloudflare Worker) + 서치콘솔. 서버가 10분 동안 기억해 둬요
+//   선 색은 dataviz 검사 통과(어두운 상자 #1c1a18 위): 구글 파랑 · 네이버 청록 · 그 외 주황
+// ---------------------------------------------------------
+const SRC = {
+  google: "구글", naver: "네이버", daum: "다음·카카오", bing: "빙", youtube: "유튜브", sns: "SNS",
+  direct: "직접 입력·즐겨찾기", other: "다른 사이트",
+};
+const SERIES = [
+  { key: "google", name: "구글", color: "var(--s-google)" },
+  { key: "naver", name: "네이버", color: "var(--s-naver)" },
+  { key: "rest", name: "그 외", color: "var(--s-rest)" },
+];
+const num = (n) => Math.round(n || 0).toLocaleString("ko-KR");
+const srcGroup = (s) => (SRC[s] ? s : "other");
+let statsDays = 30;
+
+async function pageStats(fresh = false) {
+  page.innerHTML = `
+    <header class="page-head">
+      <div><h1>통계</h1><p class="muted">어디서 들어왔는지, 어떤 글이 많이 읽히고 검색되는지 봐요.</p></div>
+      <div class="st-controls">
+        <div class="tabs" role="group" aria-label="기간">${[7, 30, 90].map((d) =>
+          `<button type="button" class="tab${d === statsDays ? " active" : ""}" data-days="${d}">${d}일</button>`).join("")}</div>
+        <button type="button" class="btn small ghost" id="st-fresh">새로 불러오기</button>
+      </div>
+    </header>
+    <p class="muted" id="st-loading">불러오는 중…</p>`;
+  page.querySelectorAll("[data-days]").forEach((b) => b.addEventListener("click", () => { statsDays = Number(b.dataset.days); pageStats(); }));
+  $("#st-fresh").addEventListener("click", () => pageStats(true));
+
+  let S;
+  try { S = await call(`/api/stats?days=${statsDays}${fresh ? "&fresh=1" : ""}`); }
+  catch (err) { $("#st-loading").textContent = err.message; return; }
+  if (!location.hash.startsWith("#/stats")) return;
+  $("#st-loading").remove();
+
+  // 기간: 오늘(한국 시간)까지 days 일 / 그 앞 days 일(비교용)
+  const dayList = (endIso, n) => Array.from({ length: n }, (_, i) => new Date(Date.parse(endIso) - (n - 1 - i) * 86400_000).toISOString().slice(0, 10));
+  const cur = dayList(S.today, S.days), prevStart = dayList(S.today, S.days * 2)[0];
+  const inCur = (d) => d >= cur[0], inPrev = (d) => d >= prevStart && d < cur[0];
+  const V = S.visits.error ? { views: [], visits: [] } : S.visits;
+  const sum = (rows, f) => rows.reduce((a, r) => a + (f(r) ? r.n : 0), 0);
+  const firstDay = [...V.views, ...V.visits].reduce((m, r) => (r.d < m ? r.d : m), "9999");
+  const hasPrev = firstDay < cur[0];
+  const change = (c, p) => {
+    if (!hasPrev) return `<span class="st-delta">비교할 앞 기간 기록 없음</span>`;
+    if (!p) return c ? `<span class="st-delta">앞 ${S.days}일엔 0</span>` : `<span class="st-delta">—</span>`;
+    const pct = Math.round(((c - p) / p) * 100);
+    return `<span class="st-delta">앞 ${S.days}일보다 ${pct > 0 ? "▲" : pct < 0 ? "▼" : ""} ${Math.abs(pct)}%</span>`;
+  };
+  const tileRaw = (label, text, note) => `<div class="st-tile"><p class="st-label">${label}</p><p class="st-num">${text}</p>${note}</div>`;
+  const tile = (label, c, p) => tileRaw(label, num(c), change(c, p));
+
+  const pv = [sum(V.views, (r) => inCur(r.d)), sum(V.views, (r) => inPrev(r.d))];
+  const vs = [sum(V.visits, (r) => inCur(r.d)), sum(V.visits, (r) => inPrev(r.d))];
+  const by = (s) => [sum(V.visits, (r) => inCur(r.d) && r.s === s), sum(V.visits, (r) => inPrev(r.d) && r.s === s)];
+  const g = by("google"), n = by("naver");
+
+  // 날짜별 유입 (구글 · 네이버 · 그 외)
+  const daily = Object.fromEntries(cur.map((d) => [d, { google: 0, naver: 0, rest: 0 }]));
+  for (const r of V.visits) if (daily[r.d]) daily[r.d][r.s === "google" || r.s === "naver" ? r.s : "rest"] += r.n;
+
+  // 유입 경로 순위 (+ 다른 사이트 이름)
+  const srcTot = {}, refTot = {};
+  for (const r of V.visits) if (inCur(r.d)) {
+    const k = srcGroup(r.s);
+    srcTot[k] = (srcTot[k] || 0) + r.n;
+    if (r.s.startsWith("ref:")) refTot[r.s.slice(4)] = (refTot[r.s.slice(4)] || 0) + r.n;
+  }
+  const srcRows = Object.entries(srcTot).sort((a, b) => b[1] - a[1]);
+  const srcMax = Math.max(1, ...srcRows.map((x) => x[1]));
+  const refRows = Object.entries(refTot).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+  // 글별 성적: 조회수 · 구글/네이버로 들어온 횟수 · 구글 검색 노출·클릭·평균 순위
+  const G = S.gsc || {};
+  const bySlug = Object.fromEntries(S.posts.map((p) => [p.slug, p]));
+  const gscByPost = {};
+  for (const r of G.pages || []) {
+    let path = "";
+    try { path = decodeURIComponent(new URL(r.url).pathname); } catch { continue; }
+    const m = path.match(/^\/main\/post\/(.+?)(?:\.html)?\/?$/);
+    const p = m && bySlug[m[1]];
+    if (!p) continue;
+    const o = (gscByPost[p.id] ||= { clicks: 0, impr: 0, posW: 0 });
+    o.clicks += r.clicks; o.impr += r.impr; o.posW += r.pos * r.impr;
+  }
+  const postRows = S.posts.map((p) => {
+    const key = "post:" + p.id, s = gscByPost[p.id];
+    return {
+      p, views: sum(V.views, (r) => inCur(r.d) && r.p === key),
+      google: sum(V.visits, (r) => inCur(r.d) && r.p === key && r.s === "google"),
+      naver: sum(V.visits, (r) => inCur(r.d) && r.p === key && r.s === "naver"),
+      impr: s ? s.impr : 0, clicks: s ? s.clicks : 0, pos: s && s.impr ? Math.round((s.posW / s.impr) * 10) / 10 : null,
+    };
+  });
+  // 글이 아닌 페이지 (메인·카테고리·소개 등)
+  const pageTot = {};
+  for (const r of V.views) if (inCur(r.d) && !r.p.startsWith("post:")) pageTot[r.p] = (pageTot[r.p] || 0) + r.n;
+  const pageName = (k) => (k === "home" ? "메인" : k === "yongbi" ? "소개 (yongbi)" : k === "contact" ? "문의하기" : k === "privacy" ? "개인정보처리방침"
+    : k.startsWith("tag/") ? "#" + k.slice(4) : LABELS[k.split("/")[0]] ? `${LABELS[k.split("/")[0]]}${k.includes("/") ? " " + k.split("/")[1] + "쪽" : ""}` : k);
+
+  // 구글 검색 날짜별 (노출 · 클릭)
+  const gDaily = Object.fromEntries(cur.map((d) => [d, { impr: 0, clicks: 0 }]));
+  for (const r of G.daily || []) if (gDaily[r.d]) gDaily[r.d] = { impr: r.impr, clicks: r.clicks };
+  // 구글은 2~3일 늦게 알려 줘서, 그래프는 구글이 알려 준 마지막 날까지만 그려요 (끝이 0으로 뚝 떨어져 보이지 않게)
+  const gLast = (G.daily || []).reduce((m, r) => (r.d > m ? r.d : m), "");
+  const gDates = gLast ? cur.filter((d) => d <= gLast) : cur;
+  const gSum = (f, inR) => (G.daily || []).reduce((a, r) => a + (inR(r.d) ? r[f] : 0), 0);
+  const gc = [gSum("clicks", inCur), gSum("clicks", inPrev)], gi = [gSum("impr", inCur), gSum("impr", inPrev)];
+  const gPosW = (G.pages || []).reduce((a, r) => a + r.pos * r.impr, 0), gImprP = (G.pages || []).reduce((a, r) => a + r.impr, 0);
+  const gPos = gImprP ? Math.round((gPosW / gImprP) * 10) / 10 : null;
+
+  const notrack = "https://yongbi.cloud/main?notrack=1";
+  page.insertAdjacentHTML("beforeend", `
+    <section class="panel st-block">
+      <h2>방문</h2>
+      ${S.visits.error ? `<p class="st-warn">방문 기록을 읽지 못했어요: ${esc(S.visits.error)}</p>` : ""}
+      <div class="st-tiles">
+        ${tile("페이지 조회", ...pv)}${tile("방문 (들어온 횟수)", ...vs)}${tile("구글에서 들어옴", ...g)}${tile("네이버에서 들어옴", ...n)}
+      </div>
+      <div class="st-chart-head"><h3>날짜별 들어온 경로</h3>${legend(SERIES)}</div>
+      <div class="st-chart" id="st-visit-chart"></div>
+      <details class="st-numbers"><summary>숫자로 보기</summary>
+        <table class="table st-table"><thead><tr><th>날짜</th>${SERIES.map((x) => `<th class="r">${x.name}</th>`).join("")}</tr></thead>
+        <tbody>${cur.slice().reverse().map((d) => `<tr><td>${d}</td>${SERIES.map((x) => `<td class="r">${num(daily[d][x.key])}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      </details>
+      <div class="st-two">
+        <div>
+          <h3>유입 경로 (${S.days}일)</h3>
+          ${srcRows.length ? `<ul class="st-bars">${srcRows.map(([k, v]) => `
+            <li><span class="st-bar-name">${esc(SRC[k])}</span><span class="st-bar"><i style="width:${(v / srcMax) * 100}%"></i></span><span class="st-bar-num">${num(v)}</span></li>`).join("")}</ul>`
+            : `<p class="muted small">아직 기록이 없어요.</p>`}
+        </div>
+        <div>
+          <h3>다른 사이트</h3>
+          ${refRows.length ? `<ul class="st-list">${refRows.map(([h, v]) => `<li><span>${esc(h)}</span><span class="st-bar-num">${num(v)}</span></li>`).join("")}</ul>`
+            : `<p class="muted small">구글·네이버 같은 큰 곳 말고 다른 사이트에서 들어오면 여기에 이름이 나와요.</p>`}
+        </div>
+      </div>
+      <p class="muted small st-foot">2026년 12월 17일부터 세기 시작했어요 (그 전 기록은 없어요). 같은 탭에서 처음 연 페이지가 "방문" 1번이에요. 검색 로봇과 자동 프로그램은 세지 않아요.
+        내 방문을 빼려면 자주 쓰는 브라우저에서 <a href="${notrack}" target="_blank" rel="noopener">이 주소</a>를 한 번 열어 주세요.</p>
+    </section>
+
+    <section class="panel st-block">
+      <h2>구글 검색 (서치콘솔)</h2>
+      ${G.connected ? `
+        <div class="st-tiles">
+          ${tile("검색 결과에 보인 횟수 (노출)", ...gi)}${tile("눌러서 들어온 횟수 (클릭)", ...gc)}
+          ${tileRaw("클릭률", gi[0] ? ((gc[0] / gi[0]) * 100).toFixed(1) + "%" : "—", `<span class="st-delta">노출 중 눌린 비율</span>`)}
+          ${tileRaw("평균 순위", gPos ?? "—", `<span class="st-delta">작을수록 위쪽 (1 = 맨 위)</span>`)}
+        </div>
+        <div class="st-two">
+          <div><div class="st-chart-head"><h3>날짜별 노출</h3></div><div class="st-chart small" id="st-impr-chart"></div></div>
+          <div><div class="st-chart-head"><h3>날짜별 클릭</h3></div><div class="st-chart small" id="st-click-chart"></div></div>
+        </div>
+        <h3>많이 보인 검색어 (${S.days}일)</h3>
+        ${(G.queries || []).length ? `<div class="table-wrap st-inner"><table class="table st-table"><thead><tr><th>검색어</th><th class="r">노출</th><th class="r">클릭</th><th class="r">평균 순위</th></tr></thead>
+          <tbody>${G.queries.slice(0, 20).map((r) => `<tr><td>${esc(r.q)}</td><td class="r">${num(r.impr)}</td><td class="r">${num(r.clicks)}</td><td class="r">${r.pos}</td></tr>`).join("")}</tbody></table></div>`
+          : `<p class="muted small">아직 검색어 기록이 없어요. (구글은 2~3일 늦게 알려 줘요)</p>`}
+        <p class="muted small st-foot">구글 검색 숫자는 2~3일 늦게 들어와요. 연결: ${esc(G.site)}</p>`
+      : gscSetup(G)}
+    </section>
+
+    <section class="st-block">
+      <div class="st-chart-head"><h3 class="st-h">글별 성적 (${S.days}일)</h3><p class="muted small">제목 위 칸을 누르면 그 순서로 정렬해요</p></div>
+      <div class="table-wrap"><table class="table st-table st-posts">
+        <thead><tr>
+          <th data-sort="title">글</th><th class="r" data-sort="views">조회</th><th class="r" data-sort="google">구글 유입</th><th class="r" data-sort="naver">네이버 유입</th>
+          <th class="r" data-sort="impr">검색 노출</th><th class="r" data-sort="clicks">검색 클릭</th><th class="r" data-sort="pos">평균 순위</th>
+        </tr></thead><tbody id="st-post-rows"></tbody></table></div>
+      ${Object.keys(pageTot).length ? `<details class="st-numbers"><summary>글이 아닌 페이지 조회 (메인·카테고리 등)</summary>
+        <ul class="st-list">${Object.entries(pageTot).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<li><span>${esc(pageName(k))}</span><span class="st-bar-num">${num(v)}</span></li>`).join("")}</ul></details>` : ""}
+    </section>`);
+
+  // 글별 표 정렬
+  let sortKey = "views", desc = true;
+  const drawRows = () => {
+    const val = (r) => (sortKey === "title" ? r.p.title : sortKey === "pos" ? (r.pos ?? Infinity) : r[sortKey]);
+    const rows = postRows.slice().sort((a, b) => {
+      const x = val(a), y = val(b);
+      const c = typeof x === "string" ? x.localeCompare(y, "ko") : x - y;
+      return (desc ? -c : c) || b.views - a.views;
+    });
+    $("#st-post-rows").innerHTML = rows.map((r) => `
+      <tr data-id="${esc(r.p.id)}">
+        <td><span class="st-dot" style="--c:${catColor(r.p.category)}"></span>${esc(r.p.title)}<span class="muted small"> · ${esc(LABELS[r.p.category] || r.p.category)}</span></td>
+        <td class="r">${num(r.views)}</td><td class="r">${num(r.google)}</td><td class="r">${num(r.naver)}</td>
+        <td class="r">${num(r.impr)}</td><td class="r">${num(r.clicks)}</td><td class="r">${r.pos ?? "—"}</td>
+      </tr>`).join("");
+    page.querySelectorAll("[data-sort]").forEach((th) => {
+      th.classList.toggle("on", th.dataset.sort === sortKey);
+      th.setAttribute("aria-sort", th.dataset.sort === sortKey ? (desc ? "descending" : "ascending") : "none");
+    });
+  };
+  page.querySelectorAll("[data-sort]").forEach((th) => th.addEventListener("click", () => {
+    const k = th.dataset.sort;
+    // 순위는 작을수록 좋으니 처음 누르면 작은 것부터
+    if (k === sortKey) desc = !desc; else { sortKey = k; desc = !(k === "title" || k === "pos"); }
+    drawRows();
+  }));
+  $("#st-post-rows").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) location.hash = "#/posts/" + tr.dataset.id; });
+  drawRows();
+
+  // 그래프 (창 크기가 바뀌면 다시 그려요)
+  const charts = [
+    ["#st-visit-chart", SERIES.map((x) => ({ ...x, values: cur.map((d) => daily[d][x.key]) }))],
+    ["#st-impr-chart", [{ name: "노출", color: "var(--s-google)", values: gDates.map((d) => gDaily[d].impr) }], gDates],
+    ["#st-click-chart", [{ name: "클릭", color: "var(--s-google)", values: gDates.map((d) => gDaily[d].clicks) }], gDates],
+  ];
+  const drawAll = () => charts.forEach(([sel, series, dates = cur]) => { const el = $(sel); if (el) lineChart(el, dates, series); });
+  drawAll();
+  const ro = new ResizeObserver(() => { if (!document.body.contains(page.querySelector(".st-chart"))) return ro.disconnect(); drawAll(); });
+  ro.observe(page);
+}
+
+function legend(series) {
+  return `<ul class="st-legend">${series.map((x) => `<li><i style="background:${x.color}"></i>${x.name}</li>`).join("")}</ul>`;
+}
+
+// 서치콘솔이 아직 연결 안 됐을 때 안내
+function gscSetup(G) {
+  return `
+    ${G.error ? `<p class="st-warn">${esc(G.error)}</p>` : `<p class="muted">아직 연결 안 됐어요. 아래를 한 번만 하면 이 칸에 구글 검색 노출·클릭·순위가 나와요.</p>`}
+    <ol class="st-steps">
+      <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">구글 클라우드</a>에서 새 프로젝트 만들기 (이름 아무거나, 예: yongbi-stats)</li>
+      <li><a href="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com" target="_blank" rel="noopener">Google Search Console API</a> → <b>사용</b> 누르기</li>
+      <li><a href="https://console.cloud.google.com/iam-admin/serviceaccounts/create" target="_blank" rel="noopener">서비스 계정 만들기</a> → 이름만 넣고 완료 → 만든 계정 → <b>키</b> 탭 → 키 추가 → <b>JSON</b> → 파일이 내려받아져요</li>
+      <li>그 파일 이름을 <code>gsc-key.json</code> 으로 바꿔서 <code>blog-practice/admin/data/</code> 폴더에 넣기 (인터넷·깃허브에 안 올라가는 폴더예요)</li>
+      <li><a href="https://search.google.com/search-console/users" target="_blank" rel="noopener">서치콘솔 → 설정 → 사용자 및 권한</a> → 사용자 추가 → 서비스 계정 이메일${G.email ? ` (<code>${esc(G.email)}</code>)` : ""} → 권한 <b>제한됨</b></li>
+      <li>이 화면에서 <b>새로 불러오기</b></li>
+    </ol>`;
+}
+
+// 선 그래프: 한 축, 2px 선, 마우스를 올리면 세로선 + 날짜별 숫자
+function lineChart(el, dates, series) {
+  const W = Math.max(280, el.clientWidth), H = el.classList.contains("small") ? 160 : 220;
+  const m = { t: 10, r: 12, b: 24, l: 36 };
+  const max = Math.max(1, ...series.flatMap((s) => s.values));
+  const step = niceStep(max / 4), top = Math.ceil(max / step) * step;
+  const x = (i) => m.l + (dates.length < 2 ? 0 : (i / (dates.length - 1)) * (W - m.l - m.r));
+  const y = (v) => H - m.b - (v / top) * (H - m.t - m.b);
+  const ticks = []; for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
+  const md = (d) => d.slice(5).replace("-", ".");
+  const xl = [0, Math.floor((dates.length - 1) / 2), dates.length - 1].filter((v, i, a) => a.indexOf(v) === i);
+  el.innerHTML = `
+    <svg width="${W}" height="${H}" role="img" aria-label="${esc(series.map((s) => s.name).join(", "))} 날짜별 그래프">
+      ${ticks.map((v) => `<line class="st-grid" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="st-axis" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${num(v)}</text>`).join("")}
+      ${xl.map((i) => `<text class="st-axis" x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === dates.length - 1 ? "end" : "middle"}">${md(dates[i])}</text>`).join("")}
+      ${series.map((s) => `<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`).join("")}
+      <line class="st-cross" y1="${m.t}" y2="${H - m.b}" hidden/>
+      ${series.map((s, k) => `<circle class="st-pt" data-k="${k}" r="4" fill="${s.color}" hidden/>`).join("")}
+      <rect class="st-hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>
+    </svg>
+    <div class="st-tip" hidden></div>`;
+  const svg = el.querySelector("svg"), cross = svg.querySelector(".st-cross"), tip = el.querySelector(".st-tip");
+  const pts = [...svg.querySelectorAll(".st-pt")];
+  const show = (cx) => {
+    const i = Math.max(0, Math.min(dates.length - 1, Math.round(((cx - m.l) / (W - m.l - m.r)) * (dates.length - 1))));
+    cross.removeAttribute("hidden"); cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
+    pts.forEach((p) => { const s = series[p.dataset.k]; p.removeAttribute("hidden"); p.setAttribute("cx", x(i)); p.setAttribute("cy", y(s.values[i])); });
+    tip.hidden = false;
+    tip.innerHTML = `<b>${dates[i]}</b>${series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}<em>${num(s.values[i])}</em></span>`).join("")}`;
+    const left = Math.min(W - tip.offsetWidth - 4, Math.max(0, x(i) + 12 + tip.offsetWidth > W ? x(i) - tip.offsetWidth - 12 : x(i) + 12));
+    tip.style.left = left + "px";
+  };
+  // SVG 안의 선·점은 .hidden 이 안 먹어서 hidden 속성을 직접 붙였다 뗐다 해요
+  const hide = () => { cross.setAttribute("hidden", ""); pts.forEach((p) => p.setAttribute("hidden", "")); tip.hidden = true; };
+  const hit = svg.querySelector(".st-hit");
+  hit.addEventListener("pointermove", (e) => show(e.clientX - svg.getBoundingClientRect().left));
+  hit.addEventListener("pointerleave", hide);
+}
+const niceStep = (raw) => { const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1))); const f = raw / p; return Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p); };
 
 // ---------------------------------------------------------
 // ⑦ 설정

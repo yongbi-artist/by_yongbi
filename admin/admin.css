@@ -22,6 +22,10 @@
   --cat-music:   #a8a4ff;   /* 보라 243° */
   --cat-blog:    #74c0fc;   /* 하늘 206° */
   --cat-video:   #63e6e2;   /* 청록 178° */
+  /* [통계] 그래프 선 색 — dataviz 검사(validate_palette, 상자 #1c1a18 위) 통과: 색약 구분 ΔE 12.8 이상, 대비 3:1 이상 */
+  --s-google: #338ced;
+  --s-naver:  #00a888;
+  --s-rest:   #e76624;
 
   --logo:  "Playfair Display", serif;
   /* [폰트 교체] 명조 → 디자인·예술 블로그에 어울리는 현대적인 글꼴
@@ -616,3 +620,54 @@ dialog.post-preview::backdrop { background: rgb(0 0 0 / 0.7); }
   .cat-item { grid-template-columns: auto auto 1fr 1fr; }
   .cat-layout { grid-column: span 2; }
 }
+
+/* ---------- 통계 (2026-12-17) ---------- */
+.st-controls { display: flex; gap: 12px; align-items: center; }
+.st-block { margin-bottom: 24px; }
+.st-block h3, .st-h { font-size: 0.85rem; font-weight: 600; color: var(--text); margin: 24px 0 12px; }
+.st-warn { color: var(--red); font-size: 0.88rem; margin-bottom: 12px; }
+.st-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.st-tile { padding: 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; }
+.st-label { font-size: 0.78rem; color: var(--text-dim); }
+.st-num { font-family: var(--head); font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0; }
+.st-delta { font-size: 0.75rem; color: var(--text-dim); }
+.st-chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.st-chart-head h3 { margin-bottom: 8px; }
+.st-legend { display: flex; gap: 16px; list-style: none; font-size: 0.78rem; color: var(--text-dim); }
+.st-legend i, .st-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+.st-chart { position: relative; }
+.st-chart svg { display: block; }
+.st-grid { stroke: var(--line); stroke-width: 1; }
+.st-axis { fill: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+.st-cross { stroke: var(--text-dim); stroke-width: 1; }
+.st-pt { stroke: var(--panel); stroke-width: 2; }
+.st-tip {
+  position: absolute; top: 4px; min-width: 130px; padding: 8px 12px; pointer-events: none;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font-size: 0.78rem;
+}
+.st-tip b { display: block; margin-bottom: 4px; font-weight: 600; }
+.st-tip span { display: flex; align-items: center; gap: 0; }
+.st-tip em { margin-left: auto; padding-left: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
+.st-numbers { margin-top: 12px; font-size: 0.85rem; }
+.st-numbers summary { cursor: pointer; color: var(--text-dim); }
+.st-numbers .table { margin-top: 8px; }
+.st-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.st-bars, .st-list { list-style: none; display: grid; gap: 8px; font-size: 0.85rem; }
+.st-bars li { display: grid; grid-template-columns: 130px 1fr 56px; gap: 12px; align-items: center; }
+.st-bar { height: 10px; background: var(--bg-2); border-radius: 4px; overflow: hidden; }
+.st-bar i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.st-list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.st-bar-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.st-foot { margin-top: 16px; line-height: 1.6; }
+.st-foot a { color: var(--accent); }
+.st-steps { padding-left: 20px; display: grid; gap: 8px; font-size: 0.88rem; line-height: 1.6; margin-top: 12px; }
+.st-steps a { color: var(--accent); }
+.st-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.st-table tbody tr { cursor: default; }
+.st-posts tbody tr { cursor: pointer; }
+.st-posts th[data-sort] { cursor: pointer; user-select: none; }
+.st-posts th[data-sort]:hover, .st-posts th.on { color: var(--text); }
+.st-posts th.on[aria-sort="descending"]::after { content: " ↓"; }
+.st-posts th.on[aria-sort="ascending"]::after { content: " ↑"; }
+.st-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 8px; }
+.st-inner { background: var(--bg-2); }

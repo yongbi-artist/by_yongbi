@@ -603,6 +603,12 @@ async function api(req, res, url) {
     catch (e) { return send(res, 400, { error: e.message }); }
   }
 
+  // 통계 (2026-12-17): 방문 기록(Cloudflare Worker) + 구글 검색 성적(서치콘솔)
+  if (method === "GET" && pathname === "/api/stats") {
+    try { return send(res, 200, await siteStats(Number(url.searchParams.get("days")) || 30, url.searchParams.get("fresh") === "1")); }
+    catch (e) { return send(res, 400, { error: e.message }); }
+  }
+
   // [7단계] 배포: 마지막 기록 보기 / 지금 배포하기
   if (method === "GET" && pathname === "/api/deploy")
     return send(res, 200, { last: deployer.lastDeploy(), url: deployer.SITE_URL, pending: deployer.pending() });
@@ -786,6 +792,107 @@ function readEnv() {
   } catch { /* .env 가 없으면 빈 값 */ }
   return env;
 }
+// =========================================================
+// 통계 (2026-12-17) — 관리자 "통계" 화면
+//   ① 방문 기록: Cloudflare Worker(worker/contact.js) 의 /stats 를 .env 의 STATS_KEY 로 읽어요 (블로그 app.js 가 페이지마다 /pv 로 셈)
+//   ② 구글 검색 성적: 서치콘솔 API. 구글 클라우드 "서비스 계정" 열쇠 파일을 admin/data/gsc-key.json 에 두고,
+//      서치콘솔 > 설정 > 사용자 및 권한 에 그 서비스 계정 이메일을 "제한됨" 으로 추가하면 읽혀요 (admin/data 는 인터넷·깃허브에 안 올라가요)
+//   같은 기간은 10분 동안 기억해 둔 결과를 다시 써요 ("새로 불러오기" 를 누르면 바로 다시 읽음)
+// =========================================================
+const STATS_URL = "https://contact.yongbi.cloud/stats";
+const GSC_KEY_FILE = path.join(DATA_DIR, "gsc-key.json");
+const statsCache = new Map();                                // 기간 → { at, data }
+const kstDay = (ms = Date.now()) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
+
+async function siteStats(days, fresh) {
+  days = Math.min(365, Math.max(7, Math.round(days)));
+  const hit = statsCache.get(days);
+  if (!fresh && hit && Date.now() - hit.at < 600_000) return hit.data;
+  const [visits, gsc] = await Promise.all([
+    visitStats(days * 2).catch((e) => ({ error: e.message })),          // 앞 기간과 비교하려고 두 배로 받아요
+    gscStats(days).catch((e) => ({ connected: false, error: e.message, email: gscKey()?.client_email || "" })),
+  ]);
+  const vm = require("vm");
+  const POSTS = vm.runInNewContext(fs.readFileSync(PUBLIC_FILE, "utf8") + ";POSTS");
+  const slugs = require(path.join(ROOT, "slug.js")).map(POSTS);
+  const posts = POSTS.map((p) => ({ id: p.id, title: p.title, category: p.category, date: p.date, slug: slugs[p.id] }));
+  const data = { days, today: kstDay(), at: now(), visits, gsc, posts };
+  statsCache.set(days, { at: Date.now(), data });
+  return data;
+}
+
+async function visitStats(days) {
+  const { STATS_KEY } = readEnv();
+  if (!STATS_KEY) throw new Error(".env 에 STATS_KEY 가 없어요 (node admin/deploy-contact.js 를 한 번 실행하면 만들어져요)");
+  const r = await fetch(`${STATS_URL}?days=${days}`, { headers: { Authorization: "Bearer " + STATS_KEY }, signal: AbortSignal.timeout(15000) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "방문 기록을 읽지 못했어요");
+  const test = (x) => String(x.p).startsWith("test:");   // 점검할 때 넣은 기록은 빼요
+  return { views: d.views.filter((x) => !test(x)), visits: d.visits.filter((x) => !test(x)) };
+}
+
+function gscKey() {
+  try { const k = JSON.parse(fs.readFileSync(GSC_KEY_FILE, "utf8")); return k.client_email && k.private_key ? k : null; }
+  catch { return null; }
+}
+let gscTok = { value: "", until: 0 };
+async function gscToken(key) {
+  if (gscTok.value && Date.now() < gscTok.until) return gscTok.value;
+  const t = Math.floor(Date.now() / 1000);
+  const b64u = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const unsigned = b64u({ alg: "RS256", typ: "JWT" }) + "." + b64u({
+    iss: key.client_email, scope: "https://www.googleapis.com/auth/webmasters.readonly",
+    aud: "https://oauth2.googleapis.com/token", iat: t, exp: t + 3600,
+  });
+  const jwt = unsigned + "." + crypto.createSign("RSA-SHA256").update(unsigned).sign(key.private_key).toString("base64url");
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: jwt }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!d.access_token) throw new Error("구글 로그인에 실패했어요. 열쇠 파일(gsc-key.json)을 다시 받아 주세요");
+  gscTok = { value: d.access_token, until: Date.now() + (d.expires_in - 120) * 1000 };
+  return gscTok.value;
+}
+async function gscApi(tok, p, body) {
+  const r = await fetch("https://www.googleapis.com/webmasters/v3" + p, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Bearer " + tok, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const msg = d.error?.message || "";
+    if (/has not been used|is disabled/i.test(msg)) throw new Error("구글 클라우드에서 \"Google Search Console API\" 를 사용 설정해 주세요");
+    throw new Error(msg || "서치콘솔을 읽지 못했어요");
+  }
+  return d;
+}
+async function gscStats(days) {
+  const key = gscKey();
+  if (!key) return { connected: false };
+  const tok = await gscToken(key);
+  const sites = ((await gscApi(tok, "/sites")).siteEntry || []).filter((x) => /yongbi\.cloud/.test(x.siteUrl) && x.permissionLevel !== "siteUnverifiedUser");
+  const site = (sites.find((x) => x.siteUrl === "sc-domain:yongbi.cloud") || sites[0])?.siteUrl;
+  if (!site) return { connected: false, email: key.client_email, error: "서치콘솔에 이 서비스 계정이 아직 사용자로 추가되지 않았어요" };
+  // 구글 검색 기록은 2~3일 늦게 들어와요. 기간 = 오늘까지 days 일 (앞 기간 비교용으로 두 배)
+  const end = kstDay(), start = kstDay(Date.now() - (days * 2 - 1) * 86400_000), half = kstDay(Date.now() - (days - 1) * 86400_000);
+  const q = (body) => gscApi(tok, `/sites/${encodeURIComponent(site)}/searchAnalytics/query`, { startDate: start, endDate: end, dataState: "all", ...body }).then((d) => d.rows || []);
+  const [daily, pages, queries] = await Promise.all([
+    q({ dimensions: ["date"], rowLimit: 1000 }),
+    q({ startDate: half, dimensions: ["page"], rowLimit: 500 }),
+    q({ startDate: half, dimensions: ["query"], rowLimit: 50 }),
+  ]);
+  const row = (r) => ({ clicks: r.clicks, impr: r.impressions, pos: Math.round(r.position * 10) / 10 });
+  return {
+    connected: true, site, email: key.client_email,
+    daily: daily.map((r) => ({ d: r.keys[0], ...row(r) })),
+    pages: pages.map((r) => ({ url: r.keys[0], ...row(r) })),
+    queries: queries.map((r) => ({ q: r.keys[0], ...row(r) })),
+  };
+}
+
 const coupangCache = new Map();                              // 검색어 → { at, data }
 async function coupangSearch(q) {
   q = q.trim().slice(0, 50);
