@@ -6,6 +6,30 @@
 
 const POSTS = [
   {
+    "title": "18년의 사랑",
+    "category": "creative",
+    "date": "2026-12-17",
+    "image": "",
+    "media": "https://youtu.be/brSvpVAGLgk",
+    "excerpt": "먼저 무지개 다리를 건넌 고양이와 소녀의 재회",
+    "summary": "",
+    "content": "",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/brSvpVAGLgk\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p>제가 직접 제작한 AI영상 \"18년의 사랑\"은&nbsp; 가슴 아픈 사연이 있는 영상입니다.</p><p>한 소녀가 키우고 있던 샴 고양이를 무지개다리 너머로 떠나보낸 후 그 슬픔을 위로하기 위해 만든 영상이었죠.</p><p>무지개 다리 너머에 있는 고양이는 현재 양지바른 곳 소나무 밑에서 깊은 잠을 자고 있습니다.</p><p>Claude의 스토리라인 제작과 검수, Chat.GPT의 생성형 기능을 조합하여 만들었고, 제작 시간의 문제(약 2시간 안에 만들어야 했음) 제작과 검수 과정에서 꼼꼼하지 못했지만, 짧은 영상길이에도 불구하고 스토리 라인의 의도와 영상이 잘 구현된 것 같아 제작 후기를 공유해 봅니다.</p><hr><h2><span style=\"color: rgb(217, 160, 102)\">레퍼런스</span></h2><p>어떤식으로 영상을 만들어 볼까 하다가 가장 먼저 생각난 것이 바로 \"TV동화 행복한 세상\" 이라는 예전 KBS2에서 하던 프로그램이었습니다.</p><p>가슴 따뜻한 내용과 예쁜 애니메이션으로 저의 마음을 사로잡았던 프로그램인데요.&nbsp;\"TV동화 행복한 세상\"에는 여러가지 애니메이션 스타일이 있었던 것이 생각이 났고 그 중에서도 가장 아날로그한 느낌을 낼 수 있는 스케치 애니메이션을 떠올랐고 레퍼런스로 삼은 영상이 바로 아래입니다.</p><figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/q7AbNZjZ7fQ\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p>비록 장르는 다르지만 고양이와 스케치 애니메이션이라는 기법은 동일했습니다.</p><p>저는 이 영상을 레퍼런스 영상으로 삼고 진행하고자 했는데요. 그 전에 이번에 활용해본 AI 기술은 바로 <span style=\"font-weight: bold\">T3 code</span>였습니다.</p><a class=\"link-card\" href=\"https://t3.codes/\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"lc-text\"><span class=\"lc-title\">T3 Code | The open-source control plane for coding agents</span><span class=\"lc-desc\">T3 Code. The open-source control plane for coding agents.</span><span class=\"lc-site\">T3 Code</span></span><img src=\"https://t3.codes/_astro/social-card.BVes-25S_Z1QTI3I.jpg\" alt=\"\" loading=\"lazy\"></a><p>T3 code는 다양한 AI를 한데 묶어 한번에 통합 제어할 수 있는 프로그램입니다. 무료 프로그램이구요.</p><p>저는 최근 작업을 하면서 이 프로그램을 꽤나 유용하게 사용하고 있습니다.</p><p>특히 영상이나 블로그 컨텐츠를 많이 만들기 때문에&nbsp;<span style=\"font-size: 1.02rem\">제가 사용하고 있는 AI중 하나인 Claude에서 논리,검증 조사를 진행하고 Chat.GPT에서는 순수한 생성형 영상과 이미지만 담당하고 있기 때문에 주요 명령을 Claude에게 내리고, 하위 명령을 클로드가 지피티에게 하달하는 형식으로 작업 로직을 바꾸었고, 그 결과 작업 속도나 완성도 측면에서 상당히 만족스러울 정도의 결과물을 얻을 수 있었습니다.</span></p><h2><span style=\"color: rgb(217, 160, 102)\">제작 과정과 프롬프트</span></h2><p>애니메이션의 경우, 본 영상이 있고 뒤에 쿠키처럼 들어가는 형식이기 때문에 프롬프트를 아래와 같이 클로드에게 전달했습니다.</p><blockquote><p><span style=\"font-size: 1.02rem\">우리 스케치 애니메이션을 뒤에 마지막에 붙이자</span></p><p><br></p><p>영상 레퍼런스 :https://www.youtube.com/watch?v=q7AbNZjZ7fQ</p><p>음악 : 지브리 에니메이션 스타일의 밝은 피아노 연주 음악 (알아서 넣어줘)</p><p>\\*바탕은 아이보리 색에 연필은 : 브라운 컬러</p><p>아래 콘티대로 장면을 만들어 붙이면 될거같아</p><p><br></p><p>1. 소나무 밑동에서 샴고양이가 꼬리를 치며 누군가를 기다리고 있다 (앞 얼굴이 보여야 함)</p><p>2. 옆 얼굴을 보여주는데 뒤에서 인기척이 느껴진다</p><p>3. 아래 동산에서 소녀가 천천히 걸어 올라온다(앞머리등으로 눈을 가려서 얼굴 전체를 을 묘사하지 말것)</p><p>4. 고양이가 소녀를 바라본다</p><p>5. 소녀가 멈추어 서더니 고양이에게 손을 흔들며 인사한다</p><p>6. 고양이는 반가운 눈치로 소녀에게 뛰어간다</p><p>7. 사진 1번처럼 소녀의 품에 안겨 편안한 모습으로 눈을 감고 있는다</p><p>-엔딩-</p><p><br></p><p>\\*엔딩 컷을 3초정도 유지하며 음악은 천천히 페이드 아웃되면 될거 같아</p><cite>Claude에게 명령을 내린 프롬프트</cite></blockquote><p>실제 T3 code를 통해 명령을 하달한 결과, Claude는 GPT에게 이미지 도안을 그리도록 명령하고, 그것이 요구에 부합하는지 검증하기 시작했습니다.</p><p>특히 첫 작업과정에서 고양이가 너무 얄상하거나 뚱뚱해 정말 만족스럽지 않은 퀄리티로 못생기게(...) 나왔었는데요. 클로드에게 중간에 개입하여 GPT를 호되게 혼내고(?) 명령을 다시 수행하도록 제어할 수도 있었습니다.</p><p>그 결과가 아래와 같은 콘티 파일로 나왔습니다.</p><figure class=\"img size-l align-center\"><img src=\"/assets/uploads/1797483976260-KakaoTalk_20261217_140430481.jpg\" alt=\"\" loading=\"lazy\"></figure><p>현재 T3 code에서는 명령을 Claude에게 내린 상태고, 클로드는 GPT에게 그림을 그려오라고 시키고 검수를 하고있는 상태입니다. 실제 제가 맘에 들지 않아서 수정요청한 것에 대한 결과를 요약해 저에게 보여주었습니다.</p><p>이런식으로 콘티를 지속적으로 수정 보완해가며 실제 제작된 음악과 영상을 편집까지 해서 주도록 요청을 했구요. mp4파일까지 받았습니다.</p><h2><span style=\"color: rgb(217, 160, 102)\">실제 퀄리티와 만족도는?</span></h2><p><span style=\"color: rgb(243, 233, 220)\">별 5개 만점이라면 4개를 주고 싶었습니다.</span></p><p><span style=\"color: rgb(243, 233, 220)\">그 이유는 제가 AI를 전문적으로 다루는 전공자 혹은 개발자가 아니기 때문에 디테일한 부분까지 잡는건 어렵지만, 일반인의 수준에도 불구하고 이정도 퀄리티가 나와준다는 점에 대해 너무나도 놀라웠습니다.</span></p><p><span style=\"color: rgb(243, 233, 220)\">그러나 디테일한 부분을 제어하기엔 제가 생각했던 것 이상으로 자세한 콘티와 요청이 필요했고, chat.gpt가 그려낸 영상의 퀄리티 자체가 그렇게 높지 않았습니다. (이 부분은 AI모델을 바꿔서 한번 더 체크해보고 싶은 마음이네요.) 그럼에도 불구하고 단 2시간이라는 짧은 시간동안 이런 퀄리티의 영상을 뽑아낸 것은 ai초창기 시절에는 기대하기 어려웠던 부분입니다.</span></p><p><span style=\"color: rgb(243, 233, 220)\">앞으로도 이 부분은 더욱 발전할 여지가 보입니다.&nbsp; Ai도 그리고 제 자신의 실력도요.</span></p><p><span style=\"color: rgb(243, 233, 220)\">이번이 첫번째 결과물입니다. 앞으로도 어떤 식으로 영상이 나올 수 있는지 정말 기대가 됩니다.</span></p>",
+    "tags": [
+      "Ai",
+      "Claude",
+      "Chat.gpt",
+      "T3 code",
+      "AI 영상",
+      "동화",
+      "TV동화 행복한세상",
+      "행복한세상",
+      "고양이영상"
+    ],
+    "pinned": 0,
+    "id": "mxr4hf97181352"
+  },
+  {
     "title": "aespa - Kiss n Tell 드럼 악보",
     "category": "music",
     "date": "2026-12-11",

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- base: 주소가 /main/music 처럼 깊어져도 styles.css, 사진 같은 파일은 늘 사이트 맨 위(/)에서 찾게 해요 -->
+    <base href="/">
+    <title>18년의 사랑 · yongbi.cloud</title>
+    <meta name="description" content="제가 직접 제작한 AI영상 &quot;18년의 사랑&quot;은 가슴 아픈 사연이 있는 영상입니다. 한 소녀가 키우고 있던 샴 고양이를 무지개다리 너머로 떠나보낸 후 그 슬픔을 위로하기 위해 만든…">
+    <!-- 검색엔진 사이트 소유확인 (공개해도 되는 표시) — 네이버 서치어드바이저 (2026-12-02) -->
+    <meta name="naver-site-verification" content="5a2683a1295d33c728c3cb23c0d1c2b71c1e3354" />
+    <!-- 새 글 목록(RSS): 네이버 서치어드바이저·구독 앱이 새 글을 빨리 알아요. 배포 때 rss.xml 을 만들어요 -->
+    <!-- 구글 애드센스 (2026-12-07 연결): 게시자 ID ca-pub-3180242427929834 · 사이트 확인과 광고에 써요. 짝꿍 파일 ads.txt 는 배포 때 만들어요(deploy.js) -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3180242427929834" crossorigin="anonymous"></script>
+    <!-- 구글 애널리틱스 GA4 (방문 통계): GA_ID 에 측정 ID(G-…)를 넣으면 켜져요. 비어 있으면 아무것도 안 해요
+         yongbi.cloud 에서 볼 때만 세요 → 컴퓨터 안(localhost)·관리자 미리보기(?preview=1)는 방문으로 안 세요
+         글을 옮겨 다니는 것(주소만 바뀌는 것)은 GA4 의 "브라우저 기록 기반 페이지 변경"(기본 켜짐)이 세요 -->
+    <script>
+      (function () {
+        var GA_ID = "";
+        if (!GA_ID || !/^(www\.)?yongbi\.cloud$/.test(location.hostname) || /[?&]preview=1/.test(location.search)) return;
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { dataLayer.push(arguments); };
+        gtag("js", new Date());
+        gtag("config", GA_ID);
+      })();
+    </script>
+    <link rel="alternate" type="application/rss+xml" title="yongbi.cloud" href="https://yongbi.cloud/rss.xml">
+
+    <!-- 웹폰트: 로고·약력 이름용 이탤릭(Playfair Display) + 약력 한글 이름용 나눔명조(Nanum Myeongjo) + 영어 제목용 Space Grotesk + 한글 Pretendard -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600;1,700&family=Nanum+Myeongjo:wght@700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Pretendard: 한글 본문·제목 글꼴 (구글 폰트에 없어서 공식 배포처 jsDelivr 에서 받아요. 화면에 쓰인 글자만 골라 받아 가벼워요) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+    <link rel="stylesheet" href="styles.css?v=mxr4i2dk">
+    <link rel="stylesheet" href="content.css?v=mxr4i2dk">   <!-- 글 본문 모양 (편집기와 똑같이) -->
+    <!-- [검색엔진] 배포할 때 글 본문을 HTML 안(.prerender)에 미리 넣어 둬요 → 네이버처럼 자바스크립트를 잘 안 읽는 검색 로봇도 글을 읽어요.
+         방문자 화면은 app.js 가 그리니까, 자바스크립트가 켜져 있으면 미리 넣은 글은 숨겨요 (같은 내용이 두 번 보이거나 깜빡이지 않게) -->
+    <script>document.documentElement.classList.add("js");</script>
+    <style>.js .prerender { display: none; }</style>
+    <link rel="canonical" href="https://yongbi.cloud/main/post/18%EB%85%84%EC%9D%98-%EC%82%AC%EB%9E%91">
+    <meta property="og:site_name" content="yongbi.cloud">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="18년의 사랑">
+    <meta property="og:url" content="https://yongbi.cloud/main/post/18%EB%85%84%EC%9D%98-%EC%82%AC%EB%9E%91">
+    <meta property="og:description" content="제가 직접 제작한 AI영상 &quot;18년의 사랑&quot;은 가슴 아픈 사연이 있는 영상입니다. 한 소녀가 키우고 있던 샴 고양이를 무지개다리 너머로 떠나보낸 후 그 슬픔을 위로하기 위해 만든…">
+    <meta property="og:image" content="https://i.ytimg.com/vi/brSvpVAGLgk/hqdefault.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"18년의 사랑","datePublished":"2026-12-17","url":"https://yongbi.cloud/main/post/18%EB%85%84%EC%9D%98-%EC%82%AC%EB%9E%91","mainEntityOfPage":"https://yongbi.cloud/main/post/18%EB%85%84%EC%9D%98-%EC%82%AC%EB%9E%91","author":{"@type":"Person","name":"yongbi"},"publisher":{"@type":"Person","name":"yongbi"},"description":"제가 직접 제작한 AI영상 \"18년의 사랑\"은 가슴 아픈 사연이 있는 영상입니다. 한 소녀가 키우고 있던 샴 고양이를 무지개다리 너머로 떠나보낸 후 그 슬픔을 위로하기 위해 만든…","image":"https://i.ytimg.com/vi/brSvpVAGLgk/hqdefault.jpg","keywords":"Ai, Claude, Chat.gpt, T3 code, AI 영상, 동화, TV동화 행복한세상, 행복한세상, 고양이영상"}</script>
+    <meta property="article:published_time" content="2026-12-17">
+  </head>
+
+  <body>
+    <!-- ① 헤더: 왼쪽 로고 + 오른쪽 메뉴 6개 (5개 링크 + 검색창) -->
+    <header class="site-header">
+      <a class="logo notranslate" href="main">yongbi.cloud</a>   <!-- 메인 주소: yongbi.cloud/main -->
+
+      <nav class="nav notranslate" translate="no">   <!-- 메뉴는 번역하지 않아요 (영어 그대로) -->
+        <!-- 메뉴 줄: 휴대폰에서는 한 줄로 두고 손가락으로 옆으로 밀어요 -->
+        <div class="nav-links">
+          <a href="main/yongbi">yongbi</a>
+          <!-- 카테고리 메뉴: 배포할 때 categories.js 순서대로 다시 써요 (화면에서는 app.js 가 다시 그려요) -->
+          <a href="main/youtube" data-cat>youtube</a>
+          <a href="main/music" data-cat>music</a>
+          <a href="main/creative" data-cat>creative</a>
+          <a href="main/review" data-cat>review</a>
+          <a href="main/blog" data-cat>life</a>
+        </div>
+
+        <!-- 검색 영역: label로 감싸면 돋보기를 눌러도 입력칸이 선택됨 -->
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="search" type="search" placeholder="Search" aria-label="글 검색">
+        </label>
+        <!-- 언어 국기 버튼: 누르면 구글 번역이 그 말로 바꿔요 (app.js 의 "언어 바꾸기") -->
+        <div class="langs notranslate" role="group" aria-label="언어 선택">
+          <button type="button" data-lang="ko" title="한국어" aria-label="한국어"><svg viewBox="-36 -24 72 48"><rect x="-36" y="-24" width="72" height="48" fill="#fff"/><g transform="rotate(33.69)"><circle r="12" fill="#cd2e3a"/><path d="M-12 0a6 6 0 0 0 12 0a6 6 0 0 1 12 0a12 12 0 0 1-24 0z" fill="#0047a0"/></g><g stroke="#000" stroke-width="2.4"><g transform="rotate(-56.31) translate(0 -19)"><path d="M-6 0h12M-6-3.6h12M-6-7.2h12"/></g><g transform="rotate(56.31) translate(0 -19)"><path d="M-6 0h12M-6-3.6h12M-6-7.2h12"/></g><g transform="rotate(123.69) translate(0 -19)"><path d="M-6 0h12M-6-3.6h12M-6-7.2h12"/></g><g transform="rotate(-123.69) translate(0 -19)"><path d="M-6 0h12M-6-3.6h12M-6-7.2h12"/></g></g></svg></button>
+          <button type="button" data-lang="en" title="English" aria-label="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="uk-s"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="uk-t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#uk-s)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#uk-t)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></g></svg></button>
+          <button type="button" data-lang="zh-CN" title="中文" aria-label="中文"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#ee1c25"/><g fill="#ffff00"><path d="M5 2.2l1.18 3.62h3.8l-3.08 2.24 1.18 3.62L5 9.44l-3.08 2.24 1.18-3.62L.02 5.82h3.8z"/><circle cx="10" cy="2" r=".9"/><circle cx="12" cy="4" r=".9"/><circle cx="12" cy="7" r=".9"/><circle cx="10" cy="9" r=".9"/></g></svg></button>
+          <button type="button" data-lang="ja" title="日本語" aria-label="日本語"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></svg></button>
+        </div>
+        <div id="google_translate_element" hidden></div>
+      </nav>
+    </header>
+
+    <!-- ② 본문: 비워두면 app.js가 글 데이터를 읽어서 여기에 채워 넣어요 -->
+    <main id="view"><div class="prerender">
+<article>
+<p><a href="https://yongbi.cloud/main/creative">Creative</a> <time datetime="2026-12-17">2026-12-17</time></p>
+<h1>18년의 사랑</h1>
+<p>먼저 무지개 다리를 건넌 고양이와 소녀의 재회</p>
+<p><a href="https://www.youtube.com/watch?v=brSvpVAGLgk">유튜브 영상 보기</a></p>
+<p>제가 직접 제작한 AI영상 &quot;18년의 사랑&quot;은 가슴 아픈 사연이 있는 영상입니다.</p>
+<p>한 소녀가 키우고 있던 샴 고양이를 무지개다리 너머로 떠나보낸 후 그 슬픔을 위로하기 위해 만든 영상이었죠.</p>
+<p>무지개 다리 너머에 있는 고양이는 현재 양지바른 곳 소나무 밑에서 깊은 잠을 자고 있습니다.</p>
+<p>Claude의 스토리라인 제작과 검수, Chat.GPT의 생성형 기능을 조합하여 만들었고, 제작 시간의 문제(약 2시간 안에 만들어야 했음) 제작과 검수 과정에서 꼼꼼하지 못했지만, 짧은 영상길이에도 불구하고 스토리 라인의 의도와 영상이 잘 구현된 것 같아 제작 후기를 공유해 봅니다.</p>
+<h2>레퍼런스</h2>
+<p>어떤식으로 영상을 만들어 볼까 하다가 가장 먼저 생각난 것이 바로 &quot;TV동화 행복한 세상&quot; 이라는 예전 KBS2에서 하던 프로그램이었습니다.</p>
+<p>가슴 따뜻한 내용과 예쁜 애니메이션으로 저의 마음을 사로잡았던 프로그램인데요. &quot;TV동화 행복한 세상&quot;에는 여러가지 애니메이션 스타일이 있었던 것이 생각이 났고 그 중에서도 가장 아날로그한 느낌을 낼 수 있는 스케치 애니메이션을 떠올랐고 레퍼런스로 삼은 영상이 바로 아래입니다.</p>
+<p><a href="https://www.youtube.com/watch?v=q7AbNZjZ7fQ">유튜브 영상 보기</a></p>
+<p>비록 장르는 다르지만 고양이와 스케치 애니메이션이라는 기법은 동일했습니다.</p>
+<p>저는 이 영상을 레퍼런스 영상으로 삼고 진행하고자 했는데요. 그 전에 이번에 활용해본 AI 기술은 바로 T3 code였습니다.</p>
+<p><a href="https://t3.codes/">T3 Code | The open-source control plane for coding agents T3 Code. The open-source control plane for coding agents. T3 Code</a>T3 code는 다양한 AI를 한데 묶어 한번에 통합 제어할 수 있는 프로그램입니다. 무료 프로그램이구요.</p>
+<p>저는 최근 작업을 하면서 이 프로그램을 꽤나 유용하게 사용하고 있습니다.</p>
+<p>특히 영상이나 블로그 컨텐츠를 많이 만들기 때문에 제가 사용하고 있는 AI중 하나인 Claude에서 논리,검증 조사를 진행하고 Chat.GPT에서는 순수한 생성형 영상과 이미지만 담당하고 있기 때문에 주요 명령을 Claude에게 내리고, 하위 명령을 클로드가 지피티에게 하달하는 형식으로 작업 로직을 바꾸었고, 그 결과 작업 속도나 완성도 측면에서 상당히 만족스러울 정도의 결과물을 얻을 수 있었습니다.</p>
+<h2>제작 과정과 프롬프트</h2>
+<p>애니메이션의 경우, 본 영상이 있고 뒤에 쿠키처럼 들어가는 형식이기 때문에 프롬프트를 아래와 같이 클로드에게 전달했습니다.</p>
+<p>우리 스케치 애니메이션을 뒤에 마지막에 붙이자</p>
+<p>영상 레퍼런스 :https://www.youtube.com/watch?v=q7AbNZjZ7fQ</p>
+<p>음악 : 지브리 에니메이션 스타일의 밝은 피아노 연주 음악 (알아서 넣어줘)</p>
+<p>\*바탕은 아이보리 색에 연필은 : 브라운 컬러</p>
+<p>아래 콘티대로 장면을 만들어 붙이면 될거같아</p>
+<p>1. 소나무 밑동에서 샴고양이가 꼬리를 치며 누군가를 기다리고 있다 (앞 얼굴이 보여야 함)</p>
+<p>2. 옆 얼굴을 보여주는데 뒤에서 인기척이 느껴진다</p>
+<p>3. 아래 동산에서 소녀가 천천히 걸어 올라온다(앞머리등으로 눈을 가려서 얼굴 전체를 을 묘사하지 말것)</p>
+<p>4. 고양이가 소녀를 바라본다</p>
+<p>5. 소녀가 멈추어 서더니 고양이에게 손을 흔들며 인사한다</p>
+<p>6. 고양이는 반가운 눈치로 소녀에게 뛰어간다</p>
+<p>7. 사진 1번처럼 소녀의 품에 안겨 편안한 모습으로 눈을 감고 있는다</p>
+<p>-엔딩-</p>
+<p>\*엔딩 컷을 3초정도 유지하며 음악은 천천히 페이드 아웃되면 될거 같아</p>
+<p>Claude에게 명령을 내린 프롬프트</p>
+<p>실제 T3 code를 통해 명령을 하달한 결과, Claude는 GPT에게 이미지 도안을 그리도록 명령하고, 그것이 요구에 부합하는지 검증하기 시작했습니다.</p>
+<p>특히 첫 작업과정에서 고양이가 너무 얄상하거나 뚱뚱해 정말 만족스럽지 않은 퀄리티로 못생기게(...) 나왔었는데요. 클로드에게 중간에 개입하여 GPT를 호되게 혼내고(?) 명령을 다시 수행하도록 제어할 수도 있었습니다.</p>
+<p>그 결과가 아래와 같은 콘티 파일로 나왔습니다.</p>
+<img src="https://yongbi.cloud/assets/uploads/1797483976260-KakaoTalk_20261217_140430481.jpg" alt="18년의 사랑" loading="lazy">
+<p>현재 T3 code에서는 명령을 Claude에게 내린 상태고, 클로드는 GPT에게 그림을 그려오라고 시키고 검수를 하고있는 상태입니다. 실제 제가 맘에 들지 않아서 수정요청한 것에 대한 결과를 요약해 저에게 보여주었습니다.</p>
+<p>이런식으로 콘티를 지속적으로 수정 보완해가며 실제 제작된 음악과 영상을 편집까지 해서 주도록 요청을 했구요. mp4파일까지 받았습니다.</p>
+<h2>실제 퀄리티와 만족도는?</h2>
+<p>별 5개 만점이라면 4개를 주고 싶었습니다.</p>
+<p>그 이유는 제가 AI를 전문적으로 다루는 전공자 혹은 개발자가 아니기 때문에 디테일한 부분까지 잡는건 어렵지만, 일반인의 수준에도 불구하고 이정도 퀄리티가 나와준다는 점에 대해 너무나도 놀라웠습니다.</p>
+<p>그러나 디테일한 부분을 제어하기엔 제가 생각했던 것 이상으로 자세한 콘티와 요청이 필요했고, chat.gpt가 그려낸 영상의 퀄리티 자체가 그렇게 높지 않았습니다. (이 부분은 AI모델을 바꿔서 한번 더 체크해보고 싶은 마음이네요.) 그럼에도 불구하고 단 2시간이라는 짧은 시간동안 이런 퀄리티의 영상을 뽑아낸 것은 ai초창기 시절에는 기대하기 어려웠던 부분입니다.</p>
+<p>앞으로도 이 부분은 더욱 발전할 여지가 보입니다. Ai도 그리고 제 자신의 실력도요.</p>
+<p>이번이 첫번째 결과물입니다. 앞으로도 어떤 식으로 영상이 나올 수 있는지 정말 기대가 됩니다.</p>
+<ul><li><a href="https://yongbi.cloud/main/tag/Ai">#Ai</a></li><li><a href="https://yongbi.cloud/main/tag/Claude">#Claude</a></li><li><a href="https://yongbi.cloud/main/tag/Chat.gpt">#Chat.gpt</a></li><li><a href="https://yongbi.cloud/main/tag/T3%20code">#T3 code</a></li><li><a href="https://yongbi.cloud/main/tag/AI%20%EC%98%81%EC%83%81">#AI 영상</a></li><li><a href="https://yongbi.cloud/main/tag/%EB%8F%99%ED%99%94">#동화</a></li><li><a href="https://yongbi.cloud/main/tag/TV%EB%8F%99%ED%99%94%20%ED%96%89%EB%B3%B5%ED%95%9C%EC%84%B8%EC%83%81">#TV동화 행복한세상</a></li><li><a href="https://yongbi.cloud/main/tag/%ED%96%89%EB%B3%B5%ED%95%9C%EC%84%B8%EC%83%81">#행복한세상</a></li><li><a href="https://yongbi.cloud/main/tag/%EA%B3%A0%EC%96%91%EC%9D%B4%EC%98%81%EC%83%81">#고양이영상</a></li></ul>
+</article>
+
+</div></main>
+
+    <!-- [3단계] 사진 크게 보기 창. <dialog>는 화면 위에 뜨는 창을 만드는 태그예요 -->
+    <dialog id="lightbox" class="lightbox" aria-label="사진 크게 보기">
+      <figure>
+        <figcaption></figcaption>
+      </figure>
+      <button type="button" class="lightbox-close" aria-label="닫기">✕</button>
+    </dialog>
+
+    <footer class="site-footer">
+      <span class="logo">yongbi.cloud</span>
+      <p><a class="footer-link" href="main/privacy">개인정보처리방침</a><span aria-hidden="true"> · </span>&copy; 2026<span class="footer-name"> yongbi.cloud</span></p>
+    </footer>
+
+    <!-- ③ 스크립트: 데이터(posts.js) 먼저, 그다음 화면 그리기(app.js) — 순서 중요! -->
+    <!-- 스크립트 불러오기
+         posts.js    글 데이터
+         profile.js  yongbi 소개 페이지 내용
+         categories.js 카테고리 목록 (관리자 "카테고리" 화면에서 고쳐요)
+         slug.js     글 제목으로 주소 만들기
+         md.js       예전 방식(마크다운) 본문을 HTML로
+         sanitize.js 글 내용 안전 검사
+         app.js      화면 그리기
+         ?v=지금시각 을 붙이는 이유: 브라우저(그리고 GitHub Pages)가 예전 파일을 10분 동안
+         기억해 두는 "캐시" 때문에 새 글이 바로 안 보일 수 있어서, 매번 새 파일로 받아오게 해요.
+         async = false → 적어 둔 순서대로 실행돼요 (글 데이터 → … → 화면 그리기) -->
+    <script>
+      const v = Date.now();
+      for (const file of ["posts.js", "profile.js", "categories.js", "privacy.js", "slug.js", "md.js", "sanitize.js", "app.js"]) {
+        const s = document.createElement("script");
+        s.src = file + "?v=" + v;
+        s.async = false;
+        document.body.append(s);
+      }
+    </script>
+  </body>
+</html>
