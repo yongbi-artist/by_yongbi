@@ -10,7 +10,7 @@ const CATEGORIES = [
     "id": "youtube",
     "name": "YouTube",
     "layout": "list",
-    "home": false,
+    "home": true,
     "color": "#ff8585"
   },
   {
@@ -21,11 +21,11 @@ const CATEGORIES = [
     "color": "#a8a4ff"
   },
   {
-    "id": "blog",
-    "name": "Life",
+    "id": "creative",
+    "name": "Creative",
     "layout": "grid",
     "home": true,
-    "color": "#74c0fc"
+    "color": "#ffd43b"
   },
   {
     "id": "review",
@@ -33,5 +33,12 @@ const CATEGORIES = [
     "layout": "grid",
     "home": true,
     "color": "#f28be0"
+  },
+  {
+    "id": "blog",
+    "name": "Life",
+    "layout": "grid",
+    "home": true,
+    "color": "#74c0fc"
   }
 ];
