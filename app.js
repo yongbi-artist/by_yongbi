@@ -50,7 +50,7 @@ const HOME_COLUMNS = CATS.filter((c) => c.home).map((c) => c.id);
 (function buildNav() {
   const nav = document.querySelector(".site-header .nav");
   if (!nav) return;
-  nav.querySelectorAll("a[data-cat], a[href^='main/']:not([href='main/yongbi'])").forEach((a) => a.remove());
+  nav.querySelectorAll("a[data-cat], a[href^='main/']:not([href='main/yongbi']):not([data-fixed])").forEach((a) => a.remove());   // data-fixed = contact 같은 고정 메뉴
   const links = CATS.map((c) => Object.assign(document.createElement("a"), { href: "main/" + c.id, textContent: c.name.toLowerCase() }));
   links.forEach((a) => a.dataset.cat = "");
   nav.querySelector("a[href='main/yongbi']").after(...links);
@@ -824,6 +824,87 @@ function renderPrivacy() {
     </article>`;
 }
 
+// ⑥-4 문의하기 (/main/contact, 메뉴 맨 끝 "contact", 2026-12-17)
+//   양식 → Cloudflare Worker(contact.yongbi.cloud/send, worker/contact.js) → contact@yongbi.cloud 가 넘겨주는 운영자 메일함
+//   봇 막기: Cloudflare Turnstile(대부분 사람은 클릭 없이 통과) + 숨은 칸(website, 봇만 채움) + Worker 가 출처 확인
+//   siteKey 가 비어 있으면 양식 대신 메일 주소만 보여 줘요 (Turnstile 열쇠를 만들기 전에도 페이지가 쓸모 있게)
+const CONTACT_FORM = { endpoint: "https://contact.yongbi.cloud/send", siteKey: "0x4AAAAAAGz0mPzAmUWQIUsV", mail: "contact@yongbi.cloud" };   // Turnstile 사이트 키 (공개용, 2026-12-17)
+let turnstileLoad = null;
+const loadTurnstile = () => turnstileLoad ||= new Promise((ok, fail) => {
+  const s = document.createElement("script");
+  s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  s.async = true;
+  s.onload = ok;
+  s.onerror = () => { turnstileLoad = null; fail(new Error("turnstile")); };
+  document.head.append(s);
+});
+
+function renderContact() {
+  document.title = "contact · yongbi.cloud";
+  const mailLink = `<a href="mailto:${CONTACT_FORM.mail}">${CONTACT_FORM.mail}</a>`;
+  if (!CONTACT_FORM.siteKey) {
+    view.innerHTML = `
+      <article class="post contact">
+        <header class="post-head"><h1>Contact</h1></header>
+        <div class="post-content rich"><p>공연·작업 제안이나 궁금한 점은 ${mailLink} 로 메일 주세요.</p></div>
+      </article>`;
+    return;
+  }
+  view.innerHTML = `
+    <article class="post contact">
+      <header class="post-head"><h1>Contact</h1><p class="post-lead">공연·작업 제안이나 궁금한 점을 남겨 주세요. 적어 주신 이메일로 답장드려요.</p></header>
+      <form class="contact-form" novalidate>
+        <label class="cf-field"><span>이름</span><input name="name" maxlength="60" autocomplete="name" required></label>
+        <label class="cf-field"><span>답장 받을 이메일</span><input name="email" type="email" maxlength="120" autocomplete="email" required></label>
+        <label class="cf-field"><span>내용</span><textarea name="message" rows="8" maxlength="5000" required></textarea></label>
+        <!-- 봇 막기: 사람에게는 안 보이는 칸이에요. 비워 두세요 -->
+        <label class="cf-hp" aria-hidden="true">웹사이트<input name="website" tabindex="-1" autocomplete="off"></label>
+        <div class="cf-check" id="cf-turnstile"></div>
+        <p class="cf-note">보내 주신 이름·이메일·내용은 답장에만 써요. <a href="main/privacy">개인정보처리방침</a></p>
+        <div class="cf-foot">
+          <button type="submit" class="cf-send">보내기</button>
+          <p class="cf-status" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </article>`;
+  const form = view.querySelector(".contact-form");
+  const status = form.querySelector(".cf-status");
+  const send = form.querySelector(".cf-send");
+  const say = (t, bad = false) => { status.textContent = t; status.classList.toggle("bad", bad); };
+  let token = "", widget = null;
+  loadTurnstile().then(() => {
+    if (!form.isConnected) return;   // 그사이 다른 페이지로 갔으면 그만
+    widget = turnstile.render("#cf-turnstile", {
+      sitekey: CONTACT_FORM.siteKey, theme: "dark", language: "ko",
+      callback: (t) => { token = t; if (status.classList.contains("wait")) say(""); },
+      "expired-callback": () => { token = ""; },
+      "error-callback": () => { token = ""; say("로봇 확인을 불러오지 못했어요. 새로고침해 주세요", true); },
+    });
+  }).catch(() => say(`로봇 확인을 불러오지 못했어요. ${CONTACT_FORM.mail} 로 메일 주셔도 돼요`, true));
+
+  form.addEventListener("input", () => { if (status.classList.contains("bad")) say(""); });   // 고치기 시작하면 빨간 안내는 지워요
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    const bad = !d.name.trim() ? form.name : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim()) ? form.email : !d.message.trim() ? form.message : null;
+    if (bad) { say(bad === form.email ? "이메일 주소를 확인해 주세요" : "이름과 내용을 적어 주세요", true); bad.focus(); return; }
+    if (!token) { say("로봇 확인이 끝날 때까지 잠시만 기다려 주세요"); status.classList.add("wait"); return; }
+    send.disabled = true;
+    say("보내는 중…");
+    try {
+      const res = await fetch(CONTACT_FORM.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...d, token }) });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok || !r.ok) throw new Error(r.error || "보내지 못했어요");
+      form.innerHTML = `<p class="cf-done">보냈어요. 고마워요! 적어 주신 이메일로 답장드릴게요.</p>`;
+    } catch (err) {
+      say(`${err.message === "Failed to fetch" ? "연결이 안 됐어요" : err.message}. 계속 안 되면 ${CONTACT_FORM.mail} 로 메일 주세요`, true);
+      token = "";
+      if (widget !== null) turnstile.reset(widget);   // 통과표는 한 번만 쓸 수 있어서 새로 받아요
+      send.disabled = false;
+    }
+  });
+}
+
 // ⑦ 주소의 /main/ 뒷부분을 보고 어떤 화면을 그릴지 결정 (= 간단한 "라우터")
 //    /main → 메인, /main/music → 카테고리, /main/yongbi → 소개,
 //    /main/post/글-제목 → 글, /main/tag/여행 → 태그
@@ -862,6 +943,7 @@ function route() {
   else if (CAT[page]) renderCategory(page);
   else if (page === "yongbi") renderAbout();
   else if (page === "privacy") renderPrivacy();
+  else if (page === "contact") renderContact();
   else if (page === "") {
     renderHome();
     // [메인 주소] 메인은 yongbi.cloud/main 이에요. yongbi.cloud/ 로 들어와도 주소창을 /main 으로 바꿔 줘요

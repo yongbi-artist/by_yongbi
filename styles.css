@@ -29,6 +29,7 @@
   --text-dim:   #9a938a;   /* 흐린 보조 글씨 (골드와 확실히 구분되는 회갈색) */
   --accent:     #c8a04e;   /* 골드 포인트 — 링크·카테고리 등 꼭 필요한 곳에만 */
   --on-accent:  #111111;   /* 밝은 색(골드·페르소나 색) 바탕 위 글자 */
+  --error:      #e98a74;   /* 잘못 입력·실패 안내 글씨 (문의 양식) */
   --focus:      #c8a04e;   /* 키보드로 이동할 때 보이는 테두리 */
   --scrim:      #070605;   /* 사진 위·뒤 어두운 막 (완전 검정보다 아주 살짝 따뜻하게) */
   --shadow-photo: 0 24px 60px #00000073;   /* 사진 그림자 */
@@ -907,6 +908,36 @@ main { flex: 1; }
 }
 
 /* [편집기 업그레이드] 글 아래 태그 */
+/* 문의하기 양식 (/main/contact, 2026-12-17): 평평한 매거진 — 얇은 밑줄 칸, 골드는 "보내기" 한 곳 */
+.contact-form { max-width: var(--post-text); margin: 0 auto; display: grid; gap: 28px; }
+.cf-field { display: grid; gap: 8px; }
+.cf-field span { font-size: 0.9rem; color: var(--text-dim); }
+.cf-field input, .cf-field textarea {
+  width: 100%; padding: 12px 0; font: inherit; font-size: 1.05rem; color: var(--text);
+  background: transparent; border: 0; border-bottom: 1px solid var(--field-edge); border-radius: 0;
+  transition: border-color 0.2s;
+}
+.cf-field textarea { resize: vertical; min-height: 180px; line-height: 1.7; }
+.cf-field input:focus, .cf-field textarea:focus { outline: none; border-bottom-color: var(--accent); }
+.cf-field input:focus-visible, .cf-field textarea:focus-visible { box-shadow: 0 1px 0 var(--accent); }
+.cf-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }   /* 봇 막기용 숨은 칸 */
+.cf-check:empty { display: none; }
+.cf-note { font-size: 0.85rem; color: var(--text-dim); }
+.cf-note a { text-decoration: underline; text-underline-offset: 3px; }
+.cf-foot { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.cf-send {
+  padding: 12px 32px; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--on-accent); background: var(--accent); border: 1px solid var(--accent); border-radius: 2px;
+  transition: background-color 0.2s;
+}
+.cf-send:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--text)); }
+.cf-send:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 80%, var(--on-accent)); }
+.cf-send:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.cf-send:disabled { color: var(--text-dim); background: var(--line); border-color: var(--line); cursor: wait; }   /* 보내는 중: 바탕·글자·커서 셋 다 바꿔요 */
+.cf-status { font-size: 0.92rem; color: var(--text-dim); }
+.cf-status.bad { color: var(--error); }
+.cf-done { padding: 32px 0; font-size: 1.1rem; color: var(--text); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
 .post-tags { max-width: var(--post-text); margin: 40px auto 0; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
 .post-tags a {
   display: inline-block; padding: 4px 14px;

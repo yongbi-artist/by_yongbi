@@ -138,6 +138,9 @@ function writeRoutes() {
   // 개인정보처리방침 (2026-12-07): 내용은 privacy.js 하나로 블로그 화면과 같게
   const PRIVACY = vm.runInNewContext(fs.readFileSync(path.join(ROOT, "privacy.js"), "utf8") + ";PRIVACY");
   write("main/privacy.html", page({ title: PRIVACY.title, desc: PRIVACY.desc, url: "main/privacy", body: `<h1>${escHtml(PRIVACY.title)}</h1>\n${PRIVACY.html}` }));
+  // 문의하기 (2026-12-17): 양식은 app.js 가 그려요. 검색엔진용 본문은 안내 한 줄 + 메일 주소
+  write("main/contact.html", page({ title: "contact", url: "main/contact", desc: "yongbi 에게 공연·작업 제안이나 궁금한 점을 보내는 곳",
+    body: `<h1>Contact</h1>\n<p>공연·작업 제안이나 궁금한 점은 이 페이지의 양식이나 <a href="mailto:contact@yongbi.cloud">contact@yongbi.cloud</a> 로 보내 주세요.</p>` }));
   for (const c of CATS) {
     const name = c.name.toLowerCase();
     write(`main/${c.id}.html`, page({ title: name, url: "main/" + c.id, body: B[c.id] }));

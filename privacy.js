@@ -3,15 +3,23 @@
 //   ⚠ 블로그가 쓰는 바깥 서비스(광고·번역·글꼴·플레이어·제휴 링크)가 바뀌면 이 내용도 같이 고쳐요
 const PRIVACY = (() => {
   const CONTACT = "contact@yongbi.cloud";
-  const UPDATED = "2026년 12월 7일";
+  const UPDATED = "2026년 12월 17일";
   // 구글 애널리틱스를 켜면(index.html 의 GA_ID 를 넣으면) 같이 true 로 → 방문 통계 안내가 나와요. 켤 때 UPDATED 날짜도 바꿔요
   const ANALYTICS = false;
+  // 문의 양식을 켜면(app.js 의 CONTACT_FORM.siteKey 를 넣으면) 같이 true 로 → 1번에 문의 양식 안내, 바깥 서비스에 Turnstile 이 나와요
+  const FORM = true;
   const a = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text || href}</a>`;
   const html = `
 <p>yongbi.cloud(이하 "이 블로그")는 방문자의 개인정보를 소중히 여기며, 「개인정보 보호법」 등 관련 법령을 지키기 위해 노력합니다. 이 방침은 이 블로그를 이용할 때 어떤 정보가 어떻게 다루어지는지 알려 드립니다.</p>
 
 <h2>1. 이 블로그가 직접 모으는 개인정보</h2>
-<p>이 블로그에는 회원가입, 댓글, 문의 양식이 없습니다. 그래서 이름, 이메일, 전화번호 같은 개인정보를 직접 모으거나 저장하지 않습니다.</p>
+${FORM ? `<p>이 블로그에는 회원가입과 댓글이 없습니다. 개인정보는 방문자가 <a href="main/contact">문의하기</a> 양식으로 직접 보낼 때만 받습니다.</p>
+<ul>
+<li><strong>받는 항목</strong> — 이름, 답장 받을 이메일, 문의 내용</li>
+<li><strong>쓰는 곳</strong> — 문의에 답장하는 데에만 씁니다.</li>
+<li><strong>처리 방법</strong> — 보낸 내용은 Cloudflare를 거쳐 운영자의 이메일함으로 바로 전달되며, 이 블로그에는 따로 저장하지 않습니다.</li>
+<li><strong>보관 기간</strong> — 답장을 마치고 더 필요 없어지면 이메일함에서 지웁니다. 지워 달라고 요청하면 바로 지웁니다.</li>
+</ul>` : `<p>이 블로그에는 회원가입, 댓글, 문의 양식이 없습니다. 그래서 이름, 이메일, 전화번호 같은 개인정보를 직접 모으거나 저장하지 않습니다.</p>`}
 
 <h2>2. 광고 (Google 애드센스)</h2>
 <p>이 블로그는 Google 애드센스 광고를 싣습니다.</p>
@@ -38,7 +46,7 @@ ${ANALYTICS ? `
 <li><strong>글꼴 (Google Fonts, jsDelivr)</strong> — 글자 모양 파일을 받아 옵니다.</li>
 <li><strong>영상·음악 (YouTube, Vimeo, SoundCloud, Spotify, Instagram)</strong> — 글 안에 들어간 플레이어와 썸네일은 각 서비스에서 불러오며, 재생할 때 그 서비스의 쿠키가 쓰일 수 있습니다.</li>
 <li><strong>제휴 링크 (쿠팡 파트너스, 네이버 쇼핑 커넥트)</strong> — 일부 글에는 제휴 링크가 있으며, 이를 통해 구매하면 이 블로그 운영자가 일정액의 수수료를 받습니다. 링크를 누르면 해당 쇼핑몰이 쿠키로 구매를 확인하며, 이 블로그는 구매자의 개인정보를 받지 않습니다.</li>
-<li><strong>사이트 운영 (GitHub Pages, Cloudflare)</strong> — 이 블로그는 GitHub Pages에 올려 두고, 도메인은 Cloudflare로 연결합니다. 이 과정에서 보안과 운영을 위해 접속 기록(IP 주소, 접속 시각, 브라우저 정보)이 남을 수 있습니다.</li>
+${FORM ? `<li><strong>로봇 확인 (Cloudflare Turnstile)</strong> — 문의하기 페이지에서 사람이 보낸 것인지 확인하기 위해 브라우저 정보를 Cloudflare에 보냅니다.</li>\n` : ""}<li><strong>사이트 운영 (GitHub Pages, Cloudflare)</strong> — 이 블로그는 GitHub Pages에 올려 두고, 도메인은 Cloudflare로 연결합니다. 이 과정에서 보안과 운영을 위해 접속 기록(IP 주소, 접속 시각, 브라우저 정보)이 남을 수 있습니다.</li>
 </ul>
 
 <h2>${ANALYTICS ? 5 : 4}. 쿠키를 거부하는 방법</h2>
