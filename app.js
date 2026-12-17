@@ -951,6 +951,11 @@ function route() {
     if (location.pathname !== "/main") history.replaceState(null, "", "main");
   }
   else view.innerHTML = `<section class="page"><h2>페이지를 찾을 수 없어요</h2><p><a class="more" href="main">메인으로 돌아가기</a></p></section>`;
+  // 방문 세기: 글은 글번호로(제목 주소가 바뀌어도 같은 글로 세게), 메인은 home, 없는 페이지는 안 세요
+  const post = page.startsWith("post/") && findPost(page.slice(5));
+  if (post) countView("post:" + post.id);
+  else if (page.startsWith("post/") || view.querySelector(".page h2")?.textContent === "페이지를 찾을 수 없어요") { /* 안 셈 */ }
+  else countView(page || "home");
 
   // 현재 메뉴에 밑줄 표시
   document.querySelectorAll(".nav a").forEach((a) => {
@@ -963,6 +968,35 @@ function route() {
     if (l < row.scrollLeft || r > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - on.offsetWidth) / 2;
   }
   window.scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------
+// 방문 세기 (2026-12-17) — 관리자 "통계" 페이지용. Cloudflare Worker(worker/contact.js 의 /pv)로 보내요
+//   보내는 것: 페이지 이름, 이 탭에서 처음 본 페이지인지, 처음이면 들어온 사이트 이름(google.com 같은 것)만
+//   쿠키·IP·브라우저 정보는 보내지 않아요. yongbi.cloud 에서만, 미리보기(?preview=1)·자동 브라우저는 안 세요
+//   운영자 본인 방문 빼기: https://yongbi.cloud/main?notrack=1 을 한 번 열면 그 브라우저는 안 세요 (?track=1 로 다시 셈)
+// ---------------------------------------------------------
+const VIEW_URL = "https://contact.yongbi.cloud/pv";
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("notrack") && !q.has("track")) return;
+  try {
+    if (q.has("notrack")) localStorage.setItem("yb_notrack", "1"); else localStorage.removeItem("yb_notrack");
+    alert(q.has("notrack") ? "이 브라우저에서 본 페이지는 이제 통계에 세지 않아요" : "이 브라우저에서 본 페이지를 다시 통계에 세요");
+  } catch { /* 저장 못 하는 브라우저 */ }
+  q.delete("notrack"); q.delete("track");
+  history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
+})();
+function countView(key) {
+  try {
+    if (PREVIEW || !/^(www\.)?yongbi\.cloud$/.test(location.hostname) || navigator.webdriver) return;
+    if (localStorage.getItem("yb_notrack") === "1") return;
+    const first = !sessionStorage.getItem("yb_v");
+    sessionStorage.setItem("yb_v", "1");
+    let r = "";
+    if (first && document.referrer) try { r = new URL(document.referrer).hostname; } catch { /* 이상한 주소 */ }
+    navigator.sendBeacon(VIEW_URL, JSON.stringify({ p: String(key).slice(0, 120), v: first ? 1 : 0, r }));
+  } catch { /* 통계는 못 보내도 블로그는 그대로 */ }
 }
 
 // 페이지를 새로 불러오지 않고 주소만 바꾼 뒤 화면 다시 그리기

@@ -8,6 +8,9 @@ const PRIVACY = (() => {
   const ANALYTICS = false;
   // 문의 양식을 켜면(app.js 의 CONTACT_FORM.siteKey 를 넣으면) 같이 true 로 → 1번에 문의 양식 안내, 바깥 서비스에 Turnstile 이 나와요
   const FORM = true;
+  // 블로그가 직접 방문을 세면(app.js countView → worker/contact.js /pv, 2026-12-17) true → "방문 통계 (직접 집계)" 절이 나와요
+  const VISITS = true;
+  const X = (ANALYTICS ? 1 : 0) + (VISITS ? 1 : 0);   // 3번 뒤 절 번호가 밀리는 만큼
   const a = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text || href}</a>`;
   const html = `
 <p>yongbi.cloud(이하 "이 블로그")는 방문자의 개인정보를 소중히 여기며, 「개인정보 보호법」 등 관련 법령을 지키기 위해 노력합니다. 이 방침은 이 블로그를 이용할 때 어떤 정보가 어떻게 다루어지는지 알려 드립니다.</p>
@@ -38,8 +41,16 @@ ${ANALYTICS ? `
 <li>Google이 이 정보를 어떻게 쓰는지는 ${a("https://policies.google.com/technologies/partner-sites", "Google 파트너 사이트 정보 사용 방식")}에서 볼 수 있습니다.</li>
 <li>${a("https://tools.google.com/dlpage/gaoptout", "Google 애널리틱스 차단 브라우저 부가 기능")}을 설치하면 통계 수집을 거부할 수 있습니다.</li>
 </ul>
+` : ""}${VISITS ? `
+<h2>${ANALYTICS ? 4 : 3}. 방문 통계 (이 블로그가 직접 집계)</h2>
+<p>어떤 글이 많이 읽히는지 알기 위해, 페이지를 볼 때마다 횟수를 셉니다.</p>
+<ul>
+<li><strong>세는 것</strong> — 본 페이지, 날짜, 들어온 경로의 종류(예: 구글 검색, 네이버, 직접 방문)와 들어온 사이트 이름</li>
+<li><strong>세지 않는 것</strong> — IP 주소, 쿠키, 브라우저·기기 정보처럼 개인을 알아볼 수 있는 정보는 저장하지 않습니다. 같은 탭에서 처음 본 페이지인지 구분하려고 브라우저의 세션 저장소에 표시 하나를 남기며, 탭을 닫으면 지워집니다.</li>
+<li><strong>처리·보관</strong> — 날짜별 합계만 Cloudflare에 저장하며, 400일이 지나면 지웁니다.</li>
+</ul>
 ` : ""}
-<h2>${ANALYTICS ? 4 : 3}. 그 밖에 이 블로그가 쓰는 바깥 서비스</h2>
+<h2>${3 + X}. 그 밖에 이 블로그가 쓰는 바깥 서비스</h2>
 <p>아래 서비스는 각 회사의 서버에서 직접 불러옵니다. 이때 방문자의 IP 주소, 브라우저 정보 같은 접속 정보가 그 회사에 전달될 수 있으며, 각 회사의 개인정보처리방침을 따릅니다.</p>
 <ul>
 <li><strong>번역 (Google 번역)</strong> — 위쪽 국기 버튼을 누르면 Google 번역을 불러오고, 고른 언어를 기억하기 위해 <code>googtrans</code> 쿠키를 저장합니다. 한국어 국기를 누르면 이 쿠키를 지웁니다.</li>
@@ -49,17 +60,17 @@ ${ANALYTICS ? `
 ${FORM ? `<li><strong>로봇 확인 (Cloudflare Turnstile)</strong> — 문의하기 페이지에서 사람이 보낸 것인지 확인하기 위해 브라우저 정보를 Cloudflare에 보냅니다.</li>\n` : ""}<li><strong>사이트 운영 (GitHub Pages, Cloudflare)</strong> — 이 블로그는 GitHub Pages에 올려 두고, 도메인은 Cloudflare로 연결합니다. 이 과정에서 보안과 운영을 위해 접속 기록(IP 주소, 접속 시각, 브라우저 정보)이 남을 수 있습니다.</li>
 </ul>
 
-<h2>${ANALYTICS ? 5 : 4}. 쿠키를 거부하는 방법</h2>
+<h2>${4 + X}. 쿠키를 거부하는 방법</h2>
 <p>브라우저 설정에서 쿠키 저장을 거부하거나 저장된 쿠키를 지울 수 있습니다. 쿠키를 거부해도 글을 읽는 데에는 문제가 없지만, 번역 언어 기억이나 일부 플레이어가 제대로 동작하지 않을 수 있습니다.</p>
 
-<h2>${ANALYTICS ? 6 : 5}. 문의</h2>
+<h2>${5 + X}. 문의</h2>
 <p>개인정보와 관련한 문의는 아래로 연락해 주세요.</p>
 <ul>
 <li>운영자: yongbi</li>
 ${CONTACT ? `<li>이메일: <a href="mailto:${CONTACT}">${CONTACT}</a></li>` : ""}
 </ul>
 
-<h2>${ANALYTICS ? 7 : 6}. 방침의 변경</h2>
+<h2>${6 + X}. 방침의 변경</h2>
 <p>이 방침이 바뀌면 이 페이지에 바로 알립니다.</p>
 <p>시행일: ${UPDATED}</p>
 `;
