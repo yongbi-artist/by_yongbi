@@ -972,7 +972,8 @@ function route() {
 
 // ---------------------------------------------------------
 // 방문 세기 (2026-12-17) — 관리자 "통계" 페이지용. Cloudflare Worker(worker/contact.js 의 /pv)로 보내요
-//   보내는 것: 페이지 이름, 이 탭에서 처음 본 페이지인지, 처음이면 들어온 사이트 이름(google.com 같은 것)만
+//   보내는 것: 페이지 이름, 이 탭에서 처음 본 페이지인지, 처음이면 들어온 사이트 이름(google.com 같은 것)과
+//   검색 사이트가 넘겨준 검색어만 (지역은 Worker 가 Cloudflare 의 짐작으로 나라·시도·도시 이름만 셈)
 //   쿠키·IP·브라우저 정보는 보내지 않아요. yongbi.cloud 에서만, 미리보기(?preview=1)·자동 브라우저는 안 세요
 //   운영자 본인 방문 빼기: https://yongbi.cloud/main?notrack=1 을 한 번 열면 그 브라우저는 안 세요 (?track=1 로 다시 셈)
 // ---------------------------------------------------------
@@ -993,9 +994,15 @@ function countView(key) {
     if (localStorage.getItem("yb_notrack") === "1") return;
     const first = !sessionStorage.getItem("yb_v");
     sessionStorage.setItem("yb_v", "1");
-    let r = "";
-    if (first && document.referrer) try { r = new URL(document.referrer).hostname; } catch { /* 이상한 주소 */ }
-    navigator.sendBeacon(VIEW_URL, JSON.stringify({ p: String(key).slice(0, 120), v: first ? 1 : 0, r }));
+    let r = "", k = "";
+    if (first && document.referrer) try {
+      const u = new URL(document.referrer);
+      r = u.hostname;
+      // 검색 사이트가 주소에 검색어를 넘겨줄 때만 (네이버 query · 다음/빙/구글 q). 구글은 보통 안 넘겨줘요
+      if (/(^|\.)(naver\.com|daum\.net|bing\.com|google\.[a-z.]+|zum\.com)$/.test(r))
+        k = (u.searchParams.get("query") || u.searchParams.get("q") || "").trim().slice(0, 60);
+    } catch { /* 이상한 주소 */ }
+    navigator.sendBeacon(VIEW_URL, JSON.stringify({ p: String(key).slice(0, 120), v: first ? 1 : 0, r, k }));
   } catch { /* 통계는 못 보내도 블로그는 그대로 */ }
 }
 
