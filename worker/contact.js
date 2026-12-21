@@ -100,6 +100,10 @@ export default {
     if (url.pathname !== "/send" || req.method !== "POST") return json(404, { error: "없는 주소예요" }, origin);
     if (origin !== SITE && origin !== "https://www.yongbi.cloud") return json(403, { error: "yongbi.cloud 에서만 보낼 수 있어요" }, origin);
 
+    // 도배 막기 (2026-12-21): 같은 사람(IP)이 1분에 3번 넘게 보내면 잠시 막아요. IP 는 세는 데만 쓰고 저장하지 않아요
+    if (await tooMany(env.SEND_LIMIT, req)) return json(429, { error: "너무 자주 보냈어요. 1분 뒤에 다시 보내 주세요" }, origin);
+    if (Number(req.headers.get("Content-Length") || 0) > 40_000) return json(413, { error: "내용이 너무 길어요" }, origin);
+
     let d;
     try { d = await req.json(); } catch { return json(400, { error: "내용을 읽지 못했어요" }, origin); }
     const name = oneLine(d.name).slice(0, LIMIT.name);
@@ -148,6 +152,12 @@ export default {
   },
 };
 
+// 같은 IP 가 너무 자주 보내는지 (Cloudflare 의 횟수 제한 기능, deploy-contact.js 가 연결). 제한 기능이 고장 나도 문의는 받아요
+async function tooMany(limit, req) {
+  if (!limit) return false;
+  try { return !(await limit.limit({ key: req.headers.get("CF-Connecting-IP") || "?" })).success; } catch { return false; }
+}
+
 // ---------- 방문 세기 ----------
 const statsBox = (env) => env.STATS.get(env.STATS.idFromName("yongbi.cloud"));
 
@@ -156,6 +166,7 @@ async function countView(req, env, origin) {
   if (req.method !== "POST") return json(404, { error: "없는 주소예요" }, origin);
   if (origin !== SITE && origin !== "https://www.yongbi.cloud") return ok;      // 다른 사이트에서 온 건 조용히 버려요
   if (BOT_UA.test(req.headers.get("User-Agent") || "")) return ok;
+  if (await tooMany(env.PV_LIMIT, req)) return ok;                              // 1분에 60번 넘게 보내면 더 안 세요 (숫자 부풀리기 막기)
   let d;
   try { d = JSON.parse((await req.text()).slice(0, 600)); } catch { return ok; }
   const p = String(d.p || "");
@@ -175,8 +186,7 @@ async function readStats(req, env, url) {
   const key = env.STATS_KEY || "";
   const got = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/, "");
   const a = new TextEncoder().encode(got), b = new TextEncoder().encode(key);
-  let same = key.length >= 20 && a.length === b.length;
-  for (let i = 0; i < b.length; i++) same = same && a[i] === b[i];
+  const same = key.length >= 20 && a.length === b.length && crypto.subtle.timingSafeEqual(a, b);   // 걸린 시간으로 열쇠를 짐작하지 못하게
   if (!same) return new Response(JSON.stringify({ error: "열쇠가 맞지 않아요" }), { status: 401, headers: { "Content-Type": "application/json; charset=utf-8" } });
   const days = Math.min(KEEP_DAYS, Math.max(1, Number(url.searchParams.get("days")) || 90));
   const data = await statsBox(env).read(kstDay(Date.now() - (days - 1) * 86400_000));

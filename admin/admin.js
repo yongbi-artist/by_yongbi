@@ -96,6 +96,8 @@ function showAuth(needsSetup) {
   $("#auth-button").textContent = needsSetup ? "비밀번호 만들고 시작하기" : "로그인";
   $("#auth-form").password.autocomplete = needsSetup ? "new-password" : "current-password";
   $("#auth-error").textContent = "";
+  $("#code-field").hidden = true;
+  $("#auth-form").code.value = "";
   $("#auth-form").password.focus();
 }
 
@@ -108,7 +110,14 @@ $("#auth-form").addEventListener("submit", async (e) => {
       if (password !== form.confirm.value) throw new Error("두 비밀번호가 서로 달라요");
       await call("/api/setup", { method: "POST", body: JSON.stringify({ password }) });
     } else {
-      await call("/api/login", { method: "POST", body: JSON.stringify({ password }) });
+      const r = await call("/api/login", { method: "POST", body: JSON.stringify({ password, code: form.code.value.trim() }) });
+      if (r.needCode) {                                    // 비밀번호는 맞음 → 휴대폰 인증 앱 숫자도 물어보기
+        $("#code-field").hidden = false;
+        $("#auth-desc").textContent = "휴대폰 인증 앱에 나온 6자리 숫자를 넣어 주세요.";
+        $("#auth-error").textContent = "";
+        form.code.focus();
+        return;
+      }
     }
     form.reset();
     showApp();
@@ -2049,6 +2058,7 @@ function pageSettings() {
         <label class="field">새 비밀번호 확인<input type="password" name="confirm" autocomplete="new-password" required></label>
         <button class="btn primary">비밀번호 바꾸기</button>
       </form>
+      <section class="panel" id="tfa"><h2>2단계 인증</h2><p class="muted small">불러오는 중…</p></section>
       <section class="panel">
         <h2>저장 위치</h2>
         <ul class="info-list">
@@ -2062,6 +2072,7 @@ function pageSettings() {
       </section>
     </div>`;
 
+  drawTfa();
   $("#pw-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -2070,6 +2081,40 @@ function pageSettings() {
       await call("/api/password", { method: "PUT", body: JSON.stringify({ current: f.current.value, next: f.next.value }) });
       f.reset();
       toast("비밀번호를 바꿨어요");
+    } catch (err) { toast(err.message, "error"); }
+  });
+}
+
+// 2단계 인증: 인터넷에서 로그인할 때 비밀번호 + 휴대폰 인증 앱 숫자 (서버 /api/2fa)
+async function drawTfa() {
+  const box = $("#tfa");
+  let on;
+  try { on = (await call("/api/2fa")).on; } catch (err) { box.lastElementChild.textContent = err.message; return; }
+  const post = (what, body) => call("/api/2fa/" + what, { method: "POST", body: JSON.stringify(body) });
+  box.innerHTML = `<h2>2단계 인증 · ${on ? "켜짐" : "꺼짐"}</h2>
+    <p class="muted small">${on ? "인터넷(admin.yongbi.cloud)에서 로그인할 때 휴대폰 인증 앱의 숫자도 물어봐요. 끄기는 이 서버가 있는 컴퓨터(localhost)에서만 할 수 있어요."
+      : "켜면 비밀번호가 새어 나가도 휴대폰이 없으면 인터넷에서 못 들어와요. 먼저 휴대폰에 Google Authenticator 앱을 설치해 주세요."}</p>
+    <form><label class="field">현재 비밀번호<input type="password" name="pw" autocomplete="current-password" required></label>
+    <button class="btn${on ? "" : " primary"}">${on ? "2단계 인증 끄기" : "2단계 인증 켜기"}</button></form>`;
+  box.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const r = await post(on ? "off" : "start", { password: e.target.pw.value });
+      if (on) { toast("2단계 인증을 껐어요"); return drawTfa(); }
+      box.innerHTML = `<h2>2단계 인증 켜기</h2>
+        <ol class="st-steps">
+          <li>휴대폰 Google Authenticator 앱에서 <b>+</b> → <b>설정 키 입력</b>을 눌러요.</li>
+          <li>계정 이름은 <b>yongbi.cloud</b>, 키는 아래 글자를 넣어요. (띄어쓰기는 없어도 돼요)<br><code>${esc(r.key.match(/.{4}/g).join(" "))}</code></li>
+          <li>앱에 나온 6자리 숫자를 아래에 넣어요.</li>
+        </ol>
+        <p class="muted small">휴대폰으로 이 화면을 보고 있다면 <a href="${esc(r.link)}">여기를 눌러 바로 추가</a>할 수 있어요. 키는 남에게 보여 주지 마세요.</p>
+        <form><label class="field">6자리 숫자<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+        <button class="btn primary">확인하고 켜기</button></form>`;
+      box.querySelector("form").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        try { await post("confirm", { code: ev.target.code.value }); toast("2단계 인증을 켰어요"); drawTfa(); }
+        catch (err) { toast(err.message, "error"); }
+      });
     } catch (err) { toast(err.message, "error"); }
   });
 }

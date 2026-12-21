@@ -9,7 +9,7 @@
    ========================================================= */
 
 // 이 주소에서 온 요청만 받아요 (다른 사이트가 검색어를 마구 넣지 못하게)
-const ORIGINS = ["https://yongbi.cloud", "http://localhost:3000"];
+const ORIGINS = ["https://yongbi.cloud"];
 
 // 검색어 정리: 앞뒤 공백·# 빼기, 소문자, 공백 하나로, 최대 40자
 function normalize(q) {

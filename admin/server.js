@@ -318,8 +318,33 @@ const readAuth = () => (fs.existsSync(AUTH_FILE) ? JSON.parse(fs.readFileSync(AU
 function setPassword(pw) {
   const salt = crypto.randomBytes(16).toString("hex");
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(AUTH_FILE, JSON.stringify({ salt, hash: hashPw(pw, salt) }));
+  fs.writeFileSync(AUTH_FILE, JSON.stringify({ ...(readAuth() || {}), salt, hash: hashPw(pw, salt) }));   // 2단계 인증 설정(totp)은 그대로 둬요
 }
+
+// ---------- 2단계 인증 (2026-12-21): 휴대폰 인증 앱(Google Authenticator 등)의 6자리 숫자 ----------
+//   표준 방식(TOTP, RFC 6238): 열쇠 + 지금 시각으로 30초마다 새 숫자. 인터넷(admin.yongbi.cloud)으로 로그인할 때만 물어봐요
+//   휴대폰을 잃어버리면: 이 컴퓨터의 http://localhost:3000/admin/ 은 비밀번호만으로 들어가지니, 설정에서 끄면 돼요
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const newTotpKey = () => Array.from(crypto.randomBytes(32), (b) => B32[b & 31]).join("");
+function totpAt(key, step) {
+  let bits = "";
+  for (const c of key) bits += B32.indexOf(c).toString(2).padStart(5, "0");
+  const buf = Buffer.from(bits.match(/.{8}/g).map((x) => parseInt(x, 2)));
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(step));
+  const h = crypto.createHmac("sha1", buf).update(msg).digest(), o = h[19] & 15;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, "0");
+}
+let totpUsed = 0;                                          // 마지막으로 쓴 숫자의 시각 → 같은 숫자를 두 번 못 쓰게
+function checkTotp(key, code) {
+  code = String(code || "").replace(/\s/g, "");
+  if (!/^\d{6}$/.test(code)) return false;
+  const now30 = Math.floor(Date.now() / 30_000);
+  for (const step of [now30, now30 - 1, now30 + 1])        // 휴대폰 시계가 30초쯤 달라도 되게
+    if (step > totpUsed && crypto.timingSafeEqual(Buffer.from(totpAt(key, step)), Buffer.from(code))) { totpUsed = step; return true; }
+  return false;
+}
+let totpPending = "";                                      // 켜는 중인 열쇠 (숫자를 확인하면 그때 저장)
+const saveTotp = (key) => { const a = readAuth(); if (key) a.totp = key; else delete a.totp; fs.writeFileSync(AUTH_FILE, JSON.stringify(a)); };
 
 function checkPassword(pw) {
   const auth = readAuth();
@@ -333,7 +358,9 @@ const sessions = new Map();                                // 로그인표(토�
 // 비밀번호를 여러 번 틀리면 잠깐 잠금 — "접속한 사람(IP)별로" 따로 셈
 //   인터넷에서 누가 틀려도 그 사람만 잠기고, 내 컴퓨터(local)는 영향 없음
 const failures = new Map();                                // 사람 → { count, until }
-const clientKey = (req) => (isRemote(req) ? "web:" + (req.headers["cf-connecting-ip"] || "?") : "local");
+//   IPv6 는 한 사람이 주소를 수없이 바꿀 수 있어서 앞 네 칸(/64, 한 집 단위)까지만 봐요
+const ipGroup = (ip) => (ip.includes(":") ? ip.split("::")[0].split(":").slice(0, 4).join(":") : ip);
+const clientKey = (req) => (isRemote(req) ? "web:" + ipGroup(String(req.headers["cf-connecting-ip"] || "?")) : "local");
 const LOCK = { local: { tries: 5, ms: 60_000 }, web: { tries: 5, ms: 15 * 60_000 } };   // 인터넷은 15분 잠금
 
 function startSession(req, res) {
@@ -397,6 +424,8 @@ async function api(req, res, url) {
 
   if (method === "POST" && pathname === "/api/setup") {       // 처음 비밀번호 정하기
     if (readAuth()) return send(res, 403, { error: "이미 비밀번호가 있어요" });
+    // 비밀번호 파일이 없는 순간에 모르는 사람이 먼저 정해 버리지 못하게, 처음 정하기는 이 컴퓨터에서만
+    if (isRemote(req)) return send(res, 403, { error: "처음 비밀번호는 서버가 있는 컴퓨터(localhost)에서만 정할 수 있어요" });
     const { password } = await readJson(req);
     if (String(password || "").length < 8) return send(res, 400, { error: "비밀번호는 8자 이상으로 정해 주세요" });
     setPassword(String(password));
@@ -407,11 +436,14 @@ async function api(req, res, url) {
   if (method === "POST" && pathname === "/api/login") {
     const key = clientKey(req);
     const rule = isRemote(req) ? LOCK.web : LOCK.local;
+    const { password, code } = await readJson(req);          // 먼저 다 읽고 나서 잠금 확인 → 한꺼번에 수백 개를 보내 잠금을 피하지 못하게
     const f = failures.get(key) || { count: 0, until: 0 };
     if (Date.now() < f.until)
       return send(res, 429, { error: `너무 많이 틀렸어요. ${Math.ceil((f.until - Date.now()) / 60000)}분 뒤에 다시 해 주세요` });
-    const { password } = await readJson(req);
-    if (!checkPassword(String(password || ""))) {
+    const pwOk = checkPassword(String(password || ""));
+    const totp = isRemote(req) && readAuth()?.totp;
+    if (pwOk && totp && !code) return send(res, 200, { needCode: true });
+    if (!pwOk || (totp && !checkTotp(totp, code))) {
       f.count++;
       if (f.count >= rule.tries) { f.until = Date.now() + rule.ms; f.count = 0; }
       failures.set(key, f);
@@ -419,7 +451,7 @@ async function api(req, res, url) {
         console.log(`  ⚠ 인터넷 로그인 실패 (${key})`);
         await new Promise((r) => setTimeout(r, 1000));      // 마구 찍어 보기(무차별 대입)를 느리게
       }
-      return send(res, 400, { error: "비밀번호가 맞지 않아요" });
+      return send(res, 400, { error: pwOk ? "인증 숫자가 맞지 않아요. 앱에 새로 나온 숫자를 넣어 주세요" : "비밀번호가 맞지 않아요" });
     }
     failures.delete(key);
     if (isRemote(req)) console.log(`  🌐 인터넷에서 로그인 (${key})`);
@@ -668,6 +700,31 @@ async function api(req, res, url) {
     if (!checkPassword(String(current || ""))) return send(res, 400, { error: "현재 비밀번호가 맞지 않아요" });
     if (String(next || "").length < 8) return send(res, 400, { error: "새 비밀번호는 8자 이상으로 정해 주세요" });
     setPassword(String(next));
+    const mine = sessionToken(req);
+    for (const t of sessions.keys()) if (t !== mine) sessions.delete(t);      // 다른 곳에 로그인된 것은 모두 내보내기
+    return send(res, 200, { ok: true });
+  }
+
+  // 2단계 인증 켜기·끄기 (비밀번호를 한 번 더 확인)
+  if (method === "GET" && pathname === "/api/2fa") return send(res, 200, { on: !!readAuth()?.totp });
+  if (method === "POST" && pathname === "/api/2fa/start") {
+    const { password } = await readJson(req);
+    if (!checkPassword(String(password || ""))) return send(res, 400, { error: "비밀번호가 맞지 않아요" });
+    if (readAuth().totp) return send(res, 400, { error: "이미 켜져 있어요" });
+    totpPending = newTotpKey();
+    return send(res, 200, { key: totpPending, link: `otpauth://totp/yongbi.cloud:admin?secret=${totpPending}&issuer=yongbi.cloud` });
+  }
+  if (method === "POST" && pathname === "/api/2fa/confirm") {
+    const { code } = await readJson(req);
+    if (!totpPending || !checkTotp(totpPending, code)) return send(res, 400, { error: "숫자가 맞지 않아요. 앱에 지금 나온 6자리를 넣어 주세요" });
+    saveTotp(totpPending); totpPending = "";
+    return send(res, 200, { ok: true });
+  }
+  if (method === "POST" && pathname === "/api/2fa/off") {
+    const { password } = await readJson(req);
+    if (isRemote(req)) return send(res, 403, { error: "끄기는 서버가 있는 컴퓨터(localhost:3000/admin)에서만 할 수 있어요" });
+    if (!checkPassword(String(password || ""))) return send(res, 400, { error: "비밀번호가 맞지 않아요" });
+    saveTotp("");
     return send(res, 200, { ok: true });
   }
 
@@ -677,12 +734,26 @@ async function api(req, res, url) {
 // =========================================================
 // 6. 정적 파일 (블로그 화면)
 // =========================================================
-function serveFile(res, pathname) {
+// [보안 2026-12-21] "보여 줘도 되는 파일"만 내보내요. 여기 없는 이름은 전부 404.
+//   예전엔 "막을 폴더"를 이름으로 비교했는데, 윈도우는 대소문자를 안 가리고(DATA = data) 짧은 이름(ENV~1 = .env)도 있어서
+//   비밀 파일이 새어 나갈 수 있었어요. 새 화면 파일을 만들면 이 목록에 꼭 더해 주세요
+const STATIC_FILES = new Set([
+  ...["index.html", "styles.css", "content.css", "app.js", "slug.js", "md.js", "sanitize.js", "posts.js", "profile.js", "categories.js", "privacy.js"],
+  ...["index.html", "admin.js", "admin.css", "editor.js", "editor.css"].map((f) => "admin/" + f),
+]);
+function serveFile(req, res, pathname) {
+  const no = () => { res.writeHead(404); res.end("Not found"); };
   if (pathname.endsWith("/")) pathname += "index.html";
-  const file = path.resolve(ROOT, "." + decodeURIComponent(pathname));
-  // 블로그 폴더 밖, CMS 데이터 폴더(비밀번호·임시저장 글), 점(.)으로 시작하는 숨김 파일(.env 등)은 보여주지 않음
-  const hidden = path.relative(ROOT, file).split(path.sep).some((part) => part.startsWith("."));
-  if (!file.startsWith(ROOT + path.sep) || file.startsWith(DATA_DIR) || hidden) { res.writeHead(404); return res.end("Not found"); }
+  let rel;
+  try { rel = decodeURIComponent(pathname).slice(1); } catch { return no(); }
+  if (!STATIC_FILES.has(rel)) {
+    // 사진·영상·PDF: 정해진 폴더 바로 아래의 미디어 파일만 (하위 폴더, "..", "\\", ":", "~숫자" 같은 별명은 안 됨)
+    const cut = rel.lastIndexOf("/"), dir = rel.slice(0, cut), name = rel.slice(cut + 1);
+    if (!MEDIA_DIRS.includes(dir) || !MEDIA_KIND[path.extname(name).toLowerCase()] || /[\\:\0]|^\.|~\d/.test(name)) return no();
+    // 올린 사진에는 아직 발행 안 한 글의 것도 있어서, 인터넷에서는 로그인한 사람만 (방문자용 사진은 yongbi.cloud 에서 봐요)
+    if (dir === "assets/uploads" && isRemote(req) && !sessionToken(req)) return no();
+  }
+  const file = path.join(ROOT, rel);
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end("Not found"); }
     res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-store" });
@@ -976,7 +1047,15 @@ process.on("exit", () => { if (tunnel) tunnel.kill(); });
 // 7. 서버 켜기
 // =========================================================
 http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${HOST}`);
+  // [보안 2026-12-21] 모르는 주소 이름으로 온 접속은 파일도 안 줘요 + 모든 응답에 보안 머리말
+  if (!ALLOWED.includes(req.headers.host)) { res.writeHead(403); return res.end(); }
+  res.setHeader("X-Content-Type-Options", "nosniff");                             // 파일 종류를 브라우저가 멋대로 짐작하지 않게
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");                                 // 다른 사이트가 관리자 화면을 몰래 겹쳐 띄우지 못하게 (글 미리보기 창은 같은 주소라 됨)
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (isRemote(req)) res.setHeader("Strict-Transport-Security", "max-age=31536000");   // 이 주소는 늘 https 로만
+  let url;
+  try { url = new URL(req.url, `http://${HOST}`); } catch { res.writeHead(400); return res.end(); }
   // 인터넷에서 http:// (자물쇠 없이) 로 들어오면 https:// 로 보내기
   const proto = req.headers["x-forwarded-proto"] || (/"scheme":"(\w+)"/.exec(req.headers["cf-visitor"] || "") || [])[1];
   if (isRemote(req) && proto === "http") {
@@ -999,8 +1078,8 @@ http.createServer(async (req, res) => {
     if (isRemote(req) && url.pathname === "/") { res.writeHead(302, { Location: "/admin/" }); return res.end(); }
     // 블로그 메인 주소 /main → index.html (인터넷에서는 GitHub Pages 가 main.html 을 /main 으로 보여 줘요)
     // 블로그 주소 /main, /main/music, /main/post/글-제목 … 는 모두 같은 화면(index.html). 어떤 화면인지는 app.js 가 주소를 보고 정해요
-    if (url.pathname === "/main" || url.pathname.startsWith("/main/")) return serveFile(res, "/index.html");
-    serveFile(res, url.pathname);
+    if (url.pathname === "/main" || url.pathname.startsWith("/main/")) return serveFile(req, res, "/index.html");
+    serveFile(req, res, url.pathname);
   } catch (e) {
     if (!res.headersSent) send(res, 400, { error: e.message });
   }

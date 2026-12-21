@@ -74,6 +74,9 @@ async function cf(p, opts = {}) {
         { type: "plain_text", name: "MAIL_TO", text: to },
         { type: "durable_object_namespace", name: "STATS", class_name: "Stats" },
         { type: "secret_text", name: "STATS_KEY", text: env.STATS_KEY },
+        // 도배 막기 (2026-12-21): 같은 IP 에서 1분에 문의 3번, 방문 기록 60번까지
+        { type: "ratelimit", name: "SEND_LIMIT", namespace_id: "1001", simple: { limit: 3, period: 60 } },
+        { type: "ratelimit", name: "PV_LIMIT", namespace_id: "1002", simple: { limit: 60, period: 60 } },
       ],
       ...(tag ? {} : { migrations: { new_tag: "v1", new_sqlite_classes: ["Stats"] } }),
     })], { type: "application/json" }));

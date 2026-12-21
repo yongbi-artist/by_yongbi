@@ -163,6 +163,8 @@ function writeRoutes() {
   write(IndexNow.KEY_FILE, IndexNow.KEY);   // IndexNow 열쇠 파일 (공개용)
   // 구글 애드센스 판매자 확인 파일 (2026-12-07): "이 사이트 광고는 이 게시자 것" 이라고 알려요. ID 는 index.html 의 애드센스 코드와 같게
   write("ads.txt", "google.com, pub-3180242427929834, DIRECT, f08c47fec0942fa0\n");
+  // 보안 문제를 발견한 사람이 연락할 곳 (표준 RFC 9116). 유효 기간은 배포할 때마다 180일 뒤로
+  write(".well-known/security.txt", `Contact: mailto:contact@yongbi.cloud\nExpires: ${new Date(Date.now() + 180 * 86400_000).toISOString()}\nPreferred-Languages: ko, en\nCanonical: https://yongbi.cloud/.well-known/security.txt\n`);
   return n;
 }
 
