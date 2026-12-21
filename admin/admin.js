@@ -1712,6 +1712,20 @@ const SERIES = [
   { key: "rest", name: "그 외", color: "var(--s-rest)" },
 ];
 const num = (n) => Math.round(n || 0).toLocaleString("ko-KR");
+// Cloudflare 가 주는 한국 시도 이름(영어) → 한글. 모르는 이름은 그대로
+const KR_REGIONS = [
+  ["seoul", "서울"], ["busan", "부산"], ["daegu", "대구"], ["incheon", "인천"], ["gwangju", "광주"], ["daejeon", "대전"],
+  ["ulsan", "울산"], ["sejong", "세종"], ["gyeonggi", "경기"], ["gangwon", "강원"], ["north chungcheong", "충북"], ["chungcheongbuk", "충북"],
+  ["south chungcheong", "충남"], ["chungcheongnam", "충남"], ["north jeolla", "전북"], ["jeollabuk", "전북"], ["jeonbuk", "전북"],
+  ["south jeolla", "전남"], ["jeollanam", "전남"], ["north gyeongsang", "경북"], ["gyeongsangbuk", "경북"],
+  ["south gyeongsang", "경남"], ["gyeongsangnam", "경남"], ["jeju", "제주"],
+];
+const krRegion = (r) => {
+  const low = String(r || "").toLowerCase();
+  if (!low) return "알 수 없음";
+  const hit = KR_REGIONS.find(([en]) => low.includes(en));
+  return hit ? hit[1] : r;
+};
 const srcGroup = (s) => (SRC[s] ? s : "other");
 let statsDays = 30;
 
@@ -1811,6 +1825,33 @@ async function pageStats(fresh = false) {
   const gPosW = (G.pages || []).reduce((a, r) => a + r.pos * r.impr, 0), gImprP = (G.pages || []).reduce((a, r) => a + r.impr, 0);
   const gPos = gImprP ? Math.round((gPosW / gImprP) * 10) / 10 : null;
 
+  // 검색어 (네이버·다음 등이 넘겨준 것, 블로그가 직접 셈) · 지역 (Cloudflare 가 IP 로 짐작한 나라·시도·도시)
+  const kwTot = {};
+  for (const r of V.kw || []) if (inCur(r.d)) {
+    const k = r.s + "\n" + r.q;
+    kwTot[k] = (kwTot[k] || 0) + r.n;
+  }
+  const kwRows = Object.entries(kwTot).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, v]) => [...k.split("\n"), v]);
+  let regionName = (c) => c;
+  try { const dn = new Intl.DisplayNames(["ko"], { type: "region" }); regionName = (c) => dn.of(c) || c; } catch { /* 옛 브라우저 */ }
+  const countryTot = {}, krTot = {}, cityTot = {};
+  for (const r of V.geo || []) if (inCur(r.d)) {
+    countryTot[r.c] = (countryTot[r.c] || 0) + r.n;
+    if (r.c === "KR") {
+      const rg = krRegion(r.r);
+      krTot[rg] = (krTot[rg] || 0) + r.n;
+      if (r.t) cityTot[rg + " · " + r.t] = (cityTot[rg + " · " + r.t] || 0) + r.n;
+    }
+  }
+  const bars = (rows, name) => {
+    const max = Math.max(1, ...rows.map((x) => x[1]));
+    return `<ul class="st-bars">${rows.map(([k, v]) => `
+      <li><span class="st-bar-name">${esc(name(k))}</span><span class="st-bar"><i style="width:${(v / max) * 100}%"></i></span><span class="st-bar-num">${num(v)}</span></li>`).join("")}</ul>`;
+  };
+  const countryRows = Object.entries(countryTot).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const krRows = Object.entries(krTot).sort((a, b) => b[1] - a[1]);
+  const cityRows = Object.entries(cityTot).sort((a, b) => b[1] - a[1]).slice(0, 20);
+
   const notrack = "https://yongbi.cloud/main?notrack=1";
   page.insertAdjacentHTML("beforeend", `
     <section class="panel st-block">
@@ -1840,6 +1881,28 @@ async function pageStats(fresh = false) {
       </div>
       <p class="muted small st-foot">2026년 12월 17일부터 세기 시작했어요 (그 전 기록은 없어요). 같은 탭에서 처음 연 페이지가 "방문" 1번이에요. 검색 로봇과 자동 프로그램은 세지 않아요.
         내 방문을 빼려면 자주 쓰는 브라우저에서 <a href="${notrack}" target="_blank" rel="noopener">이 주소</a>를 한 번 열어 주세요.</p>
+    </section>
+
+    <section class="panel st-block">
+      <h2>검색어 · 지역</h2>
+      <div class="st-two">
+        <div>
+          <h3>검색하고 들어온 말 (${S.days}일)</h3>
+          ${kwRows.length ? `<div class="table-wrap st-inner"><table class="table st-table"><thead><tr><th>검색어</th><th>어디서</th><th class="r">방문</th></tr></thead>
+            <tbody>${kwRows.map(([s, q, v]) => `<tr><td>${esc(q)}</td><td>${esc(SRC[srcGroup(s)])}</td><td class="r">${num(v)}</td></tr>`).join("")}</tbody></table></div>`
+            : `<p class="muted small">아직 기록이 없어요.</p>`}
+          <p class="muted small st-foot">네이버·다음처럼 검색 사이트가 검색어를 함께 넘겨줄 때만 잡혀요.
+            구글은 검색어를 넘겨주지 않아서, 구글 검색어는 아래 "구글 검색 → 많이 보인 검색어"에서 봐요.</p>
+        </div>
+        <div>
+          <h3>나라 (${S.days}일)</h3>
+          ${countryRows.length ? bars(countryRows, (c) => (c === "??" ? "알 수 없음" : regionName(c))) : `<p class="muted small">아직 기록이 없어요.</p>`}
+          ${krRows.length ? `<h3 class="st-sub">국내 지역</h3>${bars(krRows, (k) => k)}` : ""}
+          ${cityRows.length ? `<details class="st-numbers"><summary>도시까지 보기</summary>
+            <ul class="st-list">${cityRows.map(([k, v]) => `<li><span>${esc(k)}</span><span class="st-bar-num">${num(v)}</span></li>`).join("")}</ul></details>` : ""}
+          <p class="muted small st-foot">방문 1번마다 셉니다. 지역은 인터넷 주소로 짐작한 거라 대략이에요 (휴대폰 데이터는 서울로 잡히는 일이 많아요).</p>
+        </div>
+      </div>
     </section>
 
     <section class="panel st-block">

@@ -828,7 +828,9 @@ async function visitStats(days) {
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || "방문 기록을 읽지 못했어요");
   const test = (x) => String(x.p).startsWith("test:");   // 점검할 때 넣은 기록은 빼요
-  return { views: d.views.filter((x) => !test(x)), visits: d.visits.filter((x) => !test(x)) };
+  // geo(지역)·kw(검색어)는 2026-12-17 에 더함. 점검용 검색어 "test:" 도 빼요
+  return { views: d.views.filter((x) => !test(x)), visits: d.visits.filter((x) => !test(x)),
+    geo: (d.geo || []).filter((x) => !String(x.r).startsWith("test:")), kw: (d.kw || []).filter((x) => !String(x.q).startsWith("test:")) };
 }
 
 function gscKey() {

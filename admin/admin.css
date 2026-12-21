@@ -650,7 +650,7 @@ dialog.post-preview::backdrop { background: rgb(0 0 0 / 0.7); }
 .st-tip em { margin-left: auto; padding-left: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
 .st-numbers { margin-top: 12px; font-size: 0.85rem; }
 .st-numbers summary { cursor: pointer; color: var(--text-dim); }
-.st-numbers .table { margin-top: 8px; }
+.st-numbers .table, .st-numbers .st-list { margin-top: 8px; }
 .st-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
 .st-bars, .st-list { list-style: none; display: grid; gap: 8px; font-size: 0.85rem; }
 .st-bars li { display: grid; grid-template-columns: 130px 1fr 56px; gap: 12px; align-items: center; }
