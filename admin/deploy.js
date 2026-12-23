@@ -145,8 +145,16 @@ function writeRoutes() {
   write("main.html", page({ url: "main", body: B.main, home: true }));
   write("main/index.html", page({ url: "main", body: B.main, home: true }));
   write("404.html", page({ noindex: true }));           // 없는 주소는 검색에 넣지 않아요
-  write("main/yongbi.html", page({ title: "yongbi", url: "main/yongbi", body: B.yongbi,
+  write("main/profile.html", page({ title: "profile", url: "main/profile", body: B.yongbi,
     desc: (PROFILE.personas || []).map((r) => r.label).filter(Boolean).join(" · ") || PROFILE.headline }));
+  // 예전 소개 주소(/main/yongbi, 2026-12-23 에 profile 로 바뀜) → 새 주소로 바로 넘겨줘요. 검색엔진도 새 주소로 옮겨 적어요
+  write("main/yongbi.html", `<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>profile · yongbi.cloud</title>
+<link rel="canonical" href="${SEO.abs("main/profile")}"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=/main/profile">
+<script>location.replace("/main/profile" + location.search + location.hash)</script>
+</head><body><a href="/main/profile">profile 페이지로 이동</a></body></html>
+`);
   // 개인정보처리방침 (2026-12-07): 내용은 privacy.js 하나로 블로그 화면과 같게
   const PRIVACY = vm.runInNewContext(fs.readFileSync(path.join(ROOT, "privacy.js"), "utf8") + ";PRIVACY");
   write("main/privacy.html", page({ title: PRIVACY.title, desc: PRIVACY.desc, url: "main/privacy", body: `<h1>${escHtml(PRIVACY.title)}</h1>\n${PRIVACY.html}` }));

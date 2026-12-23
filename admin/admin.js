@@ -1820,7 +1820,7 @@ async function pageStats(fresh = false) {
   // 글이 아닌 페이지 (메인·카테고리·소개 등)
   const pageTot = {};
   for (const r of V.views) if (inCur(r.d) && !r.p.startsWith("post:")) pageTot[r.p] = (pageTot[r.p] || 0) + r.n;
-  const pageName = (k) => (k === "home" ? "메인" : k === "yongbi" ? "소개 (yongbi)" : k === "contact" ? "문의하기" : k === "privacy" ? "개인정보처리방침"
+  const pageName = (k) => (k === "home" ? "메인" : k === "yongbi" || k === "profile" ? "소개 (profile)" : k === "contact" ? "문의하기" : k === "privacy" ? "개인정보처리방침"
     : k.startsWith("tag/") ? "#" + k.slice(4) : LABELS[k.split("/")[0]] ? `${LABELS[k.split("/")[0]]}${k.includes("/") ? " " + k.split("/")[1] + "쪽" : ""}` : k);
 
   // 구글 검색 날짜별 (노출 · 클릭)

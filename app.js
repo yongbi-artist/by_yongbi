@@ -50,10 +50,10 @@ const HOME_COLUMNS = CATS.filter((c) => c.home).map((c) => c.id);
 (function buildNav() {
   const nav = document.querySelector(".site-header .nav");
   if (!nav) return;
-  nav.querySelectorAll("a[data-cat], a[href^='main/']:not([href='main/yongbi']):not([data-fixed])").forEach((a) => a.remove());   // data-fixed = contact 같은 고정 메뉴
+  nav.querySelectorAll("a[data-cat], a[href^='main/']:not([href='main/profile']):not([data-fixed])").forEach((a) => a.remove());   // data-fixed = contact 같은 고정 메뉴
   const links = CATS.map((c) => Object.assign(document.createElement("a"), { href: "main/" + c.id, textContent: c.name.toLowerCase() }));
   links.forEach((a) => a.dataset.cat = "");
-  nav.querySelector("a[href='main/yongbi']").after(...links);
+  nav.querySelector("a[href='main/profile']").after(...links);
   // 휴대폰: 메뉴 줄을 옆으로 밀 수 있을 때, 끝까지 밀면 오른쪽 흐림을 없애요
   const row = nav.querySelector(".nav-links");
   if (row) {
@@ -531,7 +531,7 @@ function renderAbout() {
     const count = page.querySelector(".persona-count b");
     if (count) count.textContent = two(cur + 1);
     if (announce) page.querySelector("[data-status]").textContent = `${n}개 중 ${cur + 1}번째, ${r.label}`;
-    // 주소: /main/yongbi?p=2 (뒤로 가기 기록은 늘리지 않아요)
+    // 주소: /main/profile?p=2 (뒤로 가기 기록은 늘리지 않아요)
     const url = new URL(location.href);
     cur ? url.searchParams.set("p", cur + 1) : url.searchParams.delete("p");
     history.replaceState(null, "", url.pathname + url.search);
@@ -655,7 +655,7 @@ function renderPost(id) {
       <header class="post-head">
         <p class="meta"><a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
            <time datetime="${post.date}">${fmt(post.date)}</time>
-           <a class="byline" href="main/yongbi" rel="author">yongbi</a></p>
+           <a class="byline" href="main/profile" rel="author">yongbi</a></p>
         <h1>${esc(post.title)}</h1>
         ${post.excerpt ? `<p class="post-lead">${esc(post.excerpt)}</p>` : ""}
       </header>
@@ -911,7 +911,7 @@ function renderContact() {
 }
 
 // ⑦ 주소의 /main/ 뒷부분을 보고 어떤 화면을 그릴지 결정 (= 간단한 "라우터")
-//    /main → 메인, /main/music → 카테고리, /main/yongbi → 소개,
+//    /main → 메인, /main/music → 카테고리, /main/profile → 소개(예전 주소 /main/yongbi 는 profile 로 바꿔 줘요),
 //    /main/post/글-제목 → 글, /main/tag/여행 → 태그
 // 주소 → "music", "post/글-제목" 같은 이름 (메인이면 "")
 function currentPage() {
@@ -924,7 +924,9 @@ function currentPage() {
 const findPost = (key) => sorted.find((p) => SLUGS[p.id] === key) || sorted.find((p) => p.id === key);
 
 function route() {
-  const page = currentPage() ?? "";
+  let page = currentPage() ?? "";
+  // 소개 페이지 주소가 yongbi → profile 로 바뀜 (2026-12-23). 예전 주소·공유 링크는 새 주소로 (?p=2 같은 것도 그대로)
+  if (page === "yongbi") { history.replaceState(null, "", "main/profile" + location.search); page = "profile"; }
   searchInput.value = "";
   // 탭 제목: 배포 때 만든 페이지 제목과 같게 (검색엔진이 자바스크립트를 실행한 뒤의 제목도 읽어요)
   //   글은 renderPost 가 "글 제목 · yongbi.cloud" 로 따로 정해요
@@ -946,7 +948,7 @@ function route() {
     renderList(active, Number(page.split("/")[1]) || 1);
   }
   else if (CAT[page]) renderCategory(page);
-  else if (page === "yongbi") renderAbout();
+  else if (page === "profile") renderAbout();
   else if (page === "privacy") renderPrivacy();
   else if (page === "contact") renderContact();
   else if (page === "") {

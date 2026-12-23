@@ -119,7 +119,7 @@ const date = (d) => String(d || "").slice(0, 10);
 const listItem = (p, slugs) => `<li><a href="${esc(abs("main/post/" + slugs[p.id]))}">${esc(p.title)}</a>${
   summaryOf(p) ? ` — ${esc(summaryOf(p))}` : ""} <time datetime="${esc(date(p.date))}">${esc(date(p.date))}</time></li>`;
 const postList = (list, slugs) => list.length ? `<ul>\n${list.map((p) => listItem(p, slugs)).join("\n")}\n</ul>` : "<p>아직 글이 없어요.</p>";
-const catNav = () => `<nav><ul>${CATS_NOW().map((c) => `<li><a href="${esc(abs("main/" + c))}">${esc(LABEL(c))}</a></li>`).join("")}<li><a href="${esc(abs("main/yongbi"))}">yongbi</a></li></ul></nav>`;
+const catNav = () => `<nav><ul>${CATS_NOW().map((c) => `<li><a href="${esc(abs("main/" + c))}">${esc(LABEL(c))}</a></li>`).join("")}<li><a href="${esc(abs("main/profile"))}">profile</a></li></ul></nav>`;
 
 // ---------- 페이지별 내용 ----------
 function bodies(POSTS, PROFILE, slugs) {
@@ -178,7 +178,7 @@ function headTags(o) {
   if (o.home) {
     const ld = [
       { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: abs("main"), inLanguage: "ko" },
-      { "@context": "https://schema.org", "@type": "Person", name: "yongbi", url: abs("main/yongbi"), ...(o.image ? { image: o.image } : {}) },
+      { "@context": "https://schema.org", "@type": "Person", name: "yongbi", url: abs("main/profile"), ...(o.image ? { image: o.image } : {}) },
     ];
     t.push(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
   }
@@ -201,7 +201,7 @@ function sitemap(POSTS, slugs) {
   const latest = (list) => list.map((p) => date(p.date)).sort().pop();
   const rows = [
     { loc: abs("main"), lastmod: latest(POSTS), pri: "1.0" },
-    { loc: abs("main/yongbi"), pri: "0.6" },
+    { loc: abs("main/profile"), pri: "0.6" },
     ...CATS_NOW().filter((c) => POSTS.some((p) => p.category === c))
       .map((c) => ({ loc: abs("main/" + c), lastmod: latest(POSTS.filter((p) => p.category === c)), pri: "0.7" })),
     ...POSTS.map((p) => ({ loc: abs("main/post/" + slugs[p.id]), lastmod: date(p.date), pri: "0.8" })),

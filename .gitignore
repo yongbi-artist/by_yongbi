@@ -9,3 +9,6 @@ admin/data/
 
 # 내부 작업 기록 — 내 컴퓨터에만 (2026-12-21 보안 점검: 공개 저장소에서 빼기)
 CLAUDE.md
+
+# Claude Code local settings (session name hook): this computer only
+.claude/settings.local.json
