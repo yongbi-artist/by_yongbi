@@ -535,9 +535,11 @@ async function pageEdit(id) {
             <h2>대표 이미지</h2>
             <button type="button" class="cover" id="cover" aria-label="대표 이미지 고르기"></button>
             <input type="hidden" name="image">
+            <input type="hidden" name="coverPos">
             <div class="row-buttons">
               <button type="button" class="btn small" id="pick-cover">미디어에서 고르기</button>
               <button type="button" class="btn small" id="edit-cover" hidden>편집</button>
+              <button type="button" class="btn small" id="pos-cover" hidden>보일 부분 맞추기</button>
               <button type="button" class="btn small ghost" id="clear-cover">빼기</button>
             </div>
           </section>
@@ -563,7 +565,7 @@ async function pageEdit(id) {
     </form>`;
 
   const form = $("#editor");
-  for (const key of ["title", "excerpt", "summary", "category", "date", "image", "media"]) form[key].value = post[key] || "";
+  for (const key of ["title", "excerpt", "summary", "category", "date", "image", "media", "coverPos"]) form[key].value = post[key] || "";
   form.pinned.checked = !!post.pinned;
   form.publishAt.value = toLocalInput(post.publishAt);
 
@@ -626,18 +628,25 @@ async function pageEdit(id) {
     // 대표 이미지가 없고 유튜브 주소가 있으면 → 유튜브 썸네일을 자동으로 써요 (블로그에서도 똑같이)
     const yt = MD.youtubeId(form.media.value.trim());
     $("#cover").innerHTML = form.image.value ? `<img src="../${esc(form.image.value)}${coverV}" alt="">`
-      : yt ? `<img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt=""><span class="cover-note">유튜브 썸네일 자동 사용 · 눌러서 직접 고르기</span>`
+      : yt ? `<img src="https://i.ytimg.com/vi/${yt}/mqdefault.jpg" alt=""><span class="cover-note">유튜브 썸네일 자동 사용 · 눌러서 직접 고르기</span>`
       : `<span>＋<br>이미지 고르기</span>`;
     // 편집 버튼 (2026-12-23): 직접 고른 사진일 때만 (유튜브 자동 썸네일·움직이는 gif 는 빼요)
     $("#edit-cover").hidden = !form.image.value || /\.gif$/i.test(form.image.value);
+    // 보일 부분 (2026-12-23): 메인 대표·카드는 세로 3:4 칸이라 가로 사진은 잘려요 → 보일 부분을 직접 정해요 (유튜브 썸네일도 됨)
+    const img = $("#cover img");
+    if (img) img.style.objectPosition = form.coverPos.value || "";
+    $("#pos-cover").hidden = !img;
+    $("#pos-cover").textContent = form.coverPos.value ? "보일 부분 다시 맞추기" : "보일 부분 맞추기";
   };
+  // 사진이 바뀌면 예전 위치는 맞지 않아서 지워요 (편집으로 덮어쓴 건 같은 사진이라 그대로)
+  const coverChanged = () => { form.coverPos.value = ""; drawCover(); dirty = true; autosave(); };
   drawCover();
   const pickCover = async () => {
     // 고르기 창 맨 앞 칸은 늘 "자동 사용"(유튜브 썸네일). 그 칸을 고르면 대표 이미지를 비워 둬요
     const yt = MD.youtubeId(form.media.value.trim());
     const m = await openPicker("image", { scope, auto: { thumb: yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : "", on: !form.image.value } });
-    if (m?.auto) { form.image.value = ""; drawCover(); dirty = true; autosave(); }
-    else if (m) { form.image.value = m.path; drawCover(); dirty = true; autosave(); }
+    if (m?.auto) { form.image.value = ""; coverChanged(); }
+    else if (m) { form.image.value = m.path; coverChanged(); }
   };
   $("#cover").addEventListener("click", pickCover);
   $("#pick-cover").addEventListener("click", pickCover);
@@ -645,7 +654,15 @@ async function pageEdit(id) {
     const m = await editPhoto("../" + form.image.value);
     if (m) { coverV = fresh(m) || "?v=" + Date.now(); drawCover(); }   // 같은 파일을 덮어썼으니 글 내용은 그대로
   });
-  $("#clear-cover").addEventListener("click", () => { form.image.value = ""; drawCover(); dirty = true; autosave(); });
+  $("#clear-cover").addEventListener("click", () => { form.image.value = ""; coverChanged(); });
+  $("#pos-cover").addEventListener("click", async () => {
+    const src = $("#cover img")?.getAttribute("src");
+    if (!src) return;
+    const pos = await askPhotoPos(src, form.coverPos.value, true, 3 / 4, "메인 대표 사진·카드에 보일 부분 맞추기");
+    if (pos === null) return;                              // 취소
+    form.coverPos.value = pos === "50% 50%" ? "" : pos;    // 가운데면 따로 적지 않아요 (원래 모양)
+    drawCover(); dirty = true; autosave();
+  });
 
   // --- 대표 영상·음악 ---
   const drawMedia = () => {
@@ -681,7 +698,7 @@ async function pageEdit(id) {
   // --- 모든 입력값 모으기 ---
   const collect = () => ({
     title: form.title.value, excerpt: form.excerpt.value, summary: form.summary.value, category: form.category.value, date: form.date.value,
-    image: form.image.value, media: form.media.value, pinned: form.pinned.checked,
+    image: form.image.value, coverPos: form.coverPos.value, media: form.media.value, pinned: form.pinned.checked,
     publishAt: form.publishAt.value, tags: [...tags], html: ed.getHTML(),
   });
 
@@ -724,7 +741,7 @@ async function pageEdit(id) {
         if (!act) return;
         if (act === "load") {
           const d = local.data;
-          for (const key of ["title", "excerpt", "summary", "category", "date", "image", "media", "publishAt"]) form[key].value = d[key] || "";
+          for (const key of ["title", "excerpt", "summary", "category", "date", "image", "media", "coverPos", "publishAt"]) form[key].value = d[key] || "";
           form.pinned.checked = !!d.pinned;
           tags = [...(d.tags || [])];
           ed.setHTML(d.html);
@@ -1079,22 +1096,23 @@ function openPicker(onlyKind = "all", { multiple = false, auto = null, scope = n
 // 약력 카드 사진 위치 맞추기 (2026-12-03): 4:5 칸 안에서 사진을 끌어 보일 부분을 골라요
 //   돌려주는 값 = CSS object-position "가로% 세로%" (블로그도 같은 값으로 그려서 보이는 그대로 나와요), 취소하면 null
 //   always 가 아니면: 사진이 이미 4:5 에 맞을 때(움직일 곳이 거의 없을 때) 창을 띄우지 않고 가운데로
-function askPhotoPos(src, pos = "", always = false) {
+//   R = 칸 비율(가로÷세로, 기본 4:5) · title = 창 제목 (2026-12-23 메인 대표 사진 3:4 에도 씀)
+function askPhotoPos(src, pos = "", always = false, R = 0.8, title = "사진 위치 맞추기") {
   return new Promise((resolve) => {
     const img = new Image();
     img.onerror = () => resolve(pos || "50% 50%");
     img.onload = () => {
       const ratio = img.naturalWidth / img.naturalHeight;
-      if (!always && Math.abs(ratio - 0.8) < 0.02) return resolve("50% 50%");
+      if (!always && Math.abs(ratio - R) < 0.02) return resolve("50% 50%");
       let [x, y] = (pos || "50% 50%").split(" ").map((v) => parseFloat(v));
-      const wide = ratio > 0.8;                        // 가로로 긴 사진 → 좌우로, 세로로 긴 사진 → 위아래로 움직여요
+      const wide = ratio > R;                        // 가로로 긴 사진 → 좌우로, 세로로 긴 사진 → 위아래로 움직여요
       const dialog = document.createElement("dialog");
       dialog.className = "picker ask photo-pos";
       dialog.innerHTML = `
         <div class="ask-body">
-          <h2>사진 위치 맞추기</h2>
-          <p class="muted small">사진이 4:5 칸보다 ${wide ? "옆으로 길어요. 사진을 <b>좌우로</b>" : "위아래로 길어요. 사진을 <b>위아래로</b>"} 끌어서 보일 부분을 맞춰 주세요. 칸 안에 보이는 그대로 블로그에 나와요. (방향키로도 움직여요)</p>
-          <div class="pos-frame" tabindex="0" role="slider" aria-label="사진 위치" aria-valuemin="0" aria-valuemax="100">
+          <h2>${esc(title)}</h2>
+          <p class="muted small">사진이 ${R === 0.8 ? "4:5" : R === 0.75 ? "3:4" : "보일"} 칸보다 ${wide ? "옆으로 길어요. 사진을 <b>좌우로</b>" : "위아래로 길어요. 사진을 <b>위아래로</b>"} 끌어서 보일 부분을 맞춰 주세요. 칸 안에 보이는 그대로 블로그에 나와요. (방향키로도 움직여요)</p>
+          <div class="pos-frame" style="aspect-ratio: ${R}" tabindex="0" role="slider" aria-label="사진 위치" aria-valuemin="0" aria-valuemax="100">
             <img src="${esc(src)}" alt="" draggable="false">
           </div>
           <div class="row-buttons end">

@@ -172,6 +172,7 @@ function cleanPost(b) {
     category: String(b.category || ""),
     date: String(b.date || ""),
     image: String(b.image || ""),
+    coverPos: /^(100|\d{1,2})% (100|\d{1,2})%$/.test(b.coverPos || "") ? b.coverPos : "",   // 대표 사진 보일 부분 (3:4 칸 object-position, 2026-12-23)
     media: String(b.media || "").trim().slice(0, 300),     // [3단계] 대표 영상·음악 (파일 또는 유튜브 주소)
     excerpt: String(b.excerpt || "").trim().slice(0, 300),  // 소제목 (글 페이지 제목 바로 아래) — 예전 이름 "요약"
     summary: String(b.summary || "").trim().slice(0, 300),  // 요약 (검색 결과 설명·카드·목록·링크 미리보기, 비면 소제목)
