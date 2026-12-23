@@ -123,7 +123,11 @@ textarea { resize: vertical; line-height: 1.7; }
 .sidebar > .logo { padding: 0 10px; }
 .sidebar > .logo small { display: block; margin: 2px 0 0; font-size: 0.72rem; }   /* 좁은 메뉴에선 로고 아래 줄로 */
 .side-nav { display: grid; gap: 2px; }
-.side-label { margin: 16px 10px 6px; font-size: 0.68rem; letter-spacing: 0.2em; color: var(--text-dim); opacity: 0.7; }
+.side-label { margin: 20px 10px 6px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; color: var(--text-dim); }
+/* 하위 메뉴: 묶음 이름 아래로 들여 쓰고, 왼쪽 세로 선으로 "이 묶음 안" 이라는 걸 보여 줘요 (2026-12-23) */
+.side-group { display: grid; gap: 2px; margin-left: 16px; padding-left: 8px; border-left: 1px solid var(--line); }
+.side-group a { font-size: 0.86rem; }
+.side-group a.active { box-shadow: inset 2px 0 0 var(--accent); }
 .side-nav a {
   display: flex; gap: 10px; align-items: center;
   padding: 9px 12px;
@@ -143,6 +147,10 @@ textarea { resize: vertical; line-height: 1.7; }
 }
 .side-nav a.side-deploy:hover { background: var(--accent-soft-2); color: var(--accent); }
 .side-nav a.side-deploy.active { background: var(--accent); color: var(--bg); font-weight: 700; }
+/* 새 글 쓰기: 배포하기 바로 아래, 테두리만 있는 버튼 (배포하기보다 한 단계 약하게) */
+.side-nav a.side-new { border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 500; }
+.side-nav a.side-new:hover { border-color: var(--accent); color: var(--accent); }
+.side-nav a.side-new.active { border-color: var(--accent); background: var(--panel-2); color: var(--accent); }
 .side-bottom { margin-top: auto; display: grid; gap: 4px; }
 .side-bottom a, .side-bottom button {
   padding: 9px 12px; border-radius: 8px; text-align: left;
@@ -401,6 +409,7 @@ textarea { resize: vertical; line-height: 1.7; }
   .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
   .side-nav { display: flex; flex-wrap: wrap; }
   .side-label { display: none; }
+  .side-group { display: contents; }
   .side-bottom { margin: 0; display: flex; }
   .page { padding: 24px 20px 60px; }
 }
