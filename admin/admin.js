@@ -532,6 +532,7 @@ async function pageEdit(id) {
             <input type="hidden" name="image">
             <div class="row-buttons">
               <button type="button" class="btn small" id="pick-cover">미디어에서 고르기</button>
+              <button type="button" class="btn small" id="edit-cover" hidden>편집</button>
               <button type="button" class="btn small ghost" id="clear-cover">빼기</button>
             </div>
           </section>
@@ -621,6 +622,8 @@ async function pageEdit(id) {
     $("#cover").innerHTML = form.image.value ? `<img src="../${esc(form.image.value)}" alt="">`
       : yt ? `<img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt=""><span class="cover-note">유튜브 썸네일 자동 사용 · 눌러서 직접 고르기</span>`
       : `<span>＋<br>이미지 고르기</span>`;
+    // 편집 버튼 (2026-12-23): 직접 고른 사진일 때만 (유튜브 자동 썸네일·움직이는 gif 는 빼요)
+    $("#edit-cover").hidden = !form.image.value || /\.gif$/i.test(form.image.value);
   };
   drawCover();
   const pickCover = async () => {
@@ -632,6 +635,10 @@ async function pageEdit(id) {
   };
   $("#cover").addEventListener("click", pickCover);
   $("#pick-cover").addEventListener("click", pickCover);
+  $("#edit-cover").addEventListener("click", async () => {
+    const m = await editPhoto("../" + form.image.value, uploadKey);
+    if (m) { form.image.value = m.path; drawCover(); dirty = true; autosave(); }   // 새 사진을 대표로, 원본은 그대로
+  });
   $("#clear-cover").addEventListener("click", () => { form.image.value = ""; drawCover(); dirty = true; autosave(); });
 
   // --- 대표 영상·음악 ---
