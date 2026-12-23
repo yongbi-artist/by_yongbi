@@ -130,19 +130,23 @@ function bodyLead(p) {
 }
 const sumOf = (p) => p.summary || bodyLead(p) || p.excerpt || "";
 
+// (2026-12-23 속도) 먼저 같은 크기의 webp(jpg 보다 약 절반 가벼움)를 쓰고, 없으면 jpg 크기 순서로 내려가요
+//   ⚠ admin/deploy.js 의 메인 대표 사진 미리 받기(heroSrc)도 이 주소와 똑같이 만들어요 (같이 고치기)
 function thumbOf(p) {
   if (p.image) return p.image;
   const yt = MD.youtubeId(p.media || "");
-  return yt ? `https://i.ytimg.com/vi/${yt}/${YT_SIZES[0]}.jpg` : "";
+  return yt ? `https://i.ytimg.com/vi_webp/${yt}/${YT_SIZES[0]}.webp` : "";
 }
 // 유튜브 썸네일이 없으면(404 → 회색 120×90 그림이 오거나 오류) 한 단계 작은 크기로 바꿔요
 function ytThumbCheck(e) {
   const img = e.target;
   if (img.tagName !== "IMG") return;
-  const m = img.src.match(/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\/(\w+)\.jpg$/);
+  const w = img.src.match(/^https:\/\/i\.ytimg\.com\/vi_webp\/([\w-]{11})\/(\w+)\.webp$/);
+  const m = w || img.src.match(/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\/(\w+)\.jpg$/);
   if (!m) return;
   const missing = e.type === "error" || img.naturalWidth <= 120;
-  const next = YT_SIZES[YT_SIZES.indexOf(m[2]) + 1];
+  // webp 가 없으면 → 같은 크기 jpg 부터 다시 (jpg 는 크기 순서대로 내려가요)
+  const next = w ? YT_SIZES[YT_SIZES.indexOf(m[2])] : YT_SIZES[YT_SIZES.indexOf(m[2]) + 1];
   if (missing && next) { img.src = `https://i.ytimg.com/vi/${m[1]}/${next}.jpg`; return; }
   // 4:3 썸네일(sd·hq)의 검은 띠 자르기: 칸이 16:9 보다 세로로 길면(메인의 3:4 칸 등) 띠가 보여서 살짝 확대해요
   //   (16:9 칸에서는 object-fit: cover 가 이미 띠를 정확히 잘라 내요)
@@ -213,7 +217,7 @@ function featureSplit(post) {
   return `
     <section class="feature-split" aria-label="대표 글">
       <a class="feature-photo" href="${link}" tabindex="-1" aria-hidden="true">
-        <img src="${esc(thumbOf(post))}" alt="">
+        <img src="${esc(thumbOf(post))}" alt="${esc(post.title)}" fetchpriority="high">
       </a>
       <div class="feature-text">
         <a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
@@ -650,7 +654,8 @@ function renderPost(id) {
     <article class="post">
       <header class="post-head">
         <p class="meta"><a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
-           <time datetime="${post.date}">${fmt(post.date)}</time></p>
+           <time datetime="${post.date}">${fmt(post.date)}</time>
+           <a class="byline" href="main/yongbi" rel="author">yongbi</a></p>
         <h1>${esc(post.title)}</h1>
         ${post.excerpt ? `<p class="post-lead">${esc(post.excerpt)}</p>` : ""}
       </header>

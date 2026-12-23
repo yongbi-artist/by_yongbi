@@ -174,6 +174,14 @@ function headTags(o) {
   if (o.desc) t.push(`<meta property="og:description" content="${esc(o.desc)}">`);
   if (o.image) t.push(`<meta property="og:image" content="${esc(o.image)}">`);
   t.push(`<meta name="twitter:card" content="${o.image ? "summary_large_image" : "summary"}">`);
+  // 메인: 사이트 이름·운영자 정보 (2026-12-23) → 검색 결과에 사이트 이름이 제대로 나오게
+  if (o.home) {
+    const ld = [
+      { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: abs("main"), inLanguage: "ko" },
+      { "@context": "https://schema.org", "@type": "Person", name: "yongbi", url: abs("main/yongbi"), ...(o.image ? { image: o.image } : {}) },
+    ];
+    t.push(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
+  }
   if (o.post) {
     const p = o.post;
     const ld = { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, datePublished: date(p.date),
@@ -197,6 +205,7 @@ function sitemap(POSTS, slugs) {
     ...CATS_NOW().filter((c) => POSTS.some((p) => p.category === c))
       .map((c) => ({ loc: abs("main/" + c), lastmod: latest(POSTS.filter((p) => p.category === c)), pri: "0.7" })),
     ...POSTS.map((p) => ({ loc: abs("main/post/" + slugs[p.id]), lastmod: date(p.date), pri: "0.8" })),
+    { loc: abs("main/contact"), pri: "0.3" }, { loc: abs("main/privacy"), pri: "0.2" },   // 애드센스 심사용 기본 페이지 (2026-12-23)
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -235,4 +244,4 @@ ${list.map((p) => {
 const DAUM_VERIFY = "#DaumWebMasterTool:435dc7e405fe7579c56d1d5862b6524ded549fb399f45efa902c819d5370e452:oW+yrwCS+9DULdsqgYwCxw==";
 const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n\n${DAUM_VERIFY}\n`;
 
-module.exports = { SITE, abs, catList, thumbOf, assetUrl, bodies, summaryOf, headTags, sitemap, rss, robots, cleanBody };
+module.exports = { SITE, abs, catList, thumbOf, youtubeId, assetUrl, bodies, summaryOf, headTags, sitemap, rss, robots, cleanBody };

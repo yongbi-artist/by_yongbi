@@ -88,7 +88,14 @@ function writeRoutes() {
   const SEO = require("./seo.js");
   const CATS = SEO.catList();                                  // 관리자 "카테고리" 화면에서 정한 목록·순서
   const escH = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8")
+  // (2026-12-23 속도) 화면 코드 파일들: 맨 아래에서 "볼 때마다 새로 받기(?v=지금 시각)" 하던 것을
+  //   머리말의 <script defer> 로 → 브라우저가 페이지를 읽자마자 미리 받기 시작하고, 같은 배포 안에서는 기억해 둔 걸 써요
+  const loader = /[ \t]*<script>\s*const v = Date\.now\(\);[\s\S]*?<\/script>\r?\n/;
+  const src = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const files = (src.match(loader) || [""])[0].match(/"[\w.-]+\.js"/g);
+  if (!files || files.length < 5) throw new Error("index.html 의 화면 코드 목록을 못 찾았어요 (deploy.js writeRoutes 확인)");
+  const html = src.replace(loader, "")
+    .replace("  </head>", () => files.map((f) => `    <script defer src="${f.slice(1, -1)}?v=${ver}"></script>\n`).join("") + "  </head>")
     .replace(/href="(styles|content)\.css"/g, `href="$1.css?v=${ver}"`)
     // 머리말 메뉴의 카테고리 링크를 지금 목록·순서로 (자바스크립트를 안 읽는 검색 로봇도 같은 메뉴를 봐요)
     .replace(/(?:[ \t]*<a href="main\/[^"]*" data-cat>[^<]*<\/a>\r?\n)+/, (m) => {
@@ -105,6 +112,11 @@ function writeRoutes() {
   const siteImage = PROFILE.avatar ? SEO.assetUrl(PROFILE.avatar)
     : (PROFILE.personas || []).find((r) => r.photo) ? SEO.assetUrl(PROFILE.personas.find((r) => r.photo).photo) : "";
   const SITE_DESC = "용비가 쓰는 글, 곡, 리뷰, 영상의 기록.";
+  // 메인 대표 사진(가장 최신 글) 미리 받기 — app.js 의 thumbOf 와 같은 주소여야 두 번 받지 않아요
+  const latest = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const ytId = latest && !latest.image && SEO.youtubeId(latest.media);
+  const heroSrc = !latest ? "" : latest.image ? latest.image : ytId ? `https://i.ytimg.com/vi_webp/${ytId}/maxresdefault.webp` : "";
+  const heroTag = heroSrc ? `    <link rel="preload" as="image" href="${escHtml(heroSrc)}" fetchpriority="high">\n` : "";
 
   // 한 주소의 HTML: 탭 제목 · 설명 · 머리말 표시(대표 주소·미리보기) · 검색엔진용 본문
   //   o = { title, desc, url(사이트 안 주소), body, image, type, post, noindex }
@@ -116,7 +128,7 @@ function writeRoutes() {
       .replace("<title>yongbi.cloud</title>", () => `<title>${escHtml(full)}</title>`)   // () => : 글에 $ 가 있어도 그대로
       .replace(/(<meta name="description" content=")[^"]*/, (m, a) => a + escHtml(desc))
       .replace("  </head>", () => SEO.headTags({ url: SEO.abs(o.url || "main"), title: o.title || "yongbi.cloud", desc,
-        image: o.image || siteImage, type: o.type, post: o.post, noindex: o.noindex }) + "\n  </head>")
+        image: o.image || siteImage, type: o.type, post: o.post, noindex: o.noindex, home: o.home }) + "\n" + (o.home ? heroTag : "") + "  </head>")
       .replace('<main id="view"></main>', () => `<main id="view">${o.body ? `<div class="prerender">\n${o.body}\n</div>` : ""}</main>`);
   };
   const safeName = (n) => n && !/[\\/:*?"<>|]/.test(n) && !/^\.+$/.test(n);   // 윈도우·주소에서 문제없는 이름만
@@ -129,9 +141,9 @@ function writeRoutes() {
   };
 
   // yongbi.cloud/ 와 /main 은 같은 화면 → 대표 주소는 /main 하나로
-  write("index.html", page({ url: "main", body: B.main }));
-  write("main.html", page({ url: "main", body: B.main }));
-  write("main/index.html", page({ url: "main", body: B.main }));
+  write("index.html", page({ url: "main", body: B.main, home: true }));
+  write("main.html", page({ url: "main", body: B.main, home: true }));
+  write("main/index.html", page({ url: "main", body: B.main, home: true }));
   write("404.html", page({ noindex: true }));           // 없는 주소는 검색에 넣지 않아요
   write("main/yongbi.html", page({ title: "yongbi", url: "main/yongbi", body: B.yongbi,
     desc: (PROFILE.personas || []).map((r) => r.label).filter(Boolean).join(" · ") || PROFILE.headline }));
