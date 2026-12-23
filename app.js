@@ -132,6 +132,8 @@ const sumOf = (p) => p.summary || bodyLead(p) || p.excerpt || "";
 
 // (2026-12-23 속도) 먼저 같은 크기의 webp(jpg 보다 약 절반 가벼움)를 쓰고, 없으면 jpg 크기 순서로 내려가요
 //   ⚠ admin/deploy.js 의 메인 대표 사진 미리 받기(heroSrc)도 이 주소와 똑같이 만들어요 (같이 고치기)
+// 대표 사진 보일 부분 (2026-12-23): 관리자에서 정한 object-position — 메인 대표·띠·카드처럼 잘리는 칸에서 그 부분이 보여요
+const posOf = (p) => (/^(100|\d{1,2})% (100|\d{1,2})%$/.test(p.coverPos || "") ? ` style="object-position: ${p.coverPos}"` : "");
 function thumbOf(p) {
   if (p.image) return p.image;
   const yt = MD.youtubeId(p.media || "");
@@ -181,7 +183,7 @@ function card(post, size = "") {
   return `
     <article class="card ${size}" data-id="${esc(post.id)}">
       <div class="card-img">
-        <img src="${esc(thumbOf(post))}" alt="${esc(post.title)}">
+        <img src="${esc(thumbOf(post))}"${posOf(post)} alt="${esc(post.title)}">
         ${badge ? `<span class="play-badge" aria-label="${kind === "audio" ? "음악" : "영상"} 있음">${badge}</span>` : ""}
       </div>
       <div class="card-body">
@@ -217,7 +219,7 @@ function featureSplit(post) {
   return `
     <section class="feature-split" aria-label="대표 글">
       <a class="feature-photo" href="${link}" tabindex="-1" aria-hidden="true">
-        <img src="${esc(thumbOf(post))}" alt="${esc(post.title)}" fetchpriority="high">
+        <img src="${esc(thumbOf(post))}"${posOf(post)} alt="${esc(post.title)}" fetchpriority="high">
       </a>
       <div class="feature-text">
         <a class="cat" href="main/${post.category}">${LABELS[post.category]}</a>
@@ -239,7 +241,7 @@ function ticker(list) {
   const one = (p, copy) => `
     <li${copy ? ' aria-hidden="true"' : ""}>
       <a class="tick" href="${postHref(p)}"${copy ? ' tabindex="-1"' : ""}>
-        <img src="${esc(thumbOf(p))}" alt="" loading="lazy">
+        <img src="${esc(thumbOf(p))}"${posOf(p)} alt="" loading="lazy">
         <span class="tick-title">${esc(p.title)}</span>
       </a>
     </li>`;
@@ -275,7 +277,7 @@ function boxCard(p) {
   return `
     <a class="box-card" href="${postHref(p)}">
       <span class="box-img">
-        <img src="${esc(thumbOf(p))}" alt="" loading="lazy">
+        <img src="${esc(thumbOf(p))}"${posOf(p)} alt="" loading="lazy">
         ${sumOf(p) ? `<span class="box-reveal"><span class="box-excerpt">${esc(sumOf(p))}</span><span class="box-read">글 읽기</span></span>` : ""}
       </span>
       <span class="box-meta">
@@ -333,7 +335,7 @@ function ytItem(p) {
   return `
     <article class="yt-item" data-id="${esc(p.id)}">
       <a class="yt-thumb" href="${href}" data-media="${esc(p.media || "")}" tabindex="-1" aria-hidden="true">
-        <img src="${esc(thumbOf(p))}" alt="" loading="lazy">
+        <img src="${esc(thumbOf(p))}"${posOf(p)} alt="" loading="lazy">
       </a>
       <div class="yt-text">
         <h3><a href="${href}">${esc(p.title)}</a></h3>
@@ -814,7 +816,7 @@ function moreLists(post, shown = [], pool = sorted) {   // shown = 바로 위 �
 function navCard(p, label, cls = "") {
   return `
     <a class="nav-card ${cls}" href="${postHref(p)}">
-      <img src="${esc(thumbOf(p))}" alt="">
+      <img src="${esc(thumbOf(p))}"${posOf(p)} alt="">
       <span><small>${label}</small>${esc(p.title)}</span>
     </a>`;
 }
