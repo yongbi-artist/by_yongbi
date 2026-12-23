@@ -71,6 +71,17 @@ async function uploadFiles(files, owner = "") {
   return done;
 }
 
+// 사진 편집 (2026-12-23, photo-edit.js): 편집 창을 열고, 저장하면 새 사진으로 올려서 그 파일 정보를 돌려줘요 (취소 = null)
+//   원본은 그대로 남아요. owner 는 원본과 같게 → 글쓰기 고르기 창의 "이 글 사진만"에도 보여요
+async function editPhoto(src, owner = "") {
+  const name = decodeURIComponent(src.split("/").pop().split("?")[0]);
+  const file = await PhotoEdit.open(src, name);
+  if (!file) return null;
+  const [m] = await uploadFiles([file], owner);
+  return m || null;
+}
+const editable = (m) => m.kind === "image" && !/\.gif$/i.test(m.path);   // 움직이는 gif 는 편집하면 멈춰서 빼요
+
 // 미디어 썸네일 HTML
 function thumb(m) {
   if (m.kind === "image") return `<img src="../${esc(m.path)}" alt="" loading="lazy">`;
@@ -563,6 +574,7 @@ async function pageEdit(id) {
     html: startHTML,
     pick: (kind, multiple) => openPicker(kind, { multiple, scope }),
     upload: (files) => uploadFiles(files, uploadKey),
+    editPhoto: (src) => editPhoto(src, uploadKey),
     linkPreview: (url) => call("/api/link-preview?url=" + encodeURIComponent(url)),
     coupangSearch: (q) => call("/api/coupang/search?q=" + encodeURIComponent(q)),
     onChange: () => { dirty = true; autosave(); },
@@ -829,6 +841,7 @@ async function pageMedia() {
           <span class="muted small">${KIND_LABEL[m.kind]} · ${fmtSize(m.size)}${m.deletable ? "" : " · 샘플"}</span>
           ${m.kind === "audio" ? `<audio controls preload="none" src="../${esc(m.path)}"></audio>` : ""}
           <div class="row-buttons">
+            ${editable(m) ? '<button type="button" class="btn small" data-edit>편집</button>' : ""}
             <button type="button" class="btn small" data-copy>경로 복사</button>
             ${m.deletable ? '<button type="button" class="btn small danger" data-remove>삭제</button>' : ""}
           </div>
@@ -859,6 +872,11 @@ async function pageMedia() {
     const card = e.target.closest("[data-path]");
     if (!card) return;
     const p = card.dataset.path;
+    if (e.target.closest("[data-edit]")) {
+      const m = items.find((x) => x.path === p);
+      if (await editPhoto("../" + p, m?.owner || "")) load();
+      return;
+    }
     if (e.target.closest("[data-copy]")) {
       await navigator.clipboard.writeText(p);
       toast("경로를 복사했어요: " + p);

@@ -846,6 +846,8 @@
           [["s", "작게"], ["m", "보통"], ["l", "크게"], ["full", "꽉 차게"]].map(([k, l]) => cbtn("size-" + k, l, size === k)).join("") +
           `<span class="sep"></span>` +
           [["left", "왼쪽"], ["center", "가운데"], ["right", "오른쪽"]].map(([k, l]) => cbtn("align-" + k, l, align === k)).join("") +
+          // 사진 편집 (2026-12-23): 자르기·회전·필터·모자이크 → 새 사진으로 바꿔 끼워요 (움직이는 gif 는 빼요)
+          (opts.editPhoto && !/\.gif(\?|$)/i.test(b.querySelector("img")?.getAttribute("src") || "") ? `<span class="sep"></span>` + cbtn("photo-edit", "✎ 사진 편집") : "") +
           `<span class="sep"></span>` + move;
       } else if (b && b.matches("figure.gallery")) {
         const cols = [2, 3, 4].find((n) => b.classList.contains("cols-" + n)) || 3;
@@ -1129,6 +1131,14 @@
       else if (act === "add-images") {
         const list = await opts.pick("image", true);
         (list || []).forEach((m) => block.querySelector(".gallery-grid").insertAdjacentHTML("beforeend", `<img src="${esc(rootPath(m.path))}" alt="" loading="lazy">`));
+      }
+      else if (act === "photo-edit") {
+        const img = block.querySelector("img");
+        const m = await opts.editPhoto(img.getAttribute("src"));
+        if (!m || !body.contains(block)) return;
+        snapshot();
+        img.setAttribute("src", rootPath(m.path));          // 설명·크기·정렬은 그대로, 사진만 새것으로
+        changed();
       }
       else if (act === "file-name") {
         // 파일 받기 카드: 보이는 이름 + 받을 때 저장되는 파일 이름을 같이 바꿔요

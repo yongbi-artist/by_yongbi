@@ -739,7 +739,7 @@ async function api(req, res, url) {
 //   비밀 파일이 새어 나갈 수 있었어요. 새 화면 파일을 만들면 이 목록에 꼭 더해 주세요
 const STATIC_FILES = new Set([
   ...["index.html", "styles.css", "content.css", "app.js", "slug.js", "md.js", "sanitize.js", "posts.js", "profile.js", "categories.js", "privacy.js"],
-  ...["index.html", "admin.js", "admin.css", "editor.js", "editor.css"].map((f) => "admin/" + f),
+  ...["index.html", "admin.js", "admin.css", "editor.js", "editor.css", "photo-edit.js", "vendor/filerobot-image-editor.min.js"].map((f) => "admin/" + f),
 ]);
 function serveFile(req, res, pathname) {
   const no = () => { res.writeHead(404); res.end("Not found"); };
