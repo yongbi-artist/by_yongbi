@@ -6,6 +6,27 @@
 
 const POSTS = [
   {
+    "title": "2026.12.18 Hello? HongKong",
+    "category": "blog",
+    "date": "2026-12-23",
+    "image": "assets/uploads/1797986966393-DSC00529.jpg",
+    "media": "",
+    "excerpt": "다가오는 2027년에 어울리지 않는 빈티지 한 도시. 그러나 그 매력에 헤어나올 수 없는 곳",
+    "summary": "",
+    "content": "",
+    "html": "<h2><span style=\"color: rgb(217, 160, 102)\">홍콩의 깊숙한 곳에 나를 들이다</span></h2><p><span style=\"color: rgb(243, 233, 220)\">홍콩은 묘한 도시다. 한 때 영화산업으로 전성기를 누렸으며, 지금은 관광도시이자 금융도시로 여전히 건재함을 알리고 있다.</span></p><p><span style=\"color: rgb(243, 233, 220)\">그리고 나와 같은 여행객들에게는 70~80년대의 영광과 빈티지함을 추억할 수 있는 공간이기도 하다.</span></p><p><span style=\"color: rgb(243, 233, 220)\">그렇기에 많은 사람들이 홍콩을 방문하고 나 또한 10년 만에 다시 홍콩에 다시 발을 들였다.</span></p><p><span style=\"color: rgb(217, 160, 102)\"><br></span></p><figure class=\"img size-l align-center\"><img src=\"/assets/uploads/1798002499608-DSC00529-편집.jpg\" alt=\"\" loading=\"lazy\"></figure><p>많은 사람들은 홍콩의 야경에 대한 낭만을 가지고 있다.</p><p>그 낭만은 사랑을 이야기하기에 좋은 장소이기에 홍콩의 야경을 이야기하는 것 일수도 있고</p><p>타지에서 느끼는 낯선 환경에서의 카타르시스를 느낄 수 있기에 이야기 하는 것 일수도 있다.</p><p>피크 트램을 타고 올라간 산 정상에서 바라본 홍콩의 야경은 나에게 그동안 받았던 삶의 무게를 잠시나마 내려놓을 수 있게 했다.</p><figure class=\"img size-l align-center\"><img src=\"/assets/uploads/1798002603097-DSC00553-편집.jpg\" alt=\"\" loading=\"lazy\"></figure><p>나는 언제나 타인의 삶에 대한 동경이 있었다.</p><p>친구의 삶을 부러워하기도, 타인의 삶을 동경하기도 했었다.</p><p>이번 홍콩 여행에서는 그들의 여유로움을 나 또한 누리고 싶었다.</p><figure class=\"img size-l align-center\"><img src=\"/assets/uploads/1797986968398-DSC00538.jpg\" alt=\"\" loading=\"lazy\"></figure><p>하루의 삶. 새 생명의 건강. 망자의 안녕을 기원하고 있었다.</p><p>나 또한 어느 사찰의 여신상 앞에서 나의 명운을 기원했다.</p><figure class=\"img size-l align-center\"><img src=\"/assets/uploads/1797986969691-DSC00542.jpg\" alt=\"\" loading=\"lazy\"></figure><p>홍콩에 어둠이 깔릴 때 비로소 활기가 돋는다.</p><p>홍콩은 언제나 내 인상 속에서는 그런 곳이었다.</p><p>멋진 밤하늘과 꺼지지 않을 것만 같은 화려함.</p><p>나 또한 그 중의 하나가 되고 싶었다.</p><p>그렇게 홍콩의 낭만 속에 내 동경의 일부를 떼어 놓고 왔다.</p><figure class=\"img size-l align-center\"><img src=\"/assets/uploads/1797986974818-DSC00588.jpg\" alt=\"\" loading=\"lazy\"></figure>",
+    "tags": [
+      "홍콩",
+      "홍콩 야경",
+      "홍콩 로컬",
+      "홍콩 생활",
+      "홍콩 여행",
+      "여행"
+    ],
+    "pinned": 0,
+    "id": "mxzf1sq0adc6d7"
+  },
+  {
     "title": "18년의 사랑",
     "category": "creative",
     "date": "2026-12-17",
