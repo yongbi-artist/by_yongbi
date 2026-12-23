@@ -242,6 +242,17 @@ function usedBy(mediaPath) {
   return users;
 }
 
+// 어디에도 안 쓰는 "내가 올린 파일" (assets/uploads) — 글(발행·임시저장·예약 전부)·프로필을 한 번에 읽어서 찾아요
+//   최근 하루 안에 올린 파일은 빼요: 새 글을 쓰는 중이라 아직 저장 안 한 사진일 수 있어서
+const UNUSED_GRACE_MS = 24 * 60 * 60 * 1000;
+function unusedMedia() {
+  const text = JSON.stringify(loadPosts()) + JSON.stringify(loadProfile());
+  const now = Date.now();
+  return listMedia().filter((m) => m.deletable
+    && now - new Date(m.updatedAt).getTime() > UNUSED_GRACE_MS
+    && !text.includes(m.path) && !text.includes(encodeURI(m.path)));
+}
+
 // =========================================================
 // 2-1. 프로필 (블로그 yongbi 페이지) — profile.js 파일 하나로 관리
 // =========================================================
@@ -621,6 +632,43 @@ async function api(req, res, url) {
     const o = loadOwners();
     if (o[target]) { delete o[target]; saveOwners(o); }
     return send(res, 200, { ok: true });
+  }
+
+  // 안 쓰는 파일 정리 (2026-12-23): 어떤 글(임시저장 포함)·프로필에도 안 쓰인 "내가 올린 파일" 목록 / 고른 것 지우기
+  //   지울 때 서버가 한 번 더 확인해요 (그 사이 글에 넣었으면 안 지워요)
+  if (method === "GET" && pathname === "/api/media/unused") return send(res, 200, unusedMedia());
+  if (method === "POST" && pathname === "/api/media/cleanup") {
+    const body = await readJson(req);
+    const want = new Set(Array.isArray(body.paths) ? body.paths.map(String) : []);
+    const ok = unusedMedia().filter((m) => want.has(m.path));
+    const o = loadOwners();
+    for (const m of ok) { fs.unlinkSync(path.join(ROOT, m.path)); delete o[m.path]; }
+    saveOwners(o);
+    console.log(`  🗑  안 쓰는 파일 정리: ${ok.length}개`);
+    return send(res, 200, { deleted: ok.length, skipped: want.size - ok.length });
+  }
+
+  // 사진 편집 저장 = 원본 덮어쓰기 (2026-12-23, 사용자 요청: 새 파일을 만들지 않고 원본 자리에 바로)
+  //   ?path=assets/uploads/파일 · body = 편집한 사진. 같은 주소 그대로라 그 사진을 쓰는 글이 모두 바뀌어요
+  //   내가 올린 사진(jpg·png·webp)만, 내용이 정말 같은 종류의 사진인지 앞부분으로 확인해요
+  if (method === "PUT" && pathname === "/api/media") {
+    const target = String(url.searchParams.get("path") || "");
+    const item = listMedia().find((m) => m.path === target);
+    if (!item) return send(res, 404, { error: "파일을 찾을 수 없어요" });
+    if (!item.deletable) return send(res, 403, { error: "기본 샘플 파일은 바꿀 수 없어요" });
+    const ext = path.extname(target).toLowerCase();
+    const data = await readRaw(req, 100);
+    const head = data.subarray(0, 12);
+    const ok = { ".jpg": head[0] === 0xff && head[1] === 0xd8, ".jpeg": head[0] === 0xff && head[1] === 0xd8,
+      ".png": head.subarray(1, 4).toString("latin1") === "PNG",
+      ".webp": head.subarray(0, 4).toString("latin1") === "RIFF" && head.subarray(8, 12).toString("latin1") === "WEBP" }[ext];
+    if (!ok) return send(res, 400, { error: "편집한 사진 형식이 원본과 달라요 (jpg·png·webp 만 덮어쓸 수 있어요)" });
+    const file = path.join(ROOT, target);
+    const tmp = file + ".tmp";
+    fs.writeFileSync(tmp, data);                       // 다 쓴 뒤에 바꿔치기 → 쓰다가 끊겨도 원본이 반쪽이 되지 않게
+    fs.renameSync(tmp, file);
+    console.log(`  ✏  사진 편집(덮어쓰기): ${path.basename(file)}`);
+    return send(res, 200, listMedia().find((m) => m.path === target));
   }
 
   // 링크 미리보기 카드: 그 페이지의 제목·설명·대표 사진 가져오기

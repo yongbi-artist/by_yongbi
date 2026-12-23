@@ -7,7 +7,7 @@
 
    쓰는 법 (admin.js):
      const file = await PhotoEdit.open("/assets/uploads/사진.jpg", "사진.jpg");
-     → 저장하면 File(새 사진), 취소하면 null. 원본 파일은 절대 건드리지 않아요 (새 파일로 올림)
+     → 저장하면 File(편집한 사진), 취소하면 null. 받은 쪽(admin.js editPhoto)이 원본 자리에 덮어써요 (2026-12-23 사용자 요청)
 
    편집기 파일(약 900KB)은 이 창을 처음 열 때만 받아요 → 관리자 첫 화면은 느려지지 않아요.
    편집기는 바깥 서버에 아무것도 보내지 않아요 (번역 서버 쓰기 끔: useBackendTranslations false)
@@ -131,10 +131,10 @@
             <button type="button" class="tab active" role="tab" aria-selected="true" data-mode="edit">편집</button>
             <button type="button" class="tab" role="tab" aria-selected="false" data-mode="mosaic">모자이크</button>
           </div>
-          <span class="pe-note muted small" data-note>원본은 그대로 두고 새 사진으로 저장해요</span>
+          <span class="pe-note muted small" data-note>저장하면 원본 사진이 바뀌어요 · 이 사진을 쓰는 다른 글도 같이 바뀌어요</span>
           <span class="spacer"></span>
           <button type="button" class="btn" data-cancel>취소</button>
-          <button type="button" class="btn primary" data-save disabled>새 사진으로 저장</button>
+          <button type="button" class="btn primary" data-save disabled>저장 (원본 바꾸기)</button>
         </header>
         <div class="pe-stage">
           <div class="pe-fie"><p class="pe-loading muted">편집기를 불러오는 중…</p></div>
@@ -186,7 +186,7 @@
           language: "en",                          // 글자는 위 KO 가 덮어써요
           useBackendTranslations: false,           // 번역을 바깥 서버에서 받아 오지 않게
           theme: THEME,
-          removeSaveButton: true,                  // 저장은 위쪽 "새 사진으로 저장" 하나로
+          removeSaveButton: true,                  // 저장은 위쪽 "저장 (원본 바꾸기)" 하나로
           tabsIds: [TABS.ADJUST, TABS.FINETUNE, TABS.FILTERS, TABS.RESIZE, TABS.ANNOTATE, TABS.WATERMARK],
           defaultTabId: TABS.ADJUST,
           defaultToolId: TOOLS.CROP,
@@ -239,7 +239,7 @@
         dialog.querySelectorAll("[data-mode]").forEach((b) => { b.classList.toggle("active", b.dataset.mode === m); b.setAttribute("aria-selected", b.dataset.mode === m); });
         fieBox.hidden = m !== "edit";
         mosaicBox.hidden = m !== "mosaic";
-        $("[data-note]").textContent = m === "mosaic" ? "편집 탭으로 돌아가도 모자이크는 남아요" : "원본은 그대로 두고 새 사진으로 저장해요";
+        $("[data-note]").textContent = m === "mosaic" ? "편집 탭으로 돌아가도 모자이크는 남아요" : "저장하면 원본 사진이 바뀌어요 · 이 사진을 쓰는 다른 글도 같이 바뀌어요";
       };
 
       // ---------- 모자이크: 끌어서 네모 그리기 ----------
@@ -309,7 +309,7 @@
             window.alert(err.message);
             busy = false;
             saveBtn.disabled = false;
-            saveBtn.textContent = "새 사진으로 저장";
+            saveBtn.textContent = "저장 (원본 바꾸기)";
           }
         }
       });

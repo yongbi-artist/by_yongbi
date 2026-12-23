@@ -711,3 +711,10 @@ dialog.photo-edit::backdrop { background: rgb(0 0 0 / 0.7); }
 /* 편집기 숫자·글자 입력칸: 기본이 흰 바탕이라 글자가 안 보여서 우리 입력칸 색으로 */
 .photo-edit .pe-fie input, .photo-edit .pe-fie textarea, .photo-edit .pe-fie [class*="SfxInput-root"] {
   background: var(--panel-2) !important; color: var(--text) !important; border-color: #3a352f !important; }
+
+/* ---------- [안 쓰는 파일 정리] 창 (2026-12-23) ---------- */
+.cleanup-desc { margin: 0; padding: 14px 22px 0; line-height: 1.6; }
+.cleanup .picker-foot { align-items: center; }
+.cleanup .picker-foot [data-all] { margin-right: auto; }
+.cleanup .media-card:not(.picked) .pick-no { display: none; }
+.cleanup .media-card:not(.picked) .media-thumb { opacity: 0.45; }

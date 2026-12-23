@@ -790,6 +790,13 @@
     }
     const cbtn = (act, label, on = false) => `<button type="button" class="re-btn text${on ? " on" : ""}" data-act="${act}">${label}</button>`;
 
+    // 사진 편집은 원본 파일에 덮어써요(2026-12-23) → 주소가 같아서 브라우저가 예전 그림을 보여 줘요
+    //   본문에서 그 사진을 쓰는 곳 모두 뒤에 ?v=시각 을 붙여 새로 받게 해요. 저장할 때(getHTML)는 떼어 내요
+    function refreshPhoto(p) {
+      const want = rootPath(p), v = "?v=" + Date.now();
+      body.querySelectorAll("img").forEach((i) => { if ((i.getAttribute("src") || "").split("?")[0] === want) i.setAttribute("src", want + v); });
+    }
+
     function selectBlock(el) {
       body.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
       body.querySelectorAll(".img-picked").forEach((x) => x.classList.remove("img-picked"));
@@ -1144,18 +1151,12 @@
         const img = pickedImg;
         if (!img || !block.contains(img)) return;
         const m = await opts.editPhoto(img.getAttribute("src"));
-        if (!m || !body.contains(img)) return;
-        snapshot();
-        img.setAttribute("src", rootPath(m.path));          // 갤러리 순서·열 수는 그대로, 그 사진만 새것으로
-        changed();
+        if (m) refreshPhoto(m.path);
       }
       else if (act === "photo-edit") {
         const img = block.querySelector("img");
         const m = await opts.editPhoto(img.getAttribute("src"));
-        if (!m || !body.contains(block)) return;
-        snapshot();
-        img.setAttribute("src", rootPath(m.path));          // 설명·크기·정렬은 그대로, 사진만 새것으로
-        changed();
+        if (m) refreshPhoto(m.path);                         // 원본 자리에 덮어썼어요 → 화면만 새 그림으로 (주소는 그대로)
       }
       else if (act === "file-name") {
         // 파일 받기 카드: 보이는 이름 + 받을 때 저장되는 파일 이름을 같이 바꿔요
@@ -1515,6 +1516,7 @@
       clone.querySelectorAll("[data-placeholder]").forEach((x) => x.removeAttribute("data-placeholder"));
       clone.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
       clone.querySelectorAll(".img-picked").forEach((x) => x.classList.remove("img-picked"));
+      clone.querySelectorAll('img[src*="?v="]').forEach((i) => i.setAttribute("src", i.getAttribute("src").replace(/\?v=\d+$/, "")));
       clone.querySelectorAll(".col-handle").forEach((x) => x.remove());
       clone.querySelectorAll(".del-preview").forEach((x) => x.classList.remove("del-preview"));                  // 단 나누기 금색 선(편집 중에만)
       clone.querySelectorAll(".cols").forEach((x) => x.classList.remove("is-active", "is-dragging"));

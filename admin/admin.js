@@ -71,20 +71,25 @@ async function uploadFiles(files, owner = "") {
   return done;
 }
 
-// 사진 편집 (2026-12-23, photo-edit.js): 편집 창을 열고, 저장하면 새 사진으로 올려서 그 파일 정보를 돌려줘요 (취소 = null)
-//   원본은 그대로 남아요. owner 는 원본과 같게 → 글쓰기 고르기 창의 "이 글 사진만"에도 보여요
-async function editPhoto(src, owner = "") {
-  const name = decodeURIComponent(src.split("/").pop().split("?")[0]);
-  const file = await PhotoEdit.open(src, name);
+// 사진 편집 (2026-12-23, photo-edit.js): 편집 창을 열고, 저장하면 원본 파일 자리에 덮어써요 (사용자 요청 — 새 파일을 만들지 않음)
+//   주소가 그대로라 이 사진을 쓰는 글·프로필이 모두 같이 바뀌어요. 돌려주는 값 = 파일 정보 (취소 = null)
+async function editPhoto(src) {
+  const rel = decodeURIComponent(src.split("?")[0]).replace(/^(\.\.\/|\/)+/, "");   // "/assets/…", "../assets/…" → "assets/…"
+  const file = await PhotoEdit.open(src, rel.split("/").pop());
   if (!file) return null;
-  const [m] = await uploadFiles([file], owner);
-  return m || null;
+  try {
+    const m = await call("/api/media?path=" + encodeURIComponent(rel), { method: "PUT", body: file });
+    toast("원본 사진을 편집한 사진으로 바꿨어요");
+    return m;
+  } catch (err) { toast(err.message, "error"); return null; }
 }
-const editable = (m) => m.kind === "image" && !/\.gif$/i.test(m.path);   // 움직이는 gif 는 편집하면 멈춰서 빼요
+const editable = (m) => m.kind === "image" && m.deletable && !/\.gif$/i.test(m.path);   // 내가 올린 사진만, 움직이는 gif 는 편집하면 멈춰서 빼요
+// 같은 주소의 사진을 덮어쓰면 브라우저가 예전 그림을 기억해서 → 화면에 보일 때만 뒤에 ?v=바뀐시각 을 붙여요 (저장되는 주소엔 안 붙음)
+const fresh = (m) => (m.updatedAt ? "?v=" + new Date(m.updatedAt).getTime() : "");
 
 // 미디어 썸네일 HTML
 function thumb(m) {
-  if (m.kind === "image") return `<img src="../${esc(m.path)}" alt="" loading="lazy">`;
+  if (m.kind === "image") return `<img src="../${esc(m.path)}${fresh(m)}" alt="" loading="lazy">`;
   if (m.kind === "video") return `<video src="../${esc(m.path)}#t=0.5" muted preload="metadata"></video><span class="kind-icon">▶</span>`;
   if (m.kind === "doc") return `<span class="kind-icon doc">PDF</span>`;
   return `<span class="kind-icon audio">♪</span>`;
@@ -575,7 +580,7 @@ async function pageEdit(id) {
     html: startHTML,
     pick: (kind, multiple) => openPicker(kind, { multiple, scope }),
     upload: (files) => uploadFiles(files, uploadKey),
-    editPhoto: (src) => editPhoto(src, uploadKey),
+    editPhoto: (src) => editPhoto(src),
     linkPreview: (url) => call("/api/link-preview?url=" + encodeURIComponent(url)),
     coupangSearch: (q) => call("/api/coupang/search?q=" + encodeURIComponent(q)),
     onChange: () => { dirty = true; autosave(); },
@@ -616,10 +621,11 @@ async function pageEdit(id) {
   });
 
   // --- 대표 이미지 ---
+  let coverV = "";                                     // 대표 사진을 편집(덮어쓰기)하면 화면에서 새 그림이 보이게 ?v= 를 붙여요
   const drawCover = () => {
     // 대표 이미지가 없고 유튜브 주소가 있으면 → 유튜브 썸네일을 자동으로 써요 (블로그에서도 똑같이)
     const yt = MD.youtubeId(form.media.value.trim());
-    $("#cover").innerHTML = form.image.value ? `<img src="../${esc(form.image.value)}" alt="">`
+    $("#cover").innerHTML = form.image.value ? `<img src="../${esc(form.image.value)}${coverV}" alt="">`
       : yt ? `<img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt=""><span class="cover-note">유튜브 썸네일 자동 사용 · 눌러서 직접 고르기</span>`
       : `<span>＋<br>이미지 고르기</span>`;
     // 편집 버튼 (2026-12-23): 직접 고른 사진일 때만 (유튜브 자동 썸네일·움직이는 gif 는 빼요)
@@ -636,8 +642,8 @@ async function pageEdit(id) {
   $("#cover").addEventListener("click", pickCover);
   $("#pick-cover").addEventListener("click", pickCover);
   $("#edit-cover").addEventListener("click", async () => {
-    const m = await editPhoto("../" + form.image.value, uploadKey);
-    if (m) { form.image.value = m.path; drawCover(); dirty = true; autosave(); }   // 새 사진을 대표로, 원본은 그대로
+    const m = await editPhoto("../" + form.image.value);
+    if (m) { coverV = fresh(m) || "?v=" + Date.now(); drawCover(); }   // 같은 파일을 덮어썼으니 글 내용은 그대로
   });
   $("#clear-cover").addEventListener("click", () => { form.image.value = ""; drawCover(); dirty = true; autosave(); });
 
@@ -823,7 +829,10 @@ async function pageMedia() {
         <h1>미디어 라이브러리</h1>
         <p class="muted">이미지·영상·음악을 한곳에서 관리해요. 파일을 이 화면에 끌어다 놓아도 올라가요.</p>
       </div>
-      <label class="btn primary">＋ 파일 올리기<input type="file" id="media-upload" multiple accept="${ACCEPT}" hidden></label>
+      <div class="row-buttons">
+        <button type="button" class="btn" id="media-cleanup">안 쓰는 파일 정리</button>
+        <label class="btn primary">＋ 파일 올리기<input type="file" id="media-upload" multiple accept="${ACCEPT}" hidden></label>
+      </div>
     </header>
     <div class="filters">
       <div class="tabs">
@@ -863,6 +872,7 @@ async function pageMedia() {
   }));
 
   $("#media-upload").addEventListener("change", async (e) => { await uploadFiles([...e.target.files]); e.target.value = ""; load(); });
+  $("#media-cleanup").addEventListener("click", async () => { if (await openCleanup()) load(); });
 
   // 끌어다 놓기(드래그 앤 드롭) 업로드
   page.ondragover = (e) => { e.preventDefault(); page.classList.add("dropping"); };
@@ -881,7 +891,7 @@ async function pageMedia() {
     const p = card.dataset.path;
     if (e.target.closest("[data-edit]")) {
       const m = items.find((x) => x.path === p);
-      if (await editPhoto("../" + p, m?.owner || "")) load();
+      if (await editPhoto("../" + p)) load();
       return;
     }
     if (e.target.closest("[data-copy]")) {
@@ -899,6 +909,68 @@ async function pageMedia() {
   });
 
   load();
+}
+
+// 안 쓰는 파일 정리 창 (2026-12-23): 어떤 글(임시저장 포함)·프로필에도 안 쓰인 내가 올린 파일을 보여 주고, 고른 것만 지워요
+//   최근 하루 안에 올린 파일은 목록에 안 나와요 (쓰는 중인 새 글 사진일 수 있어서). 지웠으면 true
+function openCleanup() {
+  return new Promise(async (resolve) => {
+    let list;
+    try { list = await call("/api/media/unused"); } catch (err) { toast(err.message, "error"); return resolve(false); }
+    const dialog = document.createElement("dialog");
+    dialog.className = "picker cleanup";
+    const chosen = new Set(list.map((m) => m.path));
+    dialog.innerHTML = `
+      <header class="picker-head">
+        <h2>안 쓰는 파일 정리</h2>
+        <button type="button" class="close" aria-label="닫기">✕</button>
+      </header>
+      <p class="cleanup-desc muted small">어떤 글(임시저장·예약 글 포함)이나 프로필에도 쓰이지 않는 파일이에요. 지운 파일은 되살릴 수 없어요. 최근 하루 안에 올린 파일은 쓰는 중일 수 있어서 빼 두었어요.</p>
+      <div class="media-grid picker-grid">${list.map((m) => `
+        <button type="button" class="media-card pick picked" data-path="${esc(m.path)}" aria-pressed="true">
+          <div class="media-thumb">${thumb(m)}<span class="pick-no">✓</span></div>
+          <span class="small">${esc(m.name)} · ${fmtSize(m.size)}</span>
+        </button>`).join("") || '<p class="muted">안 쓰는 파일이 없어요. 깔끔해요!</p>'}</div>
+      ${list.length ? `<footer class="picker-foot">
+        <button type="button" class="btn small ghost" data-all>모두 고르기 / 풀기</button>
+        <span class="muted small" data-count></span>
+        <button type="button" class="btn danger" data-del>삭제</button>
+      </footer>` : ""}`;
+    document.body.append(dialog);
+    const count = () => {
+      if (!list.length) return;
+      const size = list.filter((m) => chosen.has(m.path)).reduce((a, m) => a + m.size, 0);
+      $("[data-count]", dialog).textContent = `${chosen.size}개 골랐어요 (${fmtSize(size)})`;
+      $("[data-del]", dialog).textContent = `${chosen.size}개 삭제`;
+      $("[data-del]", dialog).disabled = !chosen.size;
+      dialog.querySelectorAll("[data-path]").forEach((c) => {
+        const on = chosen.has(c.dataset.path);
+        c.classList.toggle("picked", on);
+        c.setAttribute("aria-pressed", on);
+        c.querySelector(".pick-no").hidden = !on;
+      });
+    };
+    let done = false;
+    dialog.addEventListener("click", async (e) => {
+      const card = e.target.closest("[data-path]");
+      if (card) { const p = card.dataset.path; chosen.has(p) ? chosen.delete(p) : chosen.add(p); count(); return; }
+      if (e.target.closest("[data-all]")) { if (chosen.size === list.length) chosen.clear(); else list.forEach((m) => chosen.add(m.path)); count(); return; }
+      if (e.target.closest("[data-del]")) {
+        if (!confirm(`고른 파일 ${chosen.size}개를 지울까요? 지우면 되살릴 수 없어요.`)) return;
+        try {
+          const r = await call("/api/media/cleanup", { method: "POST", body: JSON.stringify({ paths: [...chosen] }) });
+          toast(`${r.deleted}개 지웠어요` + (r.skipped ? ` · ${r.skipped}개는 그 사이 글에 쓰여서 남겨 뒀어요` : ""));
+          done = true;
+          dialog.close();
+        } catch (err) { toast(err.message, "error"); }
+        return;
+      }
+      if (e.target.closest(".close") || e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => { dialog.remove(); resolve(done); });
+    dialog.showModal();
+    count();
+  });
 }
 
 // 미디어 고르기 창 (편집기에서 사용). 고른 파일 정보를 돌려줌, 닫으면 null
