@@ -445,6 +445,7 @@
     new ResizeObserver(() => root.style.setProperty("--re-tools-h", toolbar.offsetHeight + "px")).observe(toolbar);
     let saved = null;          // 마지막 커서 위치 (버튼을 누르면 커서가 사라져서 기억해 둬요)
     let selectedBlock = null;  // 클릭해서 고른 사진·표 같은 블록
+    let pickedImg = null;      // 갤러리 안에서 눌러 고른 사진 하나 (그 사진만 편집할 때, 2026-12-23)
 
     // ---------- 커서 기억 / 되돌리기 ----------
     const inBody = (n) => n && body.contains(n.nodeType === 1 ? n : n.parentNode);
@@ -791,9 +792,12 @@
 
     function selectBlock(el) {
       body.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
+      body.querySelectorAll(".img-picked").forEach((x) => x.classList.remove("img-picked"));
       selectedBlock = el;
+      if (!el || !pickedImg || !el.contains(pickedImg)) pickedImg = null;   // 고른 갤러리 밖이면 사진 고르기도 풀어요
       if (el) {
         el.classList.add("is-selected");
+        pickedImg?.classList.add("img-picked");
         // 블록을 고르면 키보드(Ctrl+X 등)가 편집기로 오게
         if (document.activeElement !== body) body.focus({ preventScroll: true });
       }
@@ -851,8 +855,12 @@
           `<span class="sep"></span>` + move;
       } else if (b && b.matches("figure.gallery")) {
         const cols = [2, 3, 4].find((n) => b.classList.contains("cols-" + n)) || 3;
+        // 갤러리 사진 편집 (2026-12-23): 갤러리 안 사진 하나를 누르면 그 사진에 골드 테두리 + "이 사진 편집"
+        const galEdit = !opts.editPhoto ? "" : `<span class="sep"></span>` + (pickedImg && !/\.gif(\?|$)/i.test(pickedImg.getAttribute("src") || "")
+          ? cbtn("gal-photo-edit", "✎ 이 사진 편집")
+          : `<span class="hint-keys">편집할 사진을 눌러 골라요</span>`);
         html = `<span class="label">갤러리</span>` + [2, 3, 4].map((n) => cbtn("cols-" + n, n + "열", cols === n)).join("") +
-          cbtn("add-images", "사진 더하기") + `<span class="sep"></span>` + move;
+          cbtn("add-images", "사진 더하기") + galEdit + `<span class="sep"></span>` + move;
       } else if (b) {
         const name = b.matches("a.link-card") ? "링크 카드" : b.matches("figure.file") ? "파일 받기" : b.matches("figure.embed") ? "임베드" : "영상·음악";
         html = `<span class="label">${name}</span>` + (b.matches("a.link-card") ? cbtn("card-edit", "카드 고치기") + `<span class="sep"></span>`
@@ -1132,6 +1140,15 @@
         const list = await opts.pick("image", true);
         (list || []).forEach((m) => block.querySelector(".gallery-grid").insertAdjacentHTML("beforeend", `<img src="${esc(rootPath(m.path))}" alt="" loading="lazy">`));
       }
+      else if (act === "gal-photo-edit") {
+        const img = pickedImg;
+        if (!img || !block.contains(img)) return;
+        const m = await opts.editPhoto(img.getAttribute("src"));
+        if (!m || !body.contains(img)) return;
+        snapshot();
+        img.setAttribute("src", rootPath(m.path));          // 갤러리 순서·열 수는 그대로, 그 사진만 새것으로
+        changed();
+      }
       else if (act === "photo-edit") {
         const img = block.querySelector("img");
         const m = await opts.editPhoto(img.getAttribute("src"));
@@ -1232,6 +1249,7 @@
     function blockHTML(el) {
       const c = unitOf(el).cloneNode(true);
       c.classList?.remove("is-selected");
+      c.querySelectorAll?.(".img-picked").forEach((x) => x.classList.remove("img-picked"));
       [c, ...c.querySelectorAll("[contenteditable]")].forEach((x) => x.removeAttribute?.("contenteditable"));
       return c.outerHTML;
     }
@@ -1247,8 +1265,10 @@
     let blockUndo = [];
     function snapshot() {
       body.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
+      pickedImg?.classList.remove("img-picked");
       blockUndo.push(body.innerHTML);
       if (selectedBlock) selectedBlock.classList.add("is-selected");
+      pickedImg?.classList.add("img-picked");
       if (blockUndo.length > 30) blockUndo.shift();
     }
     function undoBlock() {
@@ -1367,6 +1387,7 @@
     // ---------- 클릭·키보드 ----------
     body.addEventListener("click", (e) => {
       const b = e.target.closest("figure, a.link-card");
+      pickedImg = e.target.matches?.("figure.gallery .gallery-grid img") ? e.target : null;
       if (b && !e.target.closest("figcaption")) { e.preventDefault(); selectBlock(b); }
       else selectBlock(null);
       if (e.target.closest("summary")) e.preventDefault();   // 편집 중엔 접는 글이 접히지 않게
@@ -1493,6 +1514,7 @@
       clone.querySelectorAll("[contenteditable]").forEach((x) => x.removeAttribute("contenteditable"));
       clone.querySelectorAll("[data-placeholder]").forEach((x) => x.removeAttribute("data-placeholder"));
       clone.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected"));
+      clone.querySelectorAll(".img-picked").forEach((x) => x.classList.remove("img-picked"));
       clone.querySelectorAll(".col-handle").forEach((x) => x.remove());
       clone.querySelectorAll(".del-preview").forEach((x) => x.classList.remove("del-preview"));                  // 단 나누기 금색 선(편집 중에만)
       clone.querySelectorAll(".cols").forEach((x) => x.classList.remove("is-active", "is-dragging"));

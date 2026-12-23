@@ -213,3 +213,7 @@
 .block-del[hidden] { display: none; }
 .block-del:hover, .block-del:focus-visible { background: var(--red); color: #111; outline: none; }
 .re-body .del-preview { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 2px; }
+
+/* 갤러리 안 사진 고르기 (2026-12-23): 고른 갤러리의 사진은 누를 수 있다는 표시, 고른 사진은 골드 테두리 */
+.re-body figure.gallery.is-selected .gallery-grid img { cursor: pointer; }
+.re-body figure.gallery .gallery-grid img.img-picked { outline: 3px solid var(--accent); outline-offset: -3px; }
