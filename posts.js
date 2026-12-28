@@ -54,6 +54,7 @@ const POSTS = [
     "category": "creative",
     "date": "2026-12-17",
     "image": "",
+    "coverPos": "69% 50%",
     "media": "https://youtu.be/brSvpVAGLgk",
     "excerpt": "먼저 무지개 다리를 건넌 고양이와 소녀의 재회",
     "summary": "",
