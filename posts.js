@@ -6,6 +6,29 @@
 
 const POSTS = [
   {
+    "title": "猫猫shifu - My Jealousy",
+    "category": "music",
+    "date": "2026-12-28",
+    "image": "assets/uploads/1798442011551-My_Jealousy_커버_사진__1378x1378_.png",
+    "coverPos": "38% 50%",
+    "media": "https://youtu.be/RGOKvAkN9JQ?si=nuvwg3XfsZQxhfp8",
+    "excerpt": "3rd Coast의 My Jealousy가 다시 돌아오다.",
+    "summary": "",
+    "content": "",
+    "html": "<figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/RGOKvAkN9JQ\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p><span style=\"color: rgb(243, 233, 220)\">요즘 알고리즘이 여간 무서운 게 아니다. 단순히 유튜브 뿐만 아니라 수많은 음원 스트리밍 서비스에도 큰 영향을 미친다.&nbsp;</span></p><p><span style=\"color: rgb(243, 233, 220)\">이 덕분에 묻혀져 있었던 명곡이 다시금 재조명받기도 하고, 잊혀진 가수가 다시 방송 무대에서 큰 활약을 할 수 있게 되기도 한다.&nbsp;</span></p><p><span style=\"color: rgb(243, 233, 220)\">이럴때에는 알고리즘만큼 정확하고 고마운 게 또 없다. 오늘 이야기할&nbsp;</span><span style=\"color: rgb(243, 233, 220); font-size: 16.32px\">猫猫shifu 의 My Jealousy도 이 문법을 그대로 따르고 있다.</span></p><p><span style=\"color: rgb(243, 233, 220); font-size: 16.32px\"><br></span></p><p>처음 이 곡을 들은 것은 그저 유튜브 알고리즘을 타고 어떠한 음악의 다음 곡으로 재생된 것이 전부다.&nbsp;</p><p>猫猫shifu의 My Jealousy는 달달구리한 틱톡 또는 릴스의 배경음악으로 사용되면서 큰 인기를 끌은 어찌보면 너무나도 전형적인 현대시대의 알고리즘을 탄 신데렐라 이야기지만&nbsp;<span style=\"font-size: 1.02rem\">조금 더 과거에서부터의 이야기를 하자면 나는 이 음악을 예전부터 알고 있었다.</span></p><p>왜냐하면 이 음악의 시작은 DJ MAX의 수록곡이었기 때문이다.</p><h2><span style=\"color: rgb(217, 160, 102)\">10여년전의 My Jealousy는?</span></h2><p><span style=\"color: rgb(243, 233, 220)\">DJ MAX는 약 20년전 넷마블의 게임으로 발매된 이후 지금까지도 리듬게임 장르에서 빼놓고 이야기 할 수 없는 오랜 역사의 게임이다. 이 중 수록곡인 3rd Coast의&nbsp;</span><span style=\"font-size: 1.02rem\">My Jealousy는 이 DJ MAX의 중흥기 즈음에 발매된 DJ MAX&nbsp;</span><span style=\"font-size: 16.32px\">trilogy와&nbsp;</span><span style=\"font-size: 1.02rem\">DJ MAX&nbsp;</span><span style=\"font-size: 1.02rem\">Portable Black Square에 각각 다른 버전으로 수록되었다.</span></p><figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/PZ9ogtzkLT4\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p>첫번째로 이야기되어야 할 곡이&nbsp;<span style=\"font-size: 1.02rem\">DJ MAX&nbsp;</span><span style=\"font-size: 1.02rem\">Portable Black Square에 수록된 Jealousy라는 곡이다.</span></p><p><span style=\"font-size: 1.02rem\">가벼운 하우스 리듬에 달달한 선율을 얹은 3rd Coast의 곡이다.</span></p><p><span style=\"font-size: 1.02rem\">지금 다시 유행하는&nbsp;</span><span style=\"font-size: 1.02rem\">猫猫shifu의 버전과 비교해보면 원곡은 좀더 담백한 혹은 올드한 느낌의 하우스곡이라 나는 생각한다.</span></p><p><span style=\"font-size: 1.02rem\">이 당시&nbsp;</span><span style=\"font-size: 1.02rem\">DJ MAX&nbsp;</span><span style=\"font-size: 1.02rem\">Portable Black Square 같은 경우에는 정말 많은 기대를 모았었는데, 게임성 측면에서 생각보다 김새는 요소들이 있어서 아쉬운 평가를 받았었던 기억이 난다. 하지만 수록곡들만큼은 엄청난 하입을 받으며 지금까지도 뇌리에 스치는 명곡들이 많다.</span></p><figure class=\"embed youtube\"><iframe src=\"https://www.youtube-nocookie.com/embed/nfxR91-WtgQ\" title=\"YouTube 영상\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen=\"\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\"></iframe></figure><p>그리고 DJ MAX의 PC버전인&nbsp;<span style=\"font-size: 1.02rem\">DJ MAX&nbsp;</span><span style=\"font-size: 1.02rem\">trilogy에서&nbsp;</span><span style=\"font-size: 1.02rem\">Jealousy는 새롭게 편곡되어 나오는데 그 곡이 바로 My&nbsp;</span><span style=\"font-size: 1.02rem\">Jealousy이다. (my만 붙여나왔는데 완전히 다른 곡이 되어버렸어요!)&nbsp;</span></p><p><span style=\"font-size: 1.02rem\">기존의 곡은 하우스 비트를 얹었다면 이번에는 오케스트라와 2 step 비트를 얹어 훨씬 밝고 빠른 템포의 곡으로 재탄생했다.&nbsp;</span></p><p><span style=\"font-size: 1.02rem\">다만 이 곡 같은 경우에는 1절 음악으로 편곡되었기에 짧다는 것이 너무나도 아쉬운 부분.</span></p><p><span style=\"font-size: 1.02rem\">밝아진 곡 분위기처럼 뮤직비디오도 블랙 스퀘어의 영상과는 다르게 천사의 이야기를 담았다.</span></p><h2><span style=\"color: rgb(217, 160, 102)\">그리고 다시 돌아 지금</span></h2><p><span style=\"color: rgb(243, 233, 220)\">그리고 다시 돌아온&nbsp;<span style=\"font-size: 1.02rem\">猫猫shifu의&nbsp;</span></span><span style=\"font-size: 1.02rem\">Jealousy는 가장 소녀소녀 하면서도 세련된 느낌의 하우스 곡으로&nbsp;</span><span style=\"font-size: 1.02rem\">가장 음악의 가사와 결이 맞는 버전으로 재탄생한 느낌이다.</span></p><p>나에게 선호도를 물어본다면&nbsp;<span style=\"font-size: 1.02rem\">猫猫shifu의&nbsp;</span><span style=\"font-size: 1.02rem\">Jealousy - My Jealousy - Jealousy 의 순서이지 않을까?</span></p><p>이번 포스트의 의의는 단순하게 K-pop과 같은 명곡에서만 리메이크, 재발굴이 이루어지는 것이 아닌 조금 더 언더그라운드 또는 마이너한 장르 안에서도 새롭게 발굴이 이루어진다는 것이다.</p><p>내가 정말 좋아했던 음악. 좋아했던 그룹인 3rd Coast인만큼 그들에게 다시한번 스포트라이트가 비추어지기를 바란다.</p>",
+    "tags": [
+      "猫猫shifu",
+      "Jealousy",
+      "My Jealousy",
+      "DJ MAX",
+      "3rd Coast",
+      "틱톡음악",
+      "릴스음악"
+    ],
+    "pinned": 0,
+    "id": "my6y075wca9f67"
+  },
+  {
     "title": "2026.12.18 Hello? HongKong",
     "category": "blog",
     "date": "2026-12-23",

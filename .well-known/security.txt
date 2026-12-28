@@ -1,4 +1,4 @@
 Contact: mailto:contact@yongbi.cloud
-Expires: 2027-06-26T06:33:05.979Z
+Expires: 2027-06-26T07:37:03.787Z
 Preferred-Languages: ko, en
 Canonical: https://yongbi.cloud/.well-known/security.txt
