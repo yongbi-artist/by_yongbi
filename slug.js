@@ -30,10 +30,23 @@ const Slug = (() => {
       used.add(s.toLowerCase());
       out[p.id] = s;
     }
+    // [한 페이지 카테고리] (2026-12-24) about 은 글 하나를 대문처럼 둬요 → 그 글 주소 = main/about
+    //   (가장 최근 about 글 하나만. 글이 없으면 예전처럼 카테고리 목록 페이지)
+    //   주소 목록 안에 숨겨 두는 칸(pages) → url() 이 읽어요. 블로그·배포·검색엔진용이 모두 이 규칙 하나를 써요
+    const pages = {};
+    for (const c of PAGE_CATS) {
+      const top = posts.filter((p) => p.category === c).sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (top) pages[top.id] = c;
+    }
+    Object.defineProperty(out, "pages", { value: pages });
     return out;
   }
+  const PAGE_CATS = ["about"];
 
-  return { make, map };
+  // 글의 사이트 안 주소: "main/about"(한 페이지 카테고리의 글) 또는 "main/post/주소이름"
+  const url = (p, slugs) => (slugs.pages && slugs.pages[p.id] ? "main/" + slugs.pages[p.id] : "main/post/" + slugs[p.id]);
+
+  return { make, map, url, PAGE_CATS };
 })();
 
 if (typeof module !== "undefined") module.exports = Slug;   // Node(배포 스크립트)에서도 쓰게

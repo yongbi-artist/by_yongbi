@@ -28,7 +28,7 @@ const pinFirst = (list) => [...list].sort((a, b) =>
 
 // [주소] 글 주소는 제목으로 만들어요: main/post/글-제목 (규칙은 slug.js)
 const SLUGS = Slug.map(POSTS);
-const postHref = (p) => "main/post/" + encodeURIComponent(SLUGS[p.id]);
+const postHref = (p) => (SLUGS.pages[p.id] ? "main/" + SLUGS.pages[p.id] : "main/post/" + encodeURIComponent(SLUGS[p.id]));   // about 글 = main/about (slug.js)
 
 // 화면에서 자주 쓸 요소를 미리 찾아두기
 const view = document.querySelector("#view");
@@ -942,7 +942,12 @@ function route() {
     renderPost(post?.id);
     active = post?.category;   // 글의 카테고리 메뉴에 밑줄
     // 예전 글번호 주소로 들어왔으면 제목 주소로 바꿔 보여 줘요
-    if (post && SLUGS[post.id] !== page.slice(5)) history.replaceState(null, "", postHref(post));
+    if (post && postHref(post) !== "main/post/" + encodeURIComponent(page.slice(5))) history.replaceState(null, "", postHref(post));   // about 글은 main/about 으로
+  }
+  // [한 페이지 카테고리] about: 카드 목록 대신 그 글을 바로 보여 줘요 (2026-12-24, slug.js 의 pages)
+  else if (Object.values(SLUGS.pages).includes(page)) {
+    renderPost(Object.keys(SLUGS.pages).find((id) => SLUGS.pages[id] === page));
+    active = page;
   }
   else if (page.startsWith("tag/")) renderTag(page.slice(4));
   else if (CAT[page.split("/")[0]] && CAT[page.split("/")[0]].layout === "list" && /^[\w-]+(\/\d+)?$/.test(page)) {

@@ -7,6 +7,13 @@
 
 const CATEGORIES = [
   {
+    "id": "about",
+    "name": "About",
+    "layout": "grid",
+    "home": false,
+    "color": "#63e6e2"
+  },
+  {
     "id": "youtube",
     "name": "YouTube",
     "layout": "list",
@@ -40,12 +47,5 @@ const CATEGORIES = [
     "layout": "grid",
     "home": true,
     "color": "#74c0fc"
-  },
-  {
-    "id": "about",
-    "name": "About",
-    "layout": "grid",
-    "home": false,
-    "color": "#63e6e2"
   }
 ];
